@@ -1,7 +1,9 @@
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -35,32 +37,34 @@ export default async function CustomersPage({
   const customers = await listCustomers(query);
   return (
     <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-brand-800">
-            Customers
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your loyal customers and delivery contacts.
-          </p>
-        </div>
-        <CustomerForm
-          trigger={
-            <Button>
-              <Plus className="h-4 w-4" /> Add customer
-            </Button>
-          }
-        />
-      </div>
+      <PageHeader
+        eyebrow="Management"
+        title="Customers"
+        description="Manage your loyal customers and delivery contacts."
+        actions={
+          <CustomerForm
+            trigger={
+              <Button>
+                <Plus className="h-4 w-4" /> Add customer
+              </Button>
+            }
+          />
+        }
+      />
       <CustomerSearch />
       <Card>
         <CardContent className="p-0">
           {customers.length === 0 ? (
-            <div className="p-12 text-center text-sm text-muted-foreground">
-              {query
-                ? `No customers match "${query}".`
-                : "No customers yet. Add one to get started."}
-            </div>
+            <EmptyState
+              icon={Users}
+              title={query ? "No matches" : "No customers yet"}
+              description={
+                query
+                  ? `No customers match "${query}".`
+                  : "Add one to get started."
+              }
+              className="m-6"
+            />
           ) : (
             <Table>
               <TableHeader>

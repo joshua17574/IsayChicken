@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { SettingsForm } from "@/components/settings/settings-form";
+import { PageHeader } from "@/components/layout/page-header";
 import { getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { getSettings } from "@/server/settings";
@@ -21,14 +22,11 @@ export default async function SettingsPage() {
   const settings = await getSettings();
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-brand-800">
-          Settings
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Configure your business info, tax, payments, and receipts.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="System"
+        title="Settings"
+        description="Configure your business info, tax, payments, and receipts."
+      />
       <SettingsForm settings={settings} />
     </div>
   );

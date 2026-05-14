@@ -1,0 +1,64 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import { Sidebar } from "@/components/layout/sidebar";
+import { Topbar } from "@/components/layout/topbar";
+import type { Role } from "@/lib/constants";
+
+const STORAGE_KEY = "isay.sidebarCollapsed";
+
+export function AppShell({
+  user,
+  notifications,
+  children,
+}: {
+  user: { id: string; name: string; email: string; role: Role };
+  notifications: {
+    lowStock: { id: string; name: string; stock: number }[];
+    pendingOrders: number;
+  };
+  children: React.ReactNode;
+}) {
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      const stored = window.localStorage.getItem(STORAGE_KEY);
+      if (stored === "1") setCollapsed(true);
+    } catch {
+      // ignore (SSR / disabled storage)
+    }
+  }, []);
+
+  function toggle() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(STORAGE_KEY, next ? "1" : "0");
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  }
+
+  return (
+    <div className="flex min-h-screen bg-slate-50">
+      <div className="sticky top-0 hidden h-screen md:block">
+        <Sidebar role={user.role} collapsed={collapsed} />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <Topbar
+          user={user}
+          notifications={notifications}
+          collapsed={collapsed}
+          onToggleCollapsed={toggle}
+        />
+        <main className="flex-1 overflow-x-hidden p-4 md:p-6 lg:p-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

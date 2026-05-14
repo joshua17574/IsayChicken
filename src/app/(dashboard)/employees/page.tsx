@@ -1,9 +1,13 @@
 import { redirect } from "next/navigation";
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Users } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import type { Role } from "@/lib/constants";
+import { cn } from "@/lib/utils";
 import {
   Table,
   TableBody,
@@ -35,25 +39,30 @@ export default async function EmployeesPage() {
   const users = await listUsers();
   return (
     <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-brand-800">
-            Employees
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage user accounts and roles for the POS system.
-          </p>
-        </div>
-        <UserForm
-          trigger={
-            <Button>
-              <Plus className="h-4 w-4" /> Add user
-            </Button>
-          }
-        />
-      </div>
+      <PageHeader
+        eyebrow="System"
+        title="Employees"
+        description="Manage user accounts and roles for the POS system."
+        actions={
+          <UserForm
+            trigger={
+              <Button>
+                <Plus className="h-4 w-4" /> Add user
+              </Button>
+            }
+          />
+        }
+      />
       <Card>
         <CardContent className="p-0">
+          {users.length === 0 ? (
+            <EmptyState
+              icon={Users}
+              title="No users yet"
+              description="Add a user to get started."
+              className="m-6"
+            />
+          ) : (
           <Table>
             <TableHeader>
               <TableRow>
@@ -71,11 +80,9 @@ export default async function EmployeesPage() {
                   <TableCell className="font-medium">{u.name}</TableCell>
                   <TableCell>{u.email}</TableCell>
                   <TableCell>
-                    <Badge
-                      variant={u.role === "admin" ? "success" : "secondary"}
-                    >
+                    <span className={cn("inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-semibold", ROLE_STYLES[u.role])}>
                       {ROLE_LABELS[u.role]}
-                    </Badge>
+                    </span>
                   </TableCell>
                   <TableCell>
                     {u.active ? (
@@ -103,8 +110,16 @@ export default async function EmployeesPage() {
               ))}
             </TableBody>
           </Table>
+          )}
         </CardContent>
       </Card>
     </div>
   );
 }
+
+const ROLE_STYLES: Record<Role, string> = {
+  admin: "border-amber-200 bg-amber-50 text-amber-800",
+  manager: "border-sky-200 bg-sky-50 text-sky-800",
+  cashier: "border-brand-200 bg-brand-50 text-brand-800",
+  kitchen: "border-orange-200 bg-orange-50 text-orange-800",
+};
