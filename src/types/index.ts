@@ -59,6 +59,11 @@ export type SerializedOrderItem = {
   subtotal: number;
 };
 
+export type SerializedSplitPayment = {
+  method: PaymentMethod;
+  amount: number;
+};
+
 export type SerializedOrder = {
   id: string;
   orderNumber: string;
@@ -70,6 +75,7 @@ export type SerializedOrder = {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod?: PaymentMethod;
+  splitPayments?: SerializedSplitPayment[];
   amountReceived?: number;
   change?: number;
   subtotal: number;

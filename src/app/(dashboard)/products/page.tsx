@@ -17,6 +17,7 @@ import { isDbConfigured } from "@/lib/mongodb";
 import { formatCurrency } from "@/lib/utils";
 import { listCategories } from "@/server/categories";
 import { listProducts } from "@/server/products";
+import { getSettings } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -28,9 +29,10 @@ export default async function ProductsPage() {
       </div>
     );
   }
-  const [products, categories] = await Promise.all([
+  const [products, categories, settings] = await Promise.all([
     listProducts(),
     listCategories(),
+    getSettings(),
   ]);
   return (
     <div className="space-y-6">
@@ -45,6 +47,7 @@ export default async function ProductsPage() {
         </div>
         <ProductForm
           categories={categories}
+          defaultLowStockAlert={settings.lowStockDefault}
           trigger={
             <Button>
               <Plus className="h-4 w-4" /> New product
@@ -129,6 +132,7 @@ export default async function ProductsPage() {
                         <ProductForm
                           product={p}
                           categories={categories}
+                          defaultLowStockAlert={settings.lowStockDefault}
                           trigger={
                             <Button variant="ghost" size="sm">
                               <Pencil className="h-4 w-4" />

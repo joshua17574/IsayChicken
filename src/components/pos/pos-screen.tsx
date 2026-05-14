@@ -95,6 +95,14 @@ export function PosScreen({
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethod>("cash");
   const [amountReceived, setAmountReceived] = useState<string>("");
+  const [splitPrimary, setSplitPrimary] = useState<{
+    method: Exclude<PaymentMethod, "split">;
+    amount: string;
+  }>({ method: "cash", amount: "" });
+  const [splitSecondary, setSplitSecondary] = useState<{
+    method: Exclude<PaymentMethod, "split">;
+    amount: string;
+  }>({ method: "gcash", amount: "" });
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [lastOrder, setLastOrder] = useState<SerializedOrder | null>(null);
@@ -123,7 +131,11 @@ export function PosScreen({
   const taxable = Math.max(0, subtotal - discount);
   const tax = +(taxable * (settings.taxPercent / 100)).toFixed(2);
   const total = +(taxable + tax).toFixed(2);
-  const received = Number(amountReceived) || 0;
+  const splitAmount1 = Number(splitPrimary.amount) || 0;
+  const splitAmount2 = Number(splitSecondary.amount) || 0;
+  const splitTotal = splitAmount1 + splitAmount2;
+  const received =
+    paymentMethod === "split" ? splitTotal : Number(amountReceived) || 0;
   const change = Math.max(0, +(received - total).toFixed(2));
 
   function addToCart(product: SerializedProduct) {
@@ -189,6 +201,8 @@ export function PosScreen({
     setCustomerId(null);
     setTableNumber("");
     setAmountReceived("");
+    setSplitPrimary({ method: "cash", amount: "" });
+    setSplitSecondary({ method: "gcash", amount: "" });
   }
 
   async function submitOrder() {
@@ -199,6 +213,20 @@ export function PosScreen({
     if (paymentMethod === "cash" && received < total) {
       toast.error("Cash received is less than total");
       return;
+    }
+    if (paymentMethod === "split") {
+      if (splitPrimary.method === splitSecondary.method) {
+        toast.error("Split methods must be different");
+        return;
+      }
+      if (splitAmount1 <= 0 || splitAmount2 <= 0) {
+        toast.error("Both split amounts must be greater than zero");
+        return;
+      }
+      if (Math.abs(splitTotal - total) > 0.01) {
+        toast.error(`Split total must equal ${formatCurrency(total)}`);
+        return;
+      }
     }
     setSubmitting(true);
     try {
@@ -217,6 +245,13 @@ export function PosScreen({
         tableNumber,
         orderType,
         paymentMethod,
+        splitPayments:
+          paymentMethod === "split"
+            ? [
+                { method: splitPrimary.method, amount: splitAmount1 },
+                { method: splitSecondary.method, amount: splitAmount2 },
+              ]
+            : [],
         amountReceived: received > 0 ? received : total,
         notes,
         discount,
@@ -326,7 +361,10 @@ export function PosScreen({
             <div className="flex items-center gap-2">
               <ShoppingCart className="h-5 w-5 text-brand-600" />
               <p className="text-base font-semibold">Current order</p>
-              <Badge variant="muted">{cart.length} items</Badge>
+              <Badge variant="muted">
+                {cart.reduce((s, c) => s + c.quantity, 0)} item
+                {cart.reduce((s, c) => s + c.quantity, 0) === 1 ? "" : "s"}
+              </Badge>
             </div>
             {cart.length > 0 && (
               <Button
@@ -571,28 +609,71 @@ export function PosScreen({
                 </span>
               </div>
             </div>
-            <div>
-              <Label className="text-xs">
-                Amount received{" "}
-                {paymentMethod !== "cash" && "(optional)"}
-              </Label>
-              <Input
-                type="number"
-                min={0}
-                value={amountReceived}
-                onChange={(e) => setAmountReceived(e.target.value)}
-                placeholder={String(total)}
-                className="h-11 text-base"
-              />
-              {paymentMethod === "cash" && received > 0 && (
-                <p className="mt-2 text-sm">
-                  Change:{" "}
-                  <span className="font-semibold">
-                    {formatCurrency(change)}
-                  </span>
-                </p>
-              )}
-            </div>
+            {paymentMethod === "split" ? (
+              <div className="space-y-3">
+                <SplitRow
+                  label="Method 1"
+                  value={splitPrimary}
+                  onChange={setSplitPrimary}
+                />
+                <SplitRow
+                  label="Method 2"
+                  value={splitSecondary}
+                  onChange={setSplitSecondary}
+                />
+                <div className="rounded-lg bg-muted/40 p-3 text-xs">
+                  <div className="flex justify-between">
+                    <span>Split total</span>
+                    <span
+                      className={cn(
+                        "font-semibold",
+                        Math.abs(splitTotal - total) > 0.01
+                          ? "text-rose-600"
+                          : "text-brand-700",
+                      )}
+                    >
+                      {formatCurrency(splitTotal)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Remaining</span>
+                    <span
+                      className={cn(
+                        "font-semibold",
+                        Math.abs(splitTotal - total) > 0.01
+                          ? "text-rose-600"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {formatCurrency(Math.max(0, total - splitTotal))}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <Label className="text-xs">
+                  Amount received{" "}
+                  {paymentMethod !== "cash" && "(optional)"}
+                </Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={amountReceived}
+                  onChange={(e) => setAmountReceived(e.target.value)}
+                  placeholder={String(total)}
+                  className="h-11 text-base"
+                />
+                {paymentMethod === "cash" && received > 0 && (
+                  <p className="mt-2 text-sm">
+                    Change:{" "}
+                    <span className="font-semibold">
+                      {formatCurrency(change)}
+                    </span>
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
@@ -637,6 +718,63 @@ function SummaryRow({
     <div className="flex justify-between text-sm">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium">{value}</span>
+    </div>
+  );
+}
+
+function SplitRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: { method: Exclude<PaymentMethod, "split">; amount: string };
+  onChange: (v: {
+    method: Exclude<PaymentMethod, "split">;
+    amount: string;
+  }) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[1fr,1fr] gap-2">
+      <div>
+        <Label className="text-xs">{label}</Label>
+        <Select
+          value={value.method}
+          onValueChange={(v) =>
+            onChange({
+              ...value,
+              method: v as Exclude<PaymentMethod, "split">,
+            })
+          }
+        >
+          <SelectTrigger className="h-10">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {(
+              ["cash", "gcash", "card"] as const satisfies readonly Exclude<
+                PaymentMethod,
+                "split"
+              >[]
+            ).map((m) => (
+              <SelectItem key={m} value={m}>
+                {PAYMENT_METHOD_LABELS[m]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label className="text-xs">Amount</Label>
+        <Input
+          type="number"
+          min={0}
+          step="0.01"
+          value={value.amount}
+          onChange={(e) => onChange({ ...value, amount: e.target.value })}
+          className="h-10"
+        />
+      </div>
     </div>
   );
 }

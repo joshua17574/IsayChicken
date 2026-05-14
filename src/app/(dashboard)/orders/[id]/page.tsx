@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { StatusActions } from "@/components/orders/status-actions";
+import { TakePaymentButton } from "@/components/orders/take-payment-button";
 import { Receipt } from "@/components/receipt";
 import { isDbConfigured } from "@/lib/mongodb";
 import {
@@ -143,8 +144,11 @@ export default async function OrderDetailPage({
 
         <div className="space-y-6">
           <Card>
-            <CardHeader>
+            <CardHeader className="flex flex-row items-center justify-between">
               <CardTitle>Customer & payment</CardTitle>
+              {order.paymentStatus !== "paid" && order.status !== "cancelled" && (
+                <TakePaymentButton orderId={order.id} total={order.total} />
+              )}
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <Row label="Customer" value={order.customerName || "Walk-in"} />
@@ -158,6 +162,15 @@ export default async function OrderDetailPage({
                   value={PAYMENT_METHOD_LABELS[order.paymentMethod]}
                 />
               )}
+              {order.paymentMethod === "split" && order.splitPayments
+                ? order.splitPayments.map((sp, i) => (
+                    <Row
+                      key={i}
+                      label={`  · ${PAYMENT_METHOD_LABELS[sp.method]}`}
+                      value={formatCurrency(sp.amount)}
+                    />
+                  ))
+                : null}
               {order.amountReceived ? (
                 <Row
                   label="Amount received"
