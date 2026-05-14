@@ -21,6 +21,11 @@ export interface OrderItemDoc {
   subtotal: number;
 }
 
+export interface SplitPaymentDoc {
+  method: PaymentMethod;
+  amount: number;
+}
+
 export interface OrderDoc {
   _id: string;
   orderNumber: string;
@@ -32,6 +37,7 @@ export interface OrderDoc {
   status: OrderStatus;
   paymentStatus: PaymentStatus;
   paymentMethod?: PaymentMethod;
+  splitPayments?: SplitPaymentDoc[];
   amountReceived?: number;
   change?: number;
   subtotal: number;
@@ -45,6 +51,14 @@ export interface OrderDoc {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const SplitPaymentSchema = new Schema<SplitPaymentDoc>(
+  {
+    method: { type: String, enum: PAYMENT_METHODS, required: true },
+    amount: { type: Number, required: true, min: 0 },
+  },
+  { _id: false },
+);
 
 const OrderItemSchema = new Schema<OrderItemDoc>(
   {
@@ -91,6 +105,7 @@ const OrderSchema = new Schema<OrderDoc>(
       required: true,
     },
     paymentMethod: { type: String, enum: PAYMENT_METHODS },
+    splitPayments: { type: [SplitPaymentSchema], default: [] },
     amountReceived: { type: Number, default: 0 },
     change: { type: Number, default: 0 },
     subtotal: { type: Number, required: true, default: 0 },

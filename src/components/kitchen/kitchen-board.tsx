@@ -31,9 +31,15 @@ export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
   const [now, setNow] = useState(Date.now());
 
   useEffect(() => {
-    const id = setInterval(() => setNow(Date.now()), 30000);
-    return () => clearInterval(id);
-  }, []);
+    const tick = setInterval(() => setNow(Date.now()), 15000);
+    const refresh = setInterval(() => {
+      startTransition(() => router.refresh());
+    }, 30000);
+    return () => {
+      clearInterval(tick);
+      clearInterval(refresh);
+    };
+  }, [router]);
   // Force re-render via `now` so timers update
   void now;
 

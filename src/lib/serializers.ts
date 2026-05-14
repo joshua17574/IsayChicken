@@ -96,6 +96,10 @@ export function serializeOrder(doc: OrderDoc): SerializedOrder {
     status: doc.status,
     paymentStatus: doc.paymentStatus,
     paymentMethod: doc.paymentMethod,
+    splitPayments: (doc.splitPayments ?? []).map((p) => ({
+      method: p.method,
+      amount: p.amount,
+    })),
     amountReceived: doc.amountReceived,
     change: doc.change,
     subtotal: doc.subtotal,

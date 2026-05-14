@@ -1,5 +1,6 @@
 import {
   Banknote,
+  Download,
   Receipt,
   ShoppingBag,
   TrendingUp,
@@ -7,6 +8,7 @@ import {
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -99,7 +101,18 @@ export default async function ReportsPage({
             Sales performance for <strong>{label}</strong>.
           </p>
         </div>
-        <RangeFilter current={range} />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button asChild variant="outline" size="sm">
+            <a
+              href={`/api/reports/export?from=${encodeURIComponent(
+                from.toISOString(),
+              )}&to=${encodeURIComponent(to.toISOString())}`}
+            >
+              <Download className="h-4 w-4" /> Export CSV
+            </a>
+          </Button>
+          <RangeFilter current={range} />
+        </div>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
