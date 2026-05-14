@@ -45,7 +45,7 @@ export function AppShell({
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <div className="sticky top-0 hidden h-screen md:block">
+      <div className="sticky top-0 z-30 hidden h-screen md:block">
         <Sidebar role={user.role} collapsed={collapsed} />
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
@@ -55,8 +55,10 @@ export function AppShell({
           collapsed={collapsed}
           onToggleCollapsed={toggle}
         />
-        <main className="flex-1 overflow-x-hidden p-4 md:p-6 lg:p-8">
-          {children}
+        <main className="app-canvas pl-safe pr-safe pb-safe flex-1 overflow-x-hidden p-3 sm:p-4 md:p-6 lg:p-8">
+          <div className="mx-auto w-full max-w-[1600px] animate-fade-in-up">
+            {children}
+          </div>
         </main>
       </div>
     </div>

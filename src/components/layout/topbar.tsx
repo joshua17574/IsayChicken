@@ -97,14 +97,28 @@ export function Topbar({
   const totalNotifications =
     notifications.lowStock.length + notifications.pendingOrders;
 
+  // Show the user's role under their name in the trigger when it adds info
+  // beyond what's already in the avatar/name. If the user's name equals the
+  // role label (e.g. seed account "Admin" with role admin), show the email
+  // instead so the dropdown trigger never reads "Admin / Admin".
+  const roleLabel = ROLE_LABELS[user.role];
+  const triggerSubLabel =
+    user.name && user.name.toLowerCase() === roleLabel.toLowerCase()
+      ? user.email
+      : roleLabel;
+
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b border-slate-200 bg-white/80 px-4 backdrop-blur-md md:px-6">
-      <div className="flex min-w-0 items-center gap-3">
+    <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-slate-200/80 bg-white/85 px-3 backdrop-blur-md supports-[backdrop-filter]:bg-white/70 sm:gap-3 sm:px-4 md:px-6">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
           <SheetTrigger asChild>
-            <Button variant="ghost" size="icon" className="md:hidden">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="md:hidden"
+              aria-label="Open navigation"
+            >
               <Menu className="h-5 w-5" />
-              <span className="sr-only">Open navigation</span>
             </Button>
           </SheetTrigger>
           <SheetContent side="left" className="w-72 p-0">
@@ -124,17 +138,17 @@ export function Topbar({
             <PanelLeftClose className="h-5 w-5" />
           )}
         </Button>
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="hidden sm:inline">Isay Fried Chicken</span>
-            <span className="hidden sm:inline text-slate-300">/</span>
-            <span className="truncate font-medium text-slate-700">
-              {title}
+        <div className="min-w-0 flex-1">
+          <div className="hidden items-center gap-1.5 text-[11px] text-muted-foreground sm:flex">
+            <span className="font-medium uppercase tracking-wider text-brand-700/80">
+              Isay
             </span>
+            <span className="text-slate-300">/</span>
+            <span className="truncate">{title}</span>
             {section && (
               <>
-                <span className="hidden sm:inline text-slate-300">/</span>
-                <span className="hidden truncate text-muted-foreground sm:inline">
+                <span className="text-slate-300">/</span>
+                <span className="truncate text-muted-foreground/80">
                   {section}
                 </span>
               </>
@@ -146,8 +160,8 @@ export function Topbar({
         </div>
       </div>
 
-      <div className="flex items-center gap-1.5 sm:gap-2">
-        <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 lg:flex">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+        <div className="hidden items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-3 py-1.5 text-xs text-slate-600 lg:flex">
           <Clock className="h-3.5 w-3.5 text-brand-600" />
           <span suppressHydrationWarning>
             {now
@@ -243,7 +257,7 @@ export function Topbar({
             )}
             {totalNotifications === 0 && (
               <div className="px-3 py-6 text-center text-sm text-muted-foreground">
-                You're all caught up.
+                You&rsquo;re all caught up.
               </div>
             )}
           </DropdownMenuContent>
@@ -252,21 +266,21 @@ export function Topbar({
         <Badge
           variant="outline"
           className={cn(
-            "hidden h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold sm:inline-flex",
+            "hidden h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold xl:inline-flex",
             ROLE_TONE[user.role],
           )}
         >
           <ShieldCheck className="h-3.5 w-3.5" />
-          {ROLE_LABELS[user.role]}
+          {roleLabel}
         </Badge>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white pr-3 pl-1 py-1 text-sm transition-colors hover:border-brand-200 hover:bg-brand-50"
+              className="flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 pr-2 pl-1 py-1 text-sm transition-colors hover:border-brand-200 hover:bg-brand-50 sm:gap-2.5 sm:pr-3"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white shadow-sm shadow-brand-600/20">
                 {initials}
               </span>
               <span className="hidden text-left sm:block">
@@ -274,23 +288,31 @@ export function Topbar({
                   {user.name}
                 </span>
                 <span className="block max-w-[140px] truncate text-[11px] text-muted-foreground">
-                  {ROLE_LABELS[user.role]}
+                  {triggerSubLabel}
                 </span>
               </span>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
+          <DropdownMenuContent align="end" className="w-60">
             <DropdownMenuLabel>
-              <div className="font-semibold">{user.name}</div>
-              <div className="text-xs font-normal text-muted-foreground">
+              <div className="font-semibold leading-tight">{user.name}</div>
+              <div className="mt-0.5 truncate text-xs font-normal text-muted-foreground">
                 {user.email}
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem disabled className="opacity-100">
-              <ShieldCheck className="mr-2 h-4 w-4" />
-              {ROLE_LABELS[user.role]}
-            </DropdownMenuItem>
+            <div className="px-2 py-1.5">
+              <Badge
+                variant="outline"
+                className={cn(
+                  "w-full justify-center gap-1.5 rounded-md py-1.5 text-xs font-semibold",
+                  ROLE_TONE[user.role],
+                )}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {roleLabel}
+              </Badge>
+            </div>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               className="text-destructive focus:text-destructive"

@@ -8,6 +8,7 @@ import {
   ChefHat,
   ClipboardList,
   CreditCard,
+  Drumstick,
   ExternalLink,
   Loader2,
   Printer,
@@ -210,8 +211,8 @@ export function OrderDetailDrawer({
                     <ul className="divide-y">
                       {order.items.map((it, i) => (
                         <li key={i} className="flex gap-3 px-4 py-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-base">
-                            🍗
+                          <span className="product-thumb-fallback flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ring-1 ring-brand-100">
+                            <Drumstick className="h-4 w-4 -rotate-12 text-brand-700/80 drop-shadow-sm" />
                           </span>
                           <div className="flex-1">
                             <div className="flex items-baseline justify-between gap-2">

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import {
   Banknote,
   CreditCard,
+  Drumstick,
   Minus,
   Plus,
   Printer,
@@ -338,7 +339,7 @@ export function PosScreen({
                         ×{qtyInCart}
                       </span>
                     ) : null}
-                    <div className="relative mb-2 flex h-24 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-brand-100/60">
+                    <div className="product-thumb-fallback relative mb-2 flex h-24 items-center justify-center overflow-hidden rounded-xl">
                       {p.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
                         <img
@@ -347,9 +348,10 @@ export function PosScreen({
                           className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
                       ) : (
-                        <span className="text-4xl transition-transform duration-300 group-hover:scale-110">
-                          🍗
-                        </span>
+                        <Drumstick
+                          aria-hidden
+                          className="h-10 w-10 -rotate-12 text-amber-800/70 drop-shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6"
+                        />
                       )}
                       {oos && (
                         <Badge
@@ -369,9 +371,9 @@ export function PosScreen({
                       )}
                       <span
                         aria-hidden
-                        className="pointer-events-none absolute inset-x-0 bottom-0 flex h-7 translate-y-full items-center justify-center bg-gradient-to-t from-brand-600/95 to-brand-600/0 text-[11px] font-semibold text-white transition-transform duration-300 group-hover:translate-y-0"
+                        className="pointer-events-none absolute inset-x-0 bottom-0 flex h-7 translate-y-full items-center justify-center bg-gradient-to-t from-brand-700/95 via-brand-600/85 to-brand-600/0 text-[11px] font-semibold text-white transition-transform duration-300 group-hover:translate-y-0"
                       >
-                        + Add to cart
+                        <Plus className="mr-1 h-3 w-3" /> Add to cart
                       </span>
                     </div>
                     <p className="line-clamp-2 text-sm font-semibold text-slate-900">

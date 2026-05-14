@@ -1,4 +1,4 @@
-import { Pencil, Plus } from "lucide-react";
+import { Drumstick, Pencil, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -83,7 +83,7 @@ export default async function ProductsPage() {
                   <TableRow key={p.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-brand-50">
+                        <div className="product-thumb-fallback flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl ring-1 ring-brand-100">
                           {p.imageUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img
@@ -92,11 +92,13 @@ export default async function ProductsPage() {
                               className="h-full w-full object-cover"
                             />
                           ) : (
-                            <span className="text-lg">🍗</span>
+                            <Drumstick className="h-5 w-5 -rotate-12 text-brand-700/80 drop-shadow-sm" />
                           )}
                         </div>
-                        <div>
-                          <p className="font-medium">{p.name}</p>
+                        <div className="min-w-0">
+                          <p className="truncate font-semibold text-slate-900">
+                            {p.name}
+                          </p>
                           {p.description && (
                             <p className="line-clamp-1 text-xs text-muted-foreground">
                               {p.description}
