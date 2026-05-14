@@ -314,17 +314,30 @@ export function PosScreen({
               {filteredProducts.map((p) => {
                 const low = p.stock > 0 && p.stock <= p.lowStockAlert;
                 const oos = p.stock <= 0;
+                const qtyInCart = cart.find(
+                  (c) => c.productId === p.id,
+                )?.quantity;
+                const ceiling = Math.max(p.lowStockAlert * 4, p.stock, 1);
+                const stockPct = Math.min(100, (p.stock / ceiling) * 100);
                 return (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => addToCart(p)}
                     disabled={oos}
+                    aria-label={`Add ${p.name} to cart, ${formatCurrency(
+                      p.price,
+                    )}`}
                     className={cn(
-                      "group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
+                      "group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
                       oos && "cursor-not-allowed opacity-60 hover:translate-y-0",
                     )}
                   >
+                    {qtyInCart && qtyInCart > 0 ? (
+                      <span className="animate-pop-in absolute right-2 top-2 z-10 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-bold text-white shadow-md shadow-brand-600/30 ring-2 ring-white">
+                        ×{qtyInCart}
+                      </span>
+                    ) : null}
                     <div className="relative mb-2 flex h-24 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-brand-100/60">
                       {p.imageUrl ? (
                         // eslint-disable-next-line @next/next/no-img-element
@@ -340,20 +353,26 @@ export function PosScreen({
                       )}
                       {oos && (
                         <Badge
-                          variant="warning"
-                          className="absolute right-1.5 top-1.5 text-[10px]"
+                          variant="destructive"
+                          className="absolute left-1.5 top-1.5 text-[10px] uppercase tracking-wider"
                         >
-                          Out
+                          Sold out
                         </Badge>
                       )}
                       {!oos && low && (
                         <Badge
                           variant="warning"
-                          className="absolute right-1.5 top-1.5 text-[10px]"
+                          className="absolute left-1.5 top-1.5 text-[10px] uppercase tracking-wider"
                         >
                           Low
                         </Badge>
                       )}
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-x-0 bottom-0 flex h-7 translate-y-full items-center justify-center bg-gradient-to-t from-brand-600/95 to-brand-600/0 text-[11px] font-semibold text-white transition-transform duration-300 group-hover:translate-y-0"
+                      >
+                        + Add to cart
+                      </span>
                     </div>
                     <p className="line-clamp-2 text-sm font-semibold text-slate-900">
                       {p.name}
@@ -361,13 +380,40 @@ export function PosScreen({
                     <p className="mt-0.5 text-[11px] text-muted-foreground">
                       {p.category}
                     </p>
-                    <div className="mt-2 flex items-center justify-between">
+                    <div className="mt-2 flex items-end justify-between">
                       <span className="text-base font-bold text-brand-700">
                         {formatCurrency(p.price)}
                       </span>
-                      <span className="text-[10px] font-medium text-muted-foreground">
-                        {p.stock} left
-                      </span>
+                      <div className="flex flex-col items-end gap-1">
+                        <span
+                          className={cn(
+                            "text-[10px] font-medium",
+                            oos
+                              ? "text-rose-600"
+                              : low
+                              ? "text-amber-600"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {p.stock} left
+                        </span>
+                        <span
+                          aria-hidden
+                          className="block h-1 w-12 overflow-hidden rounded-full bg-slate-100"
+                        >
+                          <span
+                            className={cn(
+                              "block h-full rounded-full transition-all",
+                              oos
+                                ? "bg-rose-400"
+                                : low
+                                ? "bg-amber-500"
+                                : "bg-brand-500",
+                            )}
+                            style={{ width: `${stockPct}%` }}
+                          />
+                        </span>
+                      </div>
                     </div>
                   </button>
                 );
@@ -472,11 +518,18 @@ export function PosScreen({
         <div className="flex-1 overflow-hidden border-t">
           <ScrollArea className="h-full">
             {cart.length === 0 ? (
-              <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 p-6 text-center">
-                <ReceiptIcon className="h-10 w-10 text-muted-foreground/50" />
-                <p className="text-sm text-muted-foreground">
-                  Add products to start an order.
-                </p>
+              <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 p-6 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+                  <ShoppingCart className="h-7 w-7" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-base font-semibold text-slate-900">
+                    Cart is empty
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Tap any product on the left to add it to the order.
+                  </p>
+                </div>
               </div>
             ) : (
               <ul className="divide-y">

@@ -188,6 +188,7 @@ export async function listOrders(options: {
   limit?: number;
   from?: Date;
   to?: Date;
+  customerId?: string;
 }): Promise<SerializedOrder[]> {
   await dbConnect();
   const filter: Record<string, unknown> = {};
@@ -200,6 +201,9 @@ export async function listOrders(options: {
       (filter.createdAt as Record<string, Date>).$gte = options.from;
     if (options.to)
       (filter.createdAt as Record<string, Date>).$lte = options.to;
+  }
+  if (options.customerId) {
+    filter.customerId = new Types.ObjectId(options.customerId);
   }
   const docs = await Order.find(filter)
     .sort({ createdAt: -1 })

@@ -3,6 +3,7 @@ import {
   AlertTriangle,
   ArrowRight,
   BarChart3,
+  Banknote,
   Boxes,
   ChefHat,
   ClipboardList,
@@ -33,10 +34,15 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { SalesChart } from "@/components/dashboard/sales-chart";
+import { PaymentBreakdown } from "@/components/dashboard/payment-breakdown";
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
-import { ORDER_TYPE_LABELS } from "@/lib/constants";
+import {
+  ORDER_TYPE_LABELS,
+  PAYMENT_METHOD_LABELS,
+  type PaymentMethod,
+} from "@/lib/constants";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { listLowStockProducts } from "@/server/inventory";
 import { listOrders, todayOrderStats } from "@/server/orders";
@@ -245,7 +251,7 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-2 hover-lift">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Last 7 days sales</CardTitle>
@@ -264,7 +270,7 @@ export default async function DashboardPage() {
             <SalesChart data={salesByDay} />
           </CardContent>
         </Card>
-        <Card>
+        <Card className="hover-lift">
           <CardHeader>
             <CardTitle>Best sellers (today)</CardTitle>
             <p className="text-sm text-muted-foreground">
@@ -316,7 +322,97 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
+        <Card className="hover-lift lg:col-span-2">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <div>
+              <CardTitle className="flex items-center gap-2">
+                <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                  <Banknote className="h-4 w-4" />
+                </span>
+                Payment mix today
+              </CardTitle>
+              <p className="text-sm text-muted-foreground">
+                Revenue share by tender across today&apos;s orders
+              </p>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <PaymentBreakdown
+              data={Object.entries(todaySalesSummary.byPayment).map(
+                ([key, value]) => ({
+                  key,
+                  label:
+                    PAYMENT_METHOD_LABELS[key as PaymentMethod] ?? key,
+                  value,
+                }),
+              )}
+            />
+          </CardContent>
+        </Card>
+        <Card className="hover-lift border-amber-100 lg:col-span-1">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-100 text-amber-700">
+                <AlertTriangle className="h-4 w-4" />
+              </span>
+              Low-stock alerts
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Items at or below the alert threshold
+            </p>
+          </CardHeader>
+          <CardContent>
+            {lowStock.length === 0 ? (
+              <EmptyState
+                icon={Boxes}
+                title="All stocked up"
+                description="No items are below their alert threshold."
+              />
+            ) : (
+              <ul className="space-y-2">
+                {lowStock.slice(0, 6).map((p) => (
+                  <li
+                    key={p.id}
+                    className="flex items-center justify-between rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2.5"
+                  >
+                    <div>
+                      <p className="text-sm font-semibold text-slate-900">
+                        {p.name}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        Alert at {p.lowStockAlert}
+                      </p>
+                    </div>
+                    <Badge
+                      variant="warning"
+                      className="bg-amber-500/95 text-white"
+                    >
+                      {p.stock} left
+                    </Badge>
+                  </li>
+                ))}
+                {lowStock.length > 6 && (
+                  <li>
+                    <Button
+                      asChild
+                      variant="ghost"
+                      size="sm"
+                      className="w-full justify-center"
+                    >
+                      <Link href="/inventory">
+                        View all {lowStock.length} items
+                      </Link>
+                    </Button>
+                  </li>
+                )}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="grid gap-4">
+        <Card className="hover-lift">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
               <CardTitle>Recent transactions</CardTitle>
@@ -380,67 +476,6 @@ export default async function DashboardPage() {
                   ))}
                 </TableBody>
               </Table>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="border-amber-100">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-100 text-amber-700">
-                <AlertTriangle className="h-4 w-4" />
-              </span>
-              Low-stock alerts
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Items at or below the alert threshold
-            </p>
-          </CardHeader>
-          <CardContent>
-            {lowStock.length === 0 ? (
-              <EmptyState
-                icon={Boxes}
-                title="All stocked up"
-                description="No items are below their alert threshold."
-              />
-            ) : (
-              <ul className="space-y-2">
-                {lowStock.slice(0, 6).map((p) => (
-                  <li
-                    key={p.id}
-                    className="flex items-center justify-between rounded-xl border border-amber-100 bg-amber-50/60 px-3 py-2.5"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold text-slate-900">
-                        {p.name}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Alert at {p.lowStockAlert}
-                      </p>
-                    </div>
-                    <Badge
-                      variant="warning"
-                      className="bg-amber-500/95 text-white"
-                    >
-                      {p.stock} left
-                    </Badge>
-                  </li>
-                ))}
-                {lowStock.length > 6 && (
-                  <li>
-                    <Button
-                      asChild
-                      variant="ghost"
-                      size="sm"
-                      className="w-full justify-center"
-                    >
-                      <Link href="/inventory">
-                        View all {lowStock.length} items
-                      </Link>
-                    </Button>
-                  </li>
-                )}
-              </ul>
             )}
           </CardContent>
         </Card>

@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/table";
 import { SalesChart } from "@/components/dashboard/sales-chart";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { PaymentBreakdown } from "@/components/dashboard/payment-breakdown";
 import { RangeFilter } from "@/components/reports/range-filter";
 import {
   ORDER_TYPE_LABELS,
@@ -209,49 +210,43 @@ export default async function ReportsPage({
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card>
+        <Card className="hover-lift">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Banknote className="h-4 w-4" /> Sales by payment method
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <Banknote className="h-4 w-4" />
+              </span>
+              Sales by payment method
             </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              How customers paid for {label.toLowerCase()}
+            </p>
           </CardHeader>
           <CardContent>
-            {Object.keys(summary.byPayment).length === 0 ? (
-              <EmptyState
-                icon={Banknote}
-                title="No sales yet"
-                description="Payment breakdown appears here."
-              />
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Method</TableHead>
-                    <TableHead className="text-right">Revenue</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {Object.entries(summary.byPayment).map(([m, total]) => (
-                    <TableRow key={m}>
-                      <TableCell>
-                        <Badge variant="muted">
-                          {PAYMENT_METHOD_LABELS[m as PaymentMethod] ?? m}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {formatCurrency(total)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+            <PaymentBreakdown
+              data={Object.entries(summary.byPayment).map(
+                ([key, value]) => ({
+                  key,
+                  label:
+                    PAYMENT_METHOD_LABELS[key as PaymentMethod] ?? key,
+                  value,
+                }),
+              )}
+            />
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover-lift">
           <CardHeader>
-            <CardTitle>Sales by order type</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+                <ShoppingBag className="h-4 w-4" />
+              </span>
+              Sales by order type
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Dine-in vs. takeout vs. delivery for {label.toLowerCase()}
+            </p>
           </CardHeader>
           <CardContent>
             {Object.keys(summary.byOrderType).length === 0 ? (
