@@ -1,0 +1,143 @@
+import type { CategoryDoc } from "@/models/Category";
+import type { CustomerDoc } from "@/models/Customer";
+import type { InventoryLogDoc } from "@/models/InventoryLog";
+import type { OrderDoc, OrderItemDoc } from "@/models/Order";
+import type { ProductDoc } from "@/models/Product";
+import type { SettingsDoc } from "@/models/Settings";
+import type { UserDoc } from "@/models/User";
+import type {
+  SerializedCategory,
+  SerializedCustomer,
+  SerializedInventoryLog,
+  SerializedOrder,
+  SerializedOrderItem,
+  SerializedProduct,
+  SerializedSettings,
+  SerializedUser,
+} from "@/types";
+
+function id(v: unknown): string {
+  if (!v) return "";
+  if (typeof v === "string") return v;
+  return String(v);
+}
+
+export function serializeUser(doc: UserDoc): SerializedUser {
+  return {
+    id: id(doc._id),
+    name: doc.name,
+    email: doc.email,
+    role: doc.role,
+    active: doc.active,
+    createdAt: doc.createdAt.toISOString(),
+  };
+}
+
+export function serializeCategory(doc: CategoryDoc): SerializedCategory {
+  return {
+    id: id(doc._id),
+    name: doc.name,
+    description: doc.description,
+    active: doc.active,
+  };
+}
+
+export function serializeProduct(doc: ProductDoc): SerializedProduct {
+  return {
+    id: id(doc._id),
+    name: doc.name,
+    category: doc.category,
+    categoryId: doc.categoryId ? id(doc.categoryId) : null,
+    price: doc.price,
+    cost: doc.cost,
+    stock: doc.stock,
+    lowStockAlert: doc.lowStockAlert,
+    imageUrl: doc.imageUrl ?? "",
+    available: doc.available,
+    description: doc.description ?? "",
+  };
+}
+
+export function serializeCustomer(doc: CustomerDoc): SerializedCustomer {
+  return {
+    id: id(doc._id),
+    name: doc.name,
+    phone: doc.phone,
+    address: doc.address,
+    notes: doc.notes,
+    totalOrders: doc.totalOrders,
+    totalSpent: doc.totalSpent,
+    createdAt: doc.createdAt.toISOString(),
+  };
+}
+
+export function serializeOrderItem(item: OrderItemDoc): SerializedOrderItem {
+  return {
+    productId: id(item.productId),
+    name: item.name,
+    price: item.price,
+    cost: item.cost,
+    quantity: item.quantity,
+    note: item.note,
+    discount: item.discount,
+    subtotal: item.subtotal,
+  };
+}
+
+export function serializeOrder(doc: OrderDoc): SerializedOrder {
+  return {
+    id: id(doc._id),
+    orderNumber: doc.orderNumber,
+    items: doc.items.map(serializeOrderItem),
+    customerName: doc.customerName,
+    customerId: doc.customerId ? id(doc.customerId) : null,
+    tableNumber: doc.tableNumber,
+    orderType: doc.orderType,
+    status: doc.status,
+    paymentStatus: doc.paymentStatus,
+    paymentMethod: doc.paymentMethod,
+    amountReceived: doc.amountReceived,
+    change: doc.change,
+    subtotal: doc.subtotal,
+    discount: doc.discount,
+    tax: doc.tax,
+    taxPercent: doc.taxPercent,
+    total: doc.total,
+    cashierId: doc.cashierId ? id(doc.cashierId) : null,
+    cashierName: doc.cashierName,
+    notes: doc.notes,
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+export function serializeInventoryLog(
+  doc: InventoryLogDoc,
+): SerializedInventoryLog {
+  return {
+    id: id(doc._id),
+    productId: id(doc.productId),
+    productName: doc.productName,
+    action: doc.action,
+    quantity: doc.quantity,
+    previousStock: doc.previousStock,
+    newStock: doc.newStock,
+    reason: doc.reason,
+    userId: doc.userId ? id(doc.userId) : null,
+    userName: doc.userName,
+    createdAt: doc.createdAt.toISOString(),
+  };
+}
+
+export function serializeSettings(doc: SettingsDoc): SerializedSettings {
+  return {
+    businessName: doc.businessName,
+    address: doc.address,
+    phone: doc.phone,
+    currencySymbol: doc.currencySymbol,
+    taxPercent: doc.taxPercent,
+    lowStockDefault: doc.lowStockDefault,
+    receiptFooter: doc.receiptFooter,
+    paymentMethods: doc.paymentMethods,
+  };
+}

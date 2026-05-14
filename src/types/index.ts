@@ -1,0 +1,115 @@
+import type {
+  InventoryAction,
+  OrderStatus,
+  OrderType,
+  PaymentMethod,
+  PaymentStatus,
+  Role,
+} from "@/lib/constants";
+
+export type SerializedUser = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  active: boolean;
+  createdAt: string;
+};
+
+export type SerializedCategory = {
+  id: string;
+  name: string;
+  description?: string;
+  active: boolean;
+};
+
+export type SerializedProduct = {
+  id: string;
+  name: string;
+  category: string;
+  categoryId?: string | null;
+  price: number;
+  cost: number;
+  stock: number;
+  lowStockAlert: number;
+  imageUrl?: string;
+  available: boolean;
+  description?: string;
+};
+
+export type SerializedCustomer = {
+  id: string;
+  name: string;
+  phone?: string;
+  address?: string;
+  notes?: string;
+  totalOrders: number;
+  totalSpent: number;
+  createdAt: string;
+};
+
+export type SerializedOrderItem = {
+  productId: string;
+  name: string;
+  price: number;
+  cost: number;
+  quantity: number;
+  note?: string;
+  discount: number;
+  subtotal: number;
+};
+
+export type SerializedOrder = {
+  id: string;
+  orderNumber: string;
+  items: SerializedOrderItem[];
+  customerName?: string;
+  customerId?: string | null;
+  tableNumber?: string;
+  orderType: OrderType;
+  status: OrderStatus;
+  paymentStatus: PaymentStatus;
+  paymentMethod?: PaymentMethod;
+  amountReceived?: number;
+  change?: number;
+  subtotal: number;
+  discount: number;
+  tax: number;
+  taxPercent: number;
+  total: number;
+  cashierId?: string | null;
+  cashierName?: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SerializedInventoryLog = {
+  id: string;
+  productId: string;
+  productName: string;
+  action: InventoryAction;
+  quantity: number;
+  previousStock: number;
+  newStock: number;
+  reason?: string;
+  userId?: string | null;
+  userName?: string;
+  createdAt: string;
+};
+
+export type SerializedSettings = {
+  businessName: string;
+  address: string;
+  phone: string;
+  currencySymbol: string;
+  taxPercent: number;
+  lowStockDefault: number;
+  receiptFooter: string;
+  paymentMethods: {
+    cash: boolean;
+    gcash: boolean;
+    card: boolean;
+    split: boolean;
+  };
+};
