@@ -1,7 +1,41 @@
 import type { LucideIcon } from "lucide-react";
+import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
+
+type Accent = "brand" | "amber" | "blue" | "rose" | "violet";
+
+const ACCENT_STYLES: Record<
+  Accent,
+  { icon: string; ring: string; surface: string }
+> = {
+  brand: {
+    icon: "bg-brand-600 text-white shadow-brand-600/20",
+    ring: "ring-brand-100",
+    surface: "bg-gradient-to-br from-brand-50/80 to-white",
+  },
+  amber: {
+    icon: "bg-amber-500 text-white shadow-amber-500/20",
+    ring: "ring-amber-100",
+    surface: "bg-gradient-to-br from-amber-50/80 to-white",
+  },
+  blue: {
+    icon: "bg-sky-500 text-white shadow-sky-500/20",
+    ring: "ring-sky-100",
+    surface: "bg-gradient-to-br from-sky-50/80 to-white",
+  },
+  rose: {
+    icon: "bg-rose-500 text-white shadow-rose-500/20",
+    ring: "ring-rose-100",
+    surface: "bg-gradient-to-br from-rose-50/80 to-white",
+  },
+  violet: {
+    icon: "bg-violet-500 text-white shadow-violet-500/20",
+    ring: "ring-violet-100",
+    surface: "bg-gradient-to-br from-violet-50/80 to-white",
+  },
+};
 
 export function StatCard({
   label,
@@ -9,33 +43,64 @@ export function StatCard({
   icon: Icon,
   accent = "brand",
   hint,
+  trend,
+  trendLabel,
 }: {
   label: string;
   value: React.ReactNode;
   icon: LucideIcon;
-  accent?: "brand" | "amber" | "blue" | "rose";
+  accent?: Accent;
   hint?: string;
+  trend?: number | null;
+  trendLabel?: string;
 }) {
-  const accentMap: Record<string, string> = {
-    brand: "bg-brand-100 text-brand-700",
-    amber: "bg-amber-100 text-amber-700",
-    blue: "bg-sky-100 text-sky-700",
-    rose: "bg-rose-100 text-rose-700",
-  };
+  const styles = ACCENT_STYLES[accent];
+  const trendPositive = trend != null && trend >= 0;
+
   return (
-    <Card>
-      <CardContent className="flex items-start justify-between gap-4 p-6">
-        <div>
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-1 text-2xl font-bold text-foreground">{value}</p>
-          {hint && (
-            <p className="mt-1 text-xs text-muted-foreground">{hint}</p>
+    <Card
+      className={cn(
+        "group overflow-hidden border-slate-200/70 ring-1 transition-all hover:-translate-y-0.5 hover:shadow-md",
+        styles.ring,
+        styles.surface,
+      )}
+    >
+      <CardContent className="flex items-start justify-between gap-4 p-5">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            {label}
+          </p>
+          <p className="mt-2 text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">
+            {value}
+          </p>
+          {trend != null && (
+            <div
+              className={cn(
+                "mt-2 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                trendPositive
+                  ? "bg-brand-50 text-brand-700"
+                  : "bg-rose-50 text-rose-700",
+              )}
+            >
+              {trendPositive ? (
+                <ArrowUpRight className="h-3 w-3" />
+              ) : (
+                <ArrowDownRight className="h-3 w-3" />
+              )}
+              {Math.abs(trend).toFixed(0)}%
+              {trendLabel && (
+                <span className="font-medium text-slate-500"> {trendLabel}</span>
+              )}
+            </div>
+          )}
+          {hint && !trend && (
+            <p className="mt-2 text-xs text-muted-foreground">{hint}</p>
           )}
         </div>
         <div
           className={cn(
-            "flex h-12 w-12 items-center justify-center rounded-xl",
-            accentMap[accent],
+            "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-md transition-transform group-hover:scale-105",
+            styles.icon,
           )}
         >
           <Icon className="h-6 w-6" />

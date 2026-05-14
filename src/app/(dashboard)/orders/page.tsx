@@ -1,6 +1,7 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { OrdersTable } from "@/components/orders/orders-table";
+import { PageHeader } from "@/components/layout/page-header";
 import { isDbConfigured } from "@/lib/mongodb";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS } from "@/lib/constants";
 import { listOrders } from "@/server/orders";
@@ -25,77 +26,57 @@ export default async function OrdersPage() {
       listOrders({ status: "cancelled", limit: 100 }),
     ]);
 
+  const buckets = { pending, preparing, ready, completed, cancelled };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-brand-800">
-          Orders
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Browse, filter, and manage every order at the store.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Operations"
+        title="Orders"
+        description="Browse, filter, and manage every order at the store."
+      />
       <Tabs defaultValue="all">
-        <TabsList className="flex w-full max-w-xl flex-wrap">
-          <TabsTrigger value="all">All ({all.length})</TabsTrigger>
-          {ORDER_STATUSES.map((s) => (
-            <TabsTrigger key={s} value={s}>
-              {ORDER_STATUS_LABELS[s]} (
-              {
-                {
-                  pending,
-                  preparing,
-                  ready,
-                  completed,
-                  cancelled,
-                }[s].length
-              }
-              )
+        <div className="overflow-x-auto">
+          <TabsList className="inline-flex h-auto flex-nowrap gap-1 rounded-xl bg-slate-100/80 p-1">
+            <TabsTrigger
+              value="all"
+              className="data-[state=active]:bg-white data-[state=active]:text-brand-700 data-[state=active]:shadow-sm"
+            >
+              All
+              <span className="ml-1.5 rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700">
+                {all.length}
+              </span>
             </TabsTrigger>
-          ))}
-        </TabsList>
-        <TabsContent value="all">
+            {ORDER_STATUSES.map((s) => (
+              <TabsTrigger
+                key={s}
+                value={s}
+                className="data-[state=active]:bg-white data-[state=active]:text-brand-700 data-[state=active]:shadow-sm"
+              >
+                {ORDER_STATUS_LABELS[s]}
+                <span className="ml-1.5 rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700">
+                  {buckets[s].length}
+                </span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+        <TabsContent value="all" className="mt-4">
           <Card>
             <CardContent className="p-0">
               <OrdersTable orders={all} />
             </CardContent>
           </Card>
         </TabsContent>
-        <TabsContent value="pending">
-          <Card>
-            <CardContent className="p-0">
-              <OrdersTable orders={pending} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="preparing">
-          <Card>
-            <CardContent className="p-0">
-              <OrdersTable orders={preparing} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="ready">
-          <Card>
-            <CardContent className="p-0">
-              <OrdersTable orders={ready} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="completed">
-          <Card>
-            <CardContent className="p-0">
-              <OrdersTable orders={completed} />
-            </CardContent>
-          </Card>
-        </TabsContent>
-        <TabsContent value="cancelled">
-          <Card>
-            <CardContent className="p-0">
-              <OrdersTable orders={cancelled} />
-            </CardContent>
-          </Card>
-        </TabsContent>
+        {ORDER_STATUSES.map((s) => (
+          <TabsContent key={s} value={s} className="mt-4">
+            <Card>
+              <CardContent className="p-0">
+                <OrdersTable orders={buckets[s]} />
+              </CardContent>
+            </Card>
+          </TabsContent>
+        ))}
       </Tabs>
     </div>
   );

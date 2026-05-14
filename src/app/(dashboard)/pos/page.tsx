@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { PosScreen } from "@/components/pos/pos-screen";
+import { PageHeader } from "@/components/layout/page-header";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listCustomers } from "@/server/customers";
@@ -29,14 +30,11 @@ export default async function PosPage() {
   ]);
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-brand-800">
-          Point of Sale
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Build the order, take payment, print the receipt. Fast and simple.
-        </p>
-      </div>
+      <PageHeader
+        eyebrow="Cashier"
+        title="Point of Sale"
+        description="Build the order, take payment, print the receipt. Fast and simple."
+      />
       <PosScreen
         products={products}
         customers={customers}

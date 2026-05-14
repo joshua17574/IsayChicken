@@ -273,98 +273,127 @@ export function PosScreen({
   }
 
   return (
-    <div className="grid h-[calc(100vh-7rem)] gap-4 lg:grid-cols-[1fr,420px]">
+    <div className="grid gap-4 lg:h-[calc(100vh-7rem)] lg:grid-cols-[1fr,440px]">
       {/* LEFT: products */}
-      <div className="flex flex-col gap-3 overflow-hidden">
+      <div className="flex min-h-0 flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search products..."
-              className="pl-9"
+              placeholder="Search products by name or category…"
+              className="h-11 pl-9 text-base"
             />
           </div>
         </div>
-        <Tabs
-          value={activeCategory}
-          onValueChange={setActiveCategory}
-          className="w-full"
-        >
-          <TabsList className="h-auto flex-wrap gap-1 bg-muted/60 p-1">
-            {categories.map((c) => (
-              <TabsTrigger key={c} value={c} className="text-sm">
-                {c}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <ScrollArea className="flex-1 rounded-lg border bg-white p-3">
+        <div className="scrollbar-thin -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1">
+          {categories.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setActiveCategory(c)}
+              className={cn(
+                "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all",
+                activeCategory === c
+                  ? "border-transparent bg-brand-600 text-white shadow-sm"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:text-brand-700",
+              )}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <ScrollArea className="flex-1 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
           {filteredProducts.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               No products match your filter.
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {filteredProducts.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => addToCart(p)}
-                  disabled={p.stock <= 0}
-                  className={cn(
-                    "group flex flex-col rounded-xl border bg-white p-3 text-left transition hover:border-brand-500 hover:shadow-md",
-                    p.stock <= 0 && "cursor-not-allowed opacity-50",
-                  )}
-                >
-                  <div className="mb-2 flex h-24 items-center justify-center overflow-hidden rounded-lg bg-brand-50">
-                    {p.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={p.imageUrl}
-                        alt={p.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-3xl">🍗</span>
+              {filteredProducts.map((p) => {
+                const low = p.stock > 0 && p.stock <= p.lowStockAlert;
+                const oos = p.stock <= 0;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => addToCart(p)}
+                    disabled={oos}
+                    className={cn(
+                      "group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400",
+                      oos && "cursor-not-allowed opacity-60 hover:translate-y-0",
                     )}
-                  </div>
-                  <p className="line-clamp-2 text-sm font-semibold">
-                    {p.name}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {p.category}
-                  </p>
-                  <div className="mt-2 flex items-center justify-between">
-                    <span className="text-sm font-bold text-brand-700">
-                      {formatCurrency(p.price)}
-                    </span>
-                    <Badge
-                      variant={p.stock <= p.lowStockAlert ? "warning" : "muted"}
-                      className="text-[10px]"
-                    >
-                      {p.stock} left
-                    </Badge>
-                  </div>
-                </button>
-              ))}
+                  >
+                    <div className="relative mb-2 flex h-24 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-brand-100/60">
+                      {p.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p.imageUrl}
+                          alt={p.name}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <span className="text-4xl transition-transform duration-300 group-hover:scale-110">
+                          🍗
+                        </span>
+                      )}
+                      {oos && (
+                        <Badge
+                          variant="warning"
+                          className="absolute right-1.5 top-1.5 text-[10px]"
+                        >
+                          Out
+                        </Badge>
+                      )}
+                      {!oos && low && (
+                        <Badge
+                          variant="warning"
+                          className="absolute right-1.5 top-1.5 text-[10px]"
+                        >
+                          Low
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="line-clamp-2 text-sm font-semibold text-slate-900">
+                      {p.name}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {p.category}
+                    </p>
+                    <div className="mt-2 flex items-center justify-between">
+                      <span className="text-base font-bold text-brand-700">
+                        {formatCurrency(p.price)}
+                      </span>
+                      <span className="text-[10px] font-medium text-muted-foreground">
+                        {p.stock} left
+                      </span>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
         </ScrollArea>
       </div>
 
       {/* RIGHT: cart */}
-      <Card className="flex flex-col overflow-hidden">
+      <Card className="flex flex-col overflow-hidden border-slate-200 shadow-md lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)]">
         <CardContent className="flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ShoppingCart className="h-5 w-5 text-brand-600" />
-              <p className="text-base font-semibold">Current order</p>
-              <Badge variant="muted">
-                {cart.reduce((s, c) => s + c.quantity, 0)} item
-                {cart.reduce((s, c) => s + c.quantity, 0) === 1 ? "" : "s"}
-              </Badge>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                <ShoppingCart className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-base font-bold text-slate-900">
+                  Current order
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {cart.reduce((s, c) => s + c.quantity, 0)} item
+                  {cart.reduce((s, c) => s + c.quantity, 0) === 1 ? "" : "s"}
+                </p>
+              </div>
             </div>
             {cart.length > 0 && (
               <Button
@@ -564,7 +593,8 @@ export function PosScreen({
           </div>
           <Button
             size="xl"
-            className="w-full"
+            variant="success"
+            className="w-full text-base font-bold shadow-md shadow-brand-500/20"
             disabled={cart.length === 0}
             onClick={() => setConfirmOpen(true)}
           >

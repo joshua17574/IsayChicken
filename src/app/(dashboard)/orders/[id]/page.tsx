@@ -14,6 +14,7 @@ import {
 import { OrderStatusBadge } from "@/components/orders/order-status-badge";
 import { StatusActions } from "@/components/orders/status-actions";
 import { TakePaymentButton } from "@/components/orders/take-payment-button";
+import { PageHeader } from "@/components/layout/page-header";
 import { Receipt } from "@/components/receipt";
 import { isDbConfigured } from "@/lib/mongodb";
 import {
@@ -46,24 +47,27 @@ export default async function OrderDetailPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-brand-800">
-            Order {order.orderNumber}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Placed {formatDate(order.createdAt)}
-            {order.cashierName ? ` by ${order.cashierName}` : ""}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <OrderStatusBadge status={order.status} />
-          <Badge variant="muted">{ORDER_TYPE_LABELS[order.orderType]}</Badge>
-          <Badge variant={order.paymentStatus === "paid" ? "success" : "warning"}>
-            {order.paymentStatus === "paid" ? "Paid" : "Unpaid"}
-          </Badge>
-        </div>
-      </div>
+      <PageHeader
+        eyebrow="Order details"
+        title={`Order ${order.orderNumber}`}
+        description={`Placed ${formatDate(order.createdAt)}${
+          order.cashierName ? ` by ${order.cashierName}` : ""
+        }`}
+        actions={
+          <div className="flex items-center gap-2">
+            <OrderStatusBadge status={order.status} size="md" />
+            <Badge variant="muted">
+              {ORDER_TYPE_LABELS[order.orderType]}
+            </Badge>
+            <Badge
+              variant={order.paymentStatus === "paid" ? "success" : "warning"}
+            >
+              {order.paymentStatus === "paid" ? "Paid" : "Unpaid"}
+            </Badge>
+          </div>
+        }
+      />
+      
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2 space-y-6">
