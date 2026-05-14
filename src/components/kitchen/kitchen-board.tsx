@@ -191,6 +191,7 @@ export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
                     list.map((o) => {
                       const elapsed = minutesAgo(o.createdAt);
                       const stale = elapsed >= 15;
+                      const veryStale = elapsed >= 25;
                       const isPending = pendingId === o.id;
                       const TypeIcon = TYPE_ICON[o.orderType];
                       const next: OrderStatus =
@@ -199,17 +200,38 @@ export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
                           : o.status === "preparing"
                           ? "ready"
                           : "completed";
+                      // 0..20 minute scale for progress bar fill
+                      const elapsedPct = Math.min(100, (elapsed / 20) * 100);
+                      const elapsedTone = veryStale
+                        ? "bg-rose-500"
+                        : stale
+                        ? "bg-amber-500"
+                        : "bg-brand-500";
                       return (
                         <Card
                           key={o.id}
                           className={cn(
-                            "border-2 transition-shadow",
-                            stale
-                              ? "border-rose-300 shadow-rose-100"
+                            "relative overflow-hidden border-2 transition-shadow",
+                            veryStale
+                              ? "border-rose-300 shadow-md shadow-rose-100 animate-pulse-ring"
+                              : stale
+                              ? "border-amber-300 shadow-amber-100"
                               : "border-slate-200 shadow-sm",
                           )}
                         >
-                          <CardContent className="space-y-3 p-4">
+                          <span
+                            aria-hidden
+                            className="absolute inset-x-0 top-0 h-1 bg-slate-100"
+                          >
+                            <span
+                              className={cn(
+                                "block h-full transition-all duration-500",
+                                elapsedTone,
+                              )}
+                              style={{ width: `${elapsedPct}%` }}
+                            />
+                          </span>
+                          <CardContent className="space-y-3 p-4 pt-5">
                             <div className="flex items-start justify-between gap-2">
                               <div className="min-w-0">
                                 <p className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
@@ -239,17 +261,19 @@ export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
                               <div
                                 className={cn(
                                   "flex shrink-0 flex-col items-end gap-0.5 rounded-lg px-2.5 py-1.5 text-right",
-                                  stale
+                                  veryStale
                                     ? "bg-rose-100 text-rose-800"
+                                    : stale
+                                    ? "bg-amber-100 text-amber-800"
                                     : "bg-slate-100 text-slate-700",
                                 )}
                               >
                                 <div className="flex items-center gap-1 text-sm font-bold">
                                   <Clock className="h-3.5 w-3.5" /> {elapsed}m
                                 </div>
-                                {stale && (
+                                {(stale || veryStale) && (
                                   <span className="text-[9px] font-bold uppercase tracking-wider">
-                                    Overdue
+                                    {veryStale ? "Overdue" : "Hurry"}
                                   </span>
                                 )}
                               </div>

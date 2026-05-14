@@ -132,7 +132,15 @@ export default async function InventoryPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Stock levels</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+              <Boxes className="h-4 w-4" />
+            </span>
+            Stock levels
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Visual capacity per product, sorted by category
+          </p>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -163,7 +171,10 @@ export default async function InventoryPage() {
                       ? "bg-amber-500"
                       : "bg-brand-600";
                   return (
-                    <TableRow key={p.id}>
+                    <TableRow
+                      key={p.id}
+                      className="transition-colors hover:bg-brand-50/30"
+                    >
                       <TableCell className="font-medium">{p.name}</TableCell>
                       <TableCell>
                         <Badge variant="muted">{p.category}</Badge>
@@ -213,7 +224,15 @@ export default async function InventoryPage() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Recent inventory activity</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+              <PackagePlus className="h-4 w-4" />
+            </span>
+            Recent inventory activity
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Last 50 stock movements across the store
+          </p>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
