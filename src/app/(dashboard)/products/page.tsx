@@ -1,4 +1,4 @@
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Package } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -43,6 +43,7 @@ export default async function ProductsPage() {
         eyebrow="Management"
         title="Products"
         description="Manage your menu items, prices, and availability."
+        icon={<Package className="h-6 w-6" />}
         actions={
           <ProductForm
             categories={categories}

@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { Settings as SettingsIcon } from "lucide-react";
+
 import { SettingsForm } from "@/components/settings/settings-form";
 import { PageHeader } from "@/components/layout/page-header";
 import { getCurrentUser } from "@/lib/auth";
@@ -26,6 +28,7 @@ export default async function SettingsPage() {
         eyebrow="System"
         title="Settings"
         description="Configure your business info, tax, payments, and receipts."
+        icon={<SettingsIcon className="h-6 w-6" />}
       />
       <SettingsForm settings={settings} />
     </div>

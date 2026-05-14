@@ -1,4 +1,4 @@
-import { Plus } from "lucide-react";
+import { Plus, Users } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -31,6 +31,7 @@ export default async function CustomersPage({
         eyebrow="Management"
         title="Customers"
         description="Manage your loyal customers and delivery contacts."
+        icon={<Users className="h-6 w-6" />}
         actions={
           <CustomerForm
             trigger={

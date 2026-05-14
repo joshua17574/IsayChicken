@@ -61,6 +61,7 @@ export default async function EmployeesPage() {
         eyebrow="System"
         title="Employees"
         description="Manage user accounts and roles for the POS system."
+        icon={<UserCog className="h-6 w-6" />}
         actions={
           <UserForm
             trigger={
@@ -246,4 +247,4 @@ function EmployeeStat({
 }
 
 // Reference unused UserCog so tree-shaking keeps it; will be used by Settings hint badges.
-void UserCog;
+// (UserCog is now consumed by the PageHeader icon above.)

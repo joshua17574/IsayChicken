@@ -1,3 +1,4 @@
+import { BarChart3 } from "lucide-react";
 import {
   Banknote,
   CalendarDays,
@@ -111,6 +112,7 @@ export default async function ReportsPage({
         eyebrow="Analytics"
         title="Reports & analytics"
         description={`Sales performance for ${label}.`}
+        icon={<BarChart3 className="h-6 w-6" />}
         actions={
           <div className="flex flex-wrap items-center gap-2">
             <RangeFilter current={range} />

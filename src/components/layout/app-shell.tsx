@@ -44,7 +44,13 @@ export function AppShell({
   }
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="app-canvas relative flex min-h-screen">
+      {/* Top-of-page brand color strip */}
+      <span
+        aria-hidden
+        className="brand-gradient pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] animate-gradient-x"
+        style={{ backgroundSize: "200% 200%" }}
+      />
       <div className="sticky top-0 hidden h-screen md:block">
         <Sidebar role={user.role} collapsed={collapsed} />
       </div>
@@ -56,7 +62,9 @@ export function AppShell({
           onToggleCollapsed={toggle}
         />
         <main className="flex-1 overflow-x-hidden p-4 md:p-6 lg:p-8">
-          {children}
+          <div className="mx-auto w-full max-w-[1600px] animate-fade-in">
+            {children}
+          </div>
         </main>
       </div>
     </div>

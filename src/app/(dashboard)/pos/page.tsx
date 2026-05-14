@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 
+import { ShoppingCart } from "lucide-react";
+
 import { PosScreen } from "@/components/pos/pos-screen";
 import { PageHeader } from "@/components/layout/page-header";
 import { canAccess, getCurrentUser } from "@/lib/auth";
@@ -34,6 +36,7 @@ export default async function PosPage() {
         eyebrow="Cashier"
         title="Point of Sale"
         description="Build the order, take payment, print the receipt. Fast and simple."
+        icon={<ShoppingCart className="h-6 w-6" />}
       />
       <PosScreen
         products={products}

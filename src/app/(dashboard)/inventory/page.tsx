@@ -58,6 +58,7 @@ export default async function InventoryPage() {
         eyebrow="Management"
         title="Inventory"
         description="Track stock movement and keep your menu well stocked."
+        icon={<Boxes className="h-6 w-6" />}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

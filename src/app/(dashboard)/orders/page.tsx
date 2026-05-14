@@ -1,3 +1,5 @@
+import { ClipboardList } from "lucide-react";
+
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { OrdersTable } from "@/components/orders/orders-table";
@@ -34,16 +36,17 @@ export default async function OrdersPage() {
         eyebrow="Operations"
         title="Orders"
         description="Browse, filter, and manage every order at the store."
+        icon={<ClipboardList className="h-6 w-6" />}
       />
       <Tabs defaultValue="all">
         <div className="overflow-x-auto">
-          <TabsList className="inline-flex h-auto flex-nowrap gap-1 rounded-xl bg-slate-100/80 p-1">
+          <TabsList className="inline-flex h-auto flex-nowrap gap-1 rounded-2xl border border-slate-200 bg-white/60 p-1 shadow-sm backdrop-blur">
             <TabsTrigger
               value="all"
-              className="data-[state=active]:bg-white data-[state=active]:text-brand-700 data-[state=active]:shadow-sm"
+              className="data-[state=active]:bg-gradient-to-br data-[state=active]:from-slate-900 data-[state=active]:to-slate-700 data-[state=active]:text-white data-[state=active]:shadow-soft"
             >
               All
-              <span className="ml-1.5 rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700">
+              <span className="ml-1.5 rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700 data-[state=active]:bg-white/20">
                 {all.length}
               </span>
             </TabsTrigger>
@@ -51,7 +54,6 @@ export default async function OrdersPage() {
               <TabsTrigger
                 key={s}
                 value={s}
-                className="data-[state=active]:bg-white data-[state=active]:text-brand-700 data-[state=active]:shadow-sm"
               >
                 {ORDER_STATUS_LABELS[s]}
                 <span className="ml-1.5 rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-700">
