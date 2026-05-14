@@ -1,4 +1,7 @@
+import { ChefHat } from "lucide-react";
+
 import { KitchenBoard } from "@/components/kitchen/kitchen-board";
+import { PageHeader } from "@/components/layout/page-header";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listOrders } from "@/server/orders";
 
@@ -22,15 +25,13 @@ export default async function KitchenPage() {
       new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime(),
   );
   return (
-    <div className="space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight text-brand-800">
-          Kitchen display
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Real-time queue of orders that need to be prepared and plated.
-        </p>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Kitchen"
+        title="Kitchen display"
+        description="Real-time queue of orders. Auto-refreshes every 30 seconds."
+        icon={<ChefHat className="h-6 w-6" />}
+      />
       <KitchenBoard orders={orders} />
     </div>
   );

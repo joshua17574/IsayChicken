@@ -25,10 +25,12 @@ export function ProductForm({
   product,
   categories,
   trigger,
+  defaultLowStockAlert = 10,
 }: {
   product?: SerializedProduct;
   categories: SerializedCategory[];
   trigger: React.ReactNode;
+  defaultLowStockAlert?: number;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -39,7 +41,7 @@ export function ProductForm({
     price: product?.price ?? 0,
     cost: product?.cost ?? 0,
     stock: product?.stock ?? 0,
-    lowStockAlert: product?.lowStockAlert ?? 10,
+    lowStockAlert: product?.lowStockAlert ?? defaultLowStockAlert,
     imageUrl: product?.imageUrl ?? "",
     available: product?.available ?? true,
     description: product?.description ?? "",

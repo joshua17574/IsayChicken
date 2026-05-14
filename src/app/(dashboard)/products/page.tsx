@@ -1,8 +1,11 @@
-import { Pencil, Plus } from "lucide-react";
+import { Pencil, Plus, Package } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Boxes } from "lucide-react";
 import {
   Table,
   TableBody,
@@ -17,6 +20,7 @@ import { isDbConfigured } from "@/lib/mongodb";
 import { formatCurrency } from "@/lib/utils";
 import { listCategories } from "@/server/categories";
 import { listProducts } from "@/server/products";
+import { getSettings } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
 
@@ -28,37 +32,40 @@ export default async function ProductsPage() {
       </div>
     );
   }
-  const [products, categories] = await Promise.all([
+  const [products, categories, settings] = await Promise.all([
     listProducts(),
     listCategories(),
+    getSettings(),
   ]);
   return (
     <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-brand-800">
-            Products
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Manage your menu items, prices, and availability.
-          </p>
-        </div>
-        <ProductForm
-          categories={categories}
-          trigger={
-            <Button>
-              <Plus className="h-4 w-4" /> New product
-            </Button>
-          }
-        />
-      </div>
+      <PageHeader
+        eyebrow="Management"
+        title="Products"
+        description="Manage your menu items, prices, and availability."
+        icon={<Package className="h-6 w-6" />}
+        actions={
+          <ProductForm
+            categories={categories}
+            defaultLowStockAlert={settings.lowStockDefault}
+            trigger={
+              <Button>
+                <Plus className="h-4 w-4" /> New product
+              </Button>
+            }
+          />
+        }
+      />
 
       <Card>
         <CardContent className="p-0">
           {products.length === 0 ? (
-            <div className="p-12 text-center text-sm text-muted-foreground">
-              No products yet. Click "New product" to add your first menu item.
-            </div>
+            <EmptyState
+              icon={Boxes}
+              title="No products yet"
+              description='Click "New product" to add your first menu item.'
+              className="m-6"
+            />
           ) : (
             <Table>
               <TableHeader>
@@ -129,6 +136,7 @@ export default async function ProductsPage() {
                         <ProductForm
                           product={p}
                           categories={categories}
+                          defaultLowStockAlert={settings.lowStockDefault}
                           trigger={
                             <Button variant="ghost" size="sm">
                               <Pencil className="h-4 w-4" />

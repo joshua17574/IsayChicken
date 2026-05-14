@@ -32,6 +32,11 @@ const itemSchema = z.object({
   discount: z.coerce.number().min(0).default(0),
 });
 
+const splitPaymentSchema = z.object({
+  method: z.enum(PAYMENT_METHODS),
+  amount: z.coerce.number().min(0),
+});
+
 const createSchema = z.object({
   items: z.array(itemSchema).min(1, "Cart cannot be empty"),
   customerName: z.string().optional().default(""),
@@ -39,6 +44,7 @@ const createSchema = z.object({
   tableNumber: z.string().optional().default(""),
   orderType: z.enum(ORDER_TYPES).default("dine-in"),
   paymentMethod: z.enum(PAYMENT_METHODS).optional(),
+  splitPayments: z.array(splitPaymentSchema).optional().default([]),
   amountReceived: z.coerce.number().min(0).default(0),
   notes: z.string().optional().default(""),
   discount: z.coerce.number().min(0).default(0),
@@ -82,12 +88,14 @@ export async function createOrder(
   const taxPercent = settingsTax;
   const tax = +(taxable * (taxPercent / 100)).toFixed(2);
   const total = +(taxable + tax).toFixed(2);
-  const change = Math.max(
-    0,
-    +(data.amountReceived - total).toFixed(2),
-  );
+  const splitTotal = data.splitPayments.reduce((s, p) => s + p.amount, 0);
+  const effectiveReceived =
+    data.paymentMethod === "split" && splitTotal > 0
+      ? splitTotal
+      : data.amountReceived;
+  const change = Math.max(0, +(effectiveReceived - total).toFixed(2));
   const paymentStatus = data.paymentMethod
-    ? data.amountReceived >= total
+    ? effectiveReceived >= total
       ? "paid"
       : "unpaid"
     : "unpaid";
@@ -102,7 +110,8 @@ export async function createOrder(
     status: "pending",
     paymentStatus,
     paymentMethod: data.paymentMethod,
-    amountReceived: data.amountReceived,
+    splitPayments: data.paymentMethod === "split" ? data.splitPayments : [],
+    amountReceived: effectiveReceived,
     change,
     subtotal,
     discount,
@@ -136,13 +145,25 @@ export async function createOrder(
     });
   }
 
-  // Record payment
-  if (data.paymentMethod && paymentStatus === "paid") {
-    await Payment.create({
-      orderId: order._id,
-      method: data.paymentMethod,
-      amount: data.amountReceived,
-    });
+  // Record payment(s)
+  if (paymentStatus === "paid" && data.paymentMethod) {
+    if (data.paymentMethod === "split" && data.splitPayments.length > 0) {
+      for (const sp of data.splitPayments) {
+        if (sp.amount > 0) {
+          await Payment.create({
+            orderId: order._id,
+            method: sp.method,
+            amount: sp.amount,
+          });
+        }
+      }
+    } else {
+      await Payment.create({
+        orderId: order._id,
+        method: data.paymentMethod,
+        amount: effectiveReceived,
+      });
+    }
   }
 
   // Update customer aggregates
@@ -167,6 +188,7 @@ export async function listOrders(options: {
   limit?: number;
   from?: Date;
   to?: Date;
+  customerId?: string;
 }): Promise<SerializedOrder[]> {
   await dbConnect();
   const filter: Record<string, unknown> = {};
@@ -179,6 +201,9 @@ export async function listOrders(options: {
       (filter.createdAt as Record<string, Date>).$gte = options.from;
     if (options.to)
       (filter.createdAt as Record<string, Date>).$lte = options.to;
+  }
+  if (options.customerId) {
+    filter.customerId = new Types.ObjectId(options.customerId);
   }
   const docs = await Order.find(filter)
     .sort({ createdAt: -1 })
@@ -237,6 +262,8 @@ export async function markOrderPaid(
     });
   }
   revalidatePath("/orders");
+  revalidatePath(`/orders/${id}`);
+  revalidatePath("/dashboard");
   return serializeOrder(doc.toObject() as never);
 }
 

@@ -95,6 +95,14 @@ export function PosScreen({
   const [paymentMethod, setPaymentMethod] =
     useState<PaymentMethod>("cash");
   const [amountReceived, setAmountReceived] = useState<string>("");
+  const [splitPrimary, setSplitPrimary] = useState<{
+    method: Exclude<PaymentMethod, "split">;
+    amount: string;
+  }>({ method: "cash", amount: "" });
+  const [splitSecondary, setSplitSecondary] = useState<{
+    method: Exclude<PaymentMethod, "split">;
+    amount: string;
+  }>({ method: "gcash", amount: "" });
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [lastOrder, setLastOrder] = useState<SerializedOrder | null>(null);
@@ -123,7 +131,11 @@ export function PosScreen({
   const taxable = Math.max(0, subtotal - discount);
   const tax = +(taxable * (settings.taxPercent / 100)).toFixed(2);
   const total = +(taxable + tax).toFixed(2);
-  const received = Number(amountReceived) || 0;
+  const splitAmount1 = Number(splitPrimary.amount) || 0;
+  const splitAmount2 = Number(splitSecondary.amount) || 0;
+  const splitTotal = splitAmount1 + splitAmount2;
+  const received =
+    paymentMethod === "split" ? splitTotal : Number(amountReceived) || 0;
   const change = Math.max(0, +(received - total).toFixed(2));
 
   function addToCart(product: SerializedProduct) {
@@ -189,6 +201,8 @@ export function PosScreen({
     setCustomerId(null);
     setTableNumber("");
     setAmountReceived("");
+    setSplitPrimary({ method: "cash", amount: "" });
+    setSplitSecondary({ method: "gcash", amount: "" });
   }
 
   async function submitOrder() {
@@ -199,6 +213,20 @@ export function PosScreen({
     if (paymentMethod === "cash" && received < total) {
       toast.error("Cash received is less than total");
       return;
+    }
+    if (paymentMethod === "split") {
+      if (splitPrimary.method === splitSecondary.method) {
+        toast.error("Split methods must be different");
+        return;
+      }
+      if (splitAmount1 <= 0 || splitAmount2 <= 0) {
+        toast.error("Both split amounts must be greater than zero");
+        return;
+      }
+      if (Math.abs(splitTotal - total) > 0.01) {
+        toast.error(`Split total must equal ${formatCurrency(total)}`);
+        return;
+      }
     }
     setSubmitting(true);
     try {
@@ -217,6 +245,13 @@ export function PosScreen({
         tableNumber,
         orderType,
         paymentMethod,
+        splitPayments:
+          paymentMethod === "split"
+            ? [
+                { method: splitPrimary.method, amount: splitAmount1 },
+                { method: splitSecondary.method, amount: splitAmount2 },
+              ]
+            : [],
         amountReceived: received > 0 ? received : total,
         notes,
         discount,
@@ -238,95 +273,173 @@ export function PosScreen({
   }
 
   return (
-    <div className="grid h-[calc(100vh-7rem)] gap-4 lg:grid-cols-[1fr,420px]">
+    <div className="grid gap-4 lg:h-[calc(100vh-7rem)] lg:grid-cols-[1fr,440px]">
       {/* LEFT: products */}
-      <div className="flex flex-col gap-3 overflow-hidden">
+      <div className="flex min-h-0 flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search products..."
-              className="pl-9"
+              placeholder="Search products by name or category…"
+              className="h-11 pl-9 text-base"
             />
           </div>
         </div>
-        <Tabs
-          value={activeCategory}
-          onValueChange={setActiveCategory}
-          className="w-full"
-        >
-          <TabsList className="h-auto flex-wrap gap-1 bg-muted/60 p-1">
-            {categories.map((c) => (
-              <TabsTrigger key={c} value={c} className="text-sm">
-                {c}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <ScrollArea className="flex-1 rounded-lg border bg-white p-3">
+        <div className="scrollbar-thin -mx-1 flex flex-nowrap gap-1.5 overflow-x-auto px-1 pb-1">
+          {categories.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setActiveCategory(c)}
+              className={cn(
+                "shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all",
+                activeCategory === c
+                  ? "border-transparent bg-brand-600 text-white shadow-sm"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-brand-200 hover:text-brand-700",
+              )}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <ScrollArea className="flex-1 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm">
           {filteredProducts.length === 0 ? (
             <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
               No products match your filter.
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {filteredProducts.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  onClick={() => addToCart(p)}
-                  disabled={p.stock <= 0}
-                  className={cn(
-                    "group flex flex-col rounded-xl border bg-white p-3 text-left transition hover:border-brand-500 hover:shadow-md",
-                    p.stock <= 0 && "cursor-not-allowed opacity-50",
-                  )}
-                >
-                  <div className="mb-2 flex h-24 items-center justify-center overflow-hidden rounded-lg bg-brand-50">
-                    {p.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img
-                        src={p.imageUrl}
-                        alt={p.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <span className="text-3xl">🍗</span>
+              {filteredProducts.map((p) => {
+                const low = p.stock > 0 && p.stock <= p.lowStockAlert;
+                const oos = p.stock <= 0;
+                const qtyInCart = cart.find(
+                  (c) => c.productId === p.id,
+                )?.quantity;
+                const ceiling = Math.max(p.lowStockAlert * 4, p.stock, 1);
+                const stockPct = Math.min(100, (p.stock / ceiling) * 100);
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => addToCart(p)}
+                    disabled={oos}
+                    aria-label={`Add ${p.name} to cart, ${formatCurrency(
+                      p.price,
+                    )}`}
+                    className={cn(
+                      "group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
+                      oos && "cursor-not-allowed opacity-60 hover:translate-y-0",
                     )}
-                  </div>
-                  <p className="line-clamp-2 text-sm font-semibold">
-                    {p.name}
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
-                    {p.category}
-                  </p>
-                  <div className="mt-2 flex items-center justify-between">
-                    <span className="text-sm font-bold text-brand-700">
-                      {formatCurrency(p.price)}
-                    </span>
-                    <Badge
-                      variant={p.stock <= p.lowStockAlert ? "warning" : "muted"}
-                      className="text-[10px]"
-                    >
-                      {p.stock} left
-                    </Badge>
-                  </div>
-                </button>
-              ))}
+                  >
+                    {qtyInCart && qtyInCart > 0 ? (
+                      <span className="animate-pop-in absolute right-2 top-2 z-10 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-bold text-white shadow-md shadow-brand-600/30 ring-2 ring-white">
+                        ×{qtyInCart}
+                      </span>
+                    ) : null}
+                    <div className="relative mb-2 flex h-24 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-brand-100/60">
+                      {p.imageUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={p.imageUrl}
+                          alt={p.name}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      ) : (
+                        <span className="text-4xl transition-transform duration-300 group-hover:scale-110">
+                          🍗
+                        </span>
+                      )}
+                      {oos && (
+                        <Badge
+                          variant="destructive"
+                          className="absolute left-1.5 top-1.5 text-[10px] uppercase tracking-wider"
+                        >
+                          Sold out
+                        </Badge>
+                      )}
+                      {!oos && low && (
+                        <Badge
+                          variant="warning"
+                          className="absolute left-1.5 top-1.5 text-[10px] uppercase tracking-wider"
+                        >
+                          Low
+                        </Badge>
+                      )}
+                      <span
+                        aria-hidden
+                        className="pointer-events-none absolute inset-x-0 bottom-0 flex h-7 translate-y-full items-center justify-center bg-gradient-to-t from-brand-600/95 to-brand-600/0 text-[11px] font-semibold text-white transition-transform duration-300 group-hover:translate-y-0"
+                      >
+                        + Add to cart
+                      </span>
+                    </div>
+                    <p className="line-clamp-2 text-sm font-semibold text-slate-900">
+                      {p.name}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                      {p.category}
+                    </p>
+                    <div className="mt-2 flex items-end justify-between">
+                      <span className="text-base font-bold text-brand-700">
+                        {formatCurrency(p.price)}
+                      </span>
+                      <div className="flex flex-col items-end gap-1">
+                        <span
+                          className={cn(
+                            "text-[10px] font-medium",
+                            oos
+                              ? "text-rose-600"
+                              : low
+                              ? "text-amber-600"
+                              : "text-muted-foreground",
+                          )}
+                        >
+                          {p.stock} left
+                        </span>
+                        <span
+                          aria-hidden
+                          className="block h-1 w-12 overflow-hidden rounded-full bg-slate-100"
+                        >
+                          <span
+                            className={cn(
+                              "block h-full rounded-full transition-all",
+                              oos
+                                ? "bg-rose-400"
+                                : low
+                                ? "bg-amber-500"
+                                : "bg-brand-500",
+                            )}
+                            style={{ width: `${stockPct}%` }}
+                          />
+                        </span>
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
         </ScrollArea>
       </div>
 
       {/* RIGHT: cart */}
-      <Card className="flex flex-col overflow-hidden">
+      <Card className="flex flex-col overflow-hidden border-slate-200 shadow-md lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)]">
         <CardContent className="flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <ShoppingCart className="h-5 w-5 text-brand-600" />
-              <p className="text-base font-semibold">Current order</p>
-              <Badge variant="muted">{cart.length} items</Badge>
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-50 text-brand-600">
+                <ShoppingCart className="h-4 w-4" />
+              </span>
+              <div>
+                <p className="text-base font-bold text-slate-900">
+                  Current order
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {cart.reduce((s, c) => s + c.quantity, 0)} item
+                  {cart.reduce((s, c) => s + c.quantity, 0) === 1 ? "" : "s"}
+                </p>
+              </div>
             </div>
             {cart.length > 0 && (
               <Button
@@ -405,11 +518,18 @@ export function PosScreen({
         <div className="flex-1 overflow-hidden border-t">
           <ScrollArea className="h-full">
             {cart.length === 0 ? (
-              <div className="flex h-full min-h-[200px] flex-col items-center justify-center gap-2 p-6 text-center">
-                <ReceiptIcon className="h-10 w-10 text-muted-foreground/50" />
-                <p className="text-sm text-muted-foreground">
-                  Add products to start an order.
-                </p>
+              <div className="flex h-full min-h-[260px] flex-col items-center justify-center gap-3 p-6 text-center">
+                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-700">
+                  <ShoppingCart className="h-7 w-7" />
+                </div>
+                <div className="space-y-1">
+                  <p className="text-base font-semibold text-slate-900">
+                    Cart is empty
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Tap any product on the left to add it to the order.
+                  </p>
+                </div>
               </div>
             ) : (
               <ul className="divide-y">
@@ -526,7 +646,8 @@ export function PosScreen({
           </div>
           <Button
             size="xl"
-            className="w-full"
+            variant="success"
+            className="w-full text-base font-bold shadow-md shadow-brand-500/20"
             disabled={cart.length === 0}
             onClick={() => setConfirmOpen(true)}
           >
@@ -571,28 +692,71 @@ export function PosScreen({
                 </span>
               </div>
             </div>
-            <div>
-              <Label className="text-xs">
-                Amount received{" "}
-                {paymentMethod !== "cash" && "(optional)"}
-              </Label>
-              <Input
-                type="number"
-                min={0}
-                value={amountReceived}
-                onChange={(e) => setAmountReceived(e.target.value)}
-                placeholder={String(total)}
-                className="h-11 text-base"
-              />
-              {paymentMethod === "cash" && received > 0 && (
-                <p className="mt-2 text-sm">
-                  Change:{" "}
-                  <span className="font-semibold">
-                    {formatCurrency(change)}
-                  </span>
-                </p>
-              )}
-            </div>
+            {paymentMethod === "split" ? (
+              <div className="space-y-3">
+                <SplitRow
+                  label="Method 1"
+                  value={splitPrimary}
+                  onChange={setSplitPrimary}
+                />
+                <SplitRow
+                  label="Method 2"
+                  value={splitSecondary}
+                  onChange={setSplitSecondary}
+                />
+                <div className="rounded-lg bg-muted/40 p-3 text-xs">
+                  <div className="flex justify-between">
+                    <span>Split total</span>
+                    <span
+                      className={cn(
+                        "font-semibold",
+                        Math.abs(splitTotal - total) > 0.01
+                          ? "text-rose-600"
+                          : "text-brand-700",
+                      )}
+                    >
+                      {formatCurrency(splitTotal)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>Remaining</span>
+                    <span
+                      className={cn(
+                        "font-semibold",
+                        Math.abs(splitTotal - total) > 0.01
+                          ? "text-rose-600"
+                          : "text-muted-foreground",
+                      )}
+                    >
+                      {formatCurrency(Math.max(0, total - splitTotal))}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div>
+                <Label className="text-xs">
+                  Amount received{" "}
+                  {paymentMethod !== "cash" && "(optional)"}
+                </Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={amountReceived}
+                  onChange={(e) => setAmountReceived(e.target.value)}
+                  placeholder={String(total)}
+                  className="h-11 text-base"
+                />
+                {paymentMethod === "cash" && received > 0 && (
+                  <p className="mt-2 text-sm">
+                    Change:{" "}
+                    <span className="font-semibold">
+                      {formatCurrency(change)}
+                    </span>
+                  </p>
+                )}
+              </div>
+            )}
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setConfirmOpen(false)}>
@@ -637,6 +801,63 @@ function SummaryRow({
     <div className="flex justify-between text-sm">
       <span className="text-muted-foreground">{label}</span>
       <span className="font-medium">{value}</span>
+    </div>
+  );
+}
+
+function SplitRow({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: { method: Exclude<PaymentMethod, "split">; amount: string };
+  onChange: (v: {
+    method: Exclude<PaymentMethod, "split">;
+    amount: string;
+  }) => void;
+}) {
+  return (
+    <div className="grid grid-cols-[1fr,1fr] gap-2">
+      <div>
+        <Label className="text-xs">{label}</Label>
+        <Select
+          value={value.method}
+          onValueChange={(v) =>
+            onChange({
+              ...value,
+              method: v as Exclude<PaymentMethod, "split">,
+            })
+          }
+        >
+          <SelectTrigger className="h-10">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {(
+              ["cash", "gcash", "card"] as const satisfies readonly Exclude<
+                PaymentMethod,
+                "split"
+              >[]
+            ).map((m) => (
+              <SelectItem key={m} value={m}>
+                {PAYMENT_METHOD_LABELS[m]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div>
+        <Label className="text-xs">Amount</Label>
+        <Input
+          type="number"
+          min={0}
+          step="0.01"
+          value={value.amount}
+          onChange={(e) => onChange({ ...value, amount: e.target.value })}
+          className="h-10"
+        />
+      </div>
     </div>
   );
 }

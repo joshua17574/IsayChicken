@@ -76,9 +76,18 @@ export function Receipt({
             label="Payment"
             value={PAYMENT_METHOD_LABELS[order.paymentMethod]}
           />
+          {order.paymentMethod === "split" && order.splitPayments
+            ? order.splitPayments.map((sp, i) => (
+                <Row
+                  key={i}
+                  label={`  ${PAYMENT_METHOD_LABELS[sp.method]}`}
+                  value={formatCurrency(sp.amount)}
+                />
+              ))
+            : null}
           {order.amountReceived ? (
             <Row
-              label="Cash received"
+              label={order.paymentMethod === "cash" ? "Cash received" : "Received"}
               value={formatCurrency(order.amountReceived)}
             />
           ) : null}

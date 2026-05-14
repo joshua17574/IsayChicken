@@ -1,13 +1,21 @@
+import { BarChart3 } from "lucide-react";
 import {
   Banknote,
+  CalendarDays,
+  Crown,
+  Download,
   Receipt,
+  Sparkles,
   ShoppingBag,
   TrendingUp,
   Wallet,
 } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { PageHeader } from "@/components/layout/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -18,6 +26,7 @@ import {
 } from "@/components/ui/table";
 import { SalesChart } from "@/components/dashboard/sales-chart";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { PaymentBreakdown } from "@/components/dashboard/payment-breakdown";
 import { RangeFilter } from "@/components/reports/range-filter";
 import {
   ORDER_TYPE_LABELS,
@@ -88,25 +97,44 @@ export default async function ReportsPage({
     getSalesByDay({ from, to }),
   ]);
 
+  const topItem = summary.bestSellers[0];
+  const peakDay = byDay.reduce<{ date: string; total: number } | null>(
+    (best, d) => (best === null || d.total > best.total ? d : best),
+    null,
+  );
+  const topPaymentEntry = Object.entries(summary.byPayment).sort(
+    ([, a], [, b]) => b - a,
+  )[0];
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-brand-800">
-            Reports & analytics
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Sales performance for <strong>{label}</strong>.
-          </p>
-        </div>
-        <RangeFilter current={range} />
-      </div>
+      <PageHeader
+        eyebrow="Analytics"
+        title="Reports & analytics"
+        description={`Sales performance for ${label}.`}
+        icon={<BarChart3 className="h-6 w-6" />}
+        actions={
+          <div className="flex flex-wrap items-center gap-2">
+            <RangeFilter current={range} />
+            <Button asChild variant="outline" size="sm">
+              <a
+                href={`/api/reports/export?from=${encodeURIComponent(
+                  from.toISOString(),
+                )}&to=${encodeURIComponent(to.toISOString())}`}
+              >
+                <Download className="h-4 w-4" /> Export CSV
+              </a>
+            </Button>
+          </div>
+        }
+      />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total revenue"
           value={formatCurrency(summary.totalRevenue)}
           icon={Wallet}
+          accent="brand"
         />
         <StatCard
           label="Profit"
@@ -124,63 +152,111 @@ export default async function ReportsPage({
           label="Average order"
           value={formatCurrency(summary.averageOrderValue)}
           icon={Receipt}
-          accent="rose"
+          accent="violet"
+        />
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <InsightCard
+          icon={Crown}
+          tone="amber"
+          eyebrow="Best seller"
+          title={topItem?.name ?? "—"}
+          subtitle={
+            topItem ? `${topItem.qty} sold · ${formatCurrency(topItem.revenue)}` : "No sales yet"
+          }
+        />
+        <InsightCard
+          icon={CalendarDays}
+          tone="brand"
+          eyebrow="Peak day"
+          title={peakDay ? peakDay.date : "—"}
+          subtitle={
+            peakDay ? formatCurrency(peakDay.total) : "No sales yet"
+          }
+        />
+        <InsightCard
+          icon={Sparkles}
+          tone="blue"
+          eyebrow="Top payment method"
+          title={
+            topPaymentEntry
+              ? PAYMENT_METHOD_LABELS[topPaymentEntry[0] as PaymentMethod] ??
+                topPaymentEntry[0]
+              : "—"
+          }
+          subtitle={
+            topPaymentEntry ? formatCurrency(topPaymentEntry[1]) : "No sales yet"
+          }
         />
       </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Daily sales</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Trend across the selected range
+          </p>
         </CardHeader>
         <CardContent>
-          <SalesChart data={byDay} />
+          {byDay.length === 0 ? (
+            <EmptyState
+              icon={CalendarDays}
+              title="No data"
+              description="Sales will appear here as orders are placed."
+            />
+          ) : (
+            <SalesChart data={byDay} />
+          )}
         </CardContent>
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card>
+        <Card className="hover-lift">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Banknote className="h-4 w-4" /> Sales by payment method
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+                <Banknote className="h-4 w-4" />
+              </span>
+              Sales by payment method
             </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              How customers paid for {label.toLowerCase()}
+            </p>
           </CardHeader>
           <CardContent>
-            {Object.keys(summary.byPayment).length === 0 ? (
-              <p className="text-sm text-muted-foreground">No sales yet.</p>
-            ) : (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Method</TableHead>
-                    <TableHead className="text-right">Revenue</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {Object.entries(summary.byPayment).map(([m, total]) => (
-                    <TableRow key={m}>
-                      <TableCell>
-                        <Badge variant="muted">
-                          {PAYMENT_METHOD_LABELS[m as PaymentMethod] ?? m}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-right font-semibold">
-                        {formatCurrency(total)}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            )}
+            <PaymentBreakdown
+              data={Object.entries(summary.byPayment).map(
+                ([key, value]) => ({
+                  key,
+                  label:
+                    PAYMENT_METHOD_LABELS[key as PaymentMethod] ?? key,
+                  value,
+                }),
+              )}
+            />
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="hover-lift">
           <CardHeader>
-            <CardTitle>Sales by order type</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-50 text-amber-700">
+                <ShoppingBag className="h-4 w-4" />
+              </span>
+              Sales by order type
+            </CardTitle>
+            <p className="text-sm text-muted-foreground">
+              Dine-in vs. takeout vs. delivery for {label.toLowerCase()}
+            </p>
           </CardHeader>
           <CardContent>
             {Object.keys(summary.byOrderType).length === 0 ? (
-              <p className="text-sm text-muted-foreground">No sales yet.</p>
+              <EmptyState
+                icon={ShoppingBag}
+                title="No sales yet"
+                description="Order type breakdown appears here."
+              />
             ) : (
               <Table>
                 <TableHeader>
@@ -212,10 +288,17 @@ export default async function ReportsPage({
       <Card>
         <CardHeader>
           <CardTitle>Best sellers</CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Top items by quantity for {label.toLowerCase()}
+          </p>
         </CardHeader>
         <CardContent>
           {summary.bestSellers.length === 0 ? (
-            <p className="text-sm text-muted-foreground">No sales yet.</p>
+            <EmptyState
+              icon={Crown}
+              title="No sales yet"
+              description="Top items will appear once orders are placed."
+            />
           ) : (
             <Table>
               <TableHeader>
@@ -241,5 +324,43 @@ export default async function ReportsPage({
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function InsightCard({
+  icon: Icon,
+  eyebrow,
+  title,
+  subtitle,
+  tone,
+}: {
+  icon: typeof Crown;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  tone: "brand" | "amber" | "blue";
+}) {
+  const toneMap = {
+    brand: "bg-brand-50 text-brand-700",
+    amber: "bg-amber-50 text-amber-700",
+    blue: "bg-sky-50 text-sky-700",
+  } as const;
+  return (
+    <Card className="border-slate-200">
+      <CardContent className="flex items-start gap-3 p-5">
+        <span
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${toneMap[tone]}`}
+        >
+          <Icon className="h-5 w-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+            {eyebrow}
+          </p>
+          <p className="truncate text-base font-bold text-slate-900">{title}</p>
+          <p className="text-xs text-muted-foreground">{subtitle}</p>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
