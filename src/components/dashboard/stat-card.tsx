@@ -65,12 +65,12 @@ export function StatCard({
         styles.surface,
       )}
     >
-      <CardContent className="flex items-start justify-between gap-4 p-5">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <CardContent className="flex items-start justify-between gap-3 p-4 sm:gap-4 sm:p-5">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground sm:text-[11px]">
             {label}
           </p>
-          <p className="mt-2 text-2xl font-bold leading-tight text-slate-900 sm:text-3xl">
+          <p className="mt-2 text-2xl font-bold leading-tight text-slate-900 sm:text-[28px]">
             {value}
           </p>
           {trend != null && (
@@ -99,11 +99,11 @@ export function StatCard({
         </div>
         <div
           className={cn(
-            "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl shadow-md transition-transform group-hover:scale-105",
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-md transition-transform group-hover:-rotate-3 group-hover:scale-105 sm:h-12 sm:w-12",
             styles.icon,
           )}
         >
-          <Icon className="h-6 w-6" />
+          <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
         </div>
       </CardContent>
     </Card>

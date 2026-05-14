@@ -16,25 +16,29 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end",
+        "flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-end sm:gap-4",
         className,
       )}
     >
-      <div className="space-y-1">
+      <div className="min-w-0 space-y-1">
         {eyebrow && (
-          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-600">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-700">
             {eyebrow}
           </p>
         )}
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-[28px]">
+        <h1 className="text-balance text-[22px] font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">
           {title}
         </h1>
         {description && (
-          <p className="text-sm text-muted-foreground">{description}</p>
+          <p className="text-balance text-sm text-muted-foreground sm:text-[15px]">
+            {description}
+          </p>
         )}
       </div>
       {actions && (
-        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-nowrap">
+          {actions}
+        </div>
       )}
     </div>
   );
