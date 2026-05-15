@@ -1,3 +1,6 @@
+[![CI](https://github.com/joshua17574/IsayChicken/actions/workflows/ci.yml/badge.svg)](https://github.com/joshua17574/IsayChicken/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 # Isay Fried Chicken — POS System
 
 A modern, fast, and production-ready Point of Sale (POS) system for **Isay Fried Chicken**.
@@ -58,6 +61,19 @@ Open <http://localhost:3000>. You'll be redirected to the login page.
 | Kitchen | `kitchen@isaychicken.com` | `password123` |
 
 These can be customised via `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, and `SEED_ADMIN_NAME` env vars.
+
+## Security notes
+
+> [!WARNING]
+> **The seed accounts above use default passwords meant only for local development.**
+> Before deploying:
+>
+> 1. Override `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` env vars (or skip seeding entirely).
+> 2. Immediately rotate the manager / cashier / kitchen passwords from the **Employees** page.
+> 3. Generate a strong `NEXTAUTH_SECRET` (e.g. `openssl rand -base64 32`) — never reuse the value from `.env.example`.
+> 4. Restrict access to the seed script in production builds.
+
+Planned hardening (see *Roadmap* below): per-IP login rate limiting and a forced password rotation flow for seeded accounts.
 
 ## Environment variables
 
@@ -133,3 +149,43 @@ npm run seed      # Seed the database
 - Accent yellow `#FACC15`
 - Accent orange `#FB923C`
 - Neutral background `#F8FAFC`
+
+## Testing
+
+This project uses [Vitest](https://vitest.dev/) for unit tests.
+
+```bash
+npm test            # Run unit tests once
+npm run test:watch  # Watch mode
+npm run test:coverage   # Generate coverage report (HTML + lcov)
+```
+
+Tests live next to the code they cover, under `src/**/__tests__/*.test.ts`.
+
+## CI
+
+Every push to `main` and every pull request runs through [GitHub Actions](.github/workflows/ci.yml):
+
+1. `npm ci`
+2. `npm run lint`
+3. `npm run typecheck`
+4. `npm test`
+5. `npm run build`
+
+Dependabot is configured (`.github/dependabot.yml`) to open grouped weekly PRs for npm dependencies and monthly PRs for GitHub Actions.
+
+## Roadmap
+
+Tracked follow-ups for production hardening:
+
+- [ ] Per-IP login rate limiting on the NextAuth credentials route
+- [ ] Forced password rotation on first login for seeded accounts
+- [ ] Audit log for admin actions (employee changes, settings edits, refunds)
+- [ ] E2E smoke tests with Playwright (login → place order → kitchen → complete)
+- [ ] Multi-branch / multi-store support
+- [ ] Receipt thermal printer integration (currently HTML print only)
+- [ ] Live demo deployment + README screenshots
+
+## License
+
+[MIT](LICENSE) © Joshua Arca
