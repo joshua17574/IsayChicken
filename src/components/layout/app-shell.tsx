@@ -61,8 +61,8 @@ export function AppShell({
           collapsed={collapsed}
           onToggleCollapsed={toggle}
         />
-        <main className="flex-1 overflow-x-hidden p-4 md:p-6 lg:p-8">
-          <div className="mx-auto w-full max-w-[1600px] animate-fade-in">
+        <main className="flex-1 overflow-x-auto p-4 md:p-6 lg:p-8">
+          <div className="mx-auto w-full min-w-0 max-w-[1600px] animate-fade-in">
             {children}
           </div>
         </main>

@@ -273,7 +273,7 @@ export function PosScreen({
   }
 
   return (
-    <div className="grid gap-4 lg:h-[calc(100vh-7rem)] lg:grid-cols-[1fr,440px]">
+    <div className="grid gap-4 lg:h-[calc(100vh-7rem)] lg:grid-cols-[minmax(0,1fr)_minmax(320px,440px)]">
       {/* LEFT: products */}
       <div className="flex min-h-0 flex-col gap-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -423,7 +423,7 @@ export function PosScreen({
       </div>
 
       {/* RIGHT: cart */}
-      <Card className="flex flex-col overflow-hidden border-slate-200 shadow-md lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)]">
+      <Card className="flex min-w-0 flex-col overflow-hidden border-slate-200 shadow-md lg:sticky lg:top-4 lg:max-h-[calc(100vh-7rem)]">
         <CardContent className="flex flex-col gap-3 p-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
