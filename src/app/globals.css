@@ -82,9 +82,14 @@
   html:has(body > [data-scroll-locked]) {
     overflow: hidden;
   }
-  /* Better default focus ring */
+  /* Better default focus ring — visible for keyboard users, never overlapping */
   :focus-visible {
     outline: none;
+  }
+  /* Make selection colour brand-tinted for a cohesive feel */
+  ::selection {
+    background-color: hsl(142 71% 36% / 0.18);
+    color: hsl(142 71% 18%);
   }
   /* Auto-fill style fix in WebKit */
   input:-webkit-autofill,

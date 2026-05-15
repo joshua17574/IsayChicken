@@ -180,13 +180,16 @@ export default async function InventoryPage() {
                         <Badge variant="muted">{p.category}</Badge>
                       </TableCell>
                       <TableCell>
-                        <div className="space-y-1">
-                          <div className="flex items-baseline justify-between text-xs">
-                            <span className="font-semibold text-slate-900">
+                        <div className="space-y-1.5">
+                          <div className="flex items-baseline justify-between gap-3 text-xs">
+                            <span className="font-bold text-slate-900">
                               {p.stock}
+                              <span className="ml-1 font-normal text-muted-foreground">
+                                in stock
+                              </span>
                             </span>
-                            <span className="text-muted-foreground">
-                              alert {p.lowStockAlert}
+                            <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                              Alert · {p.lowStockAlert}
                             </span>
                           </div>
                           <Progress value={pct} indicatorClassName={tone} />

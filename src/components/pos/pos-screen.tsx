@@ -376,47 +376,45 @@ export function PosScreen({
                         <Plus className="mr-1 h-3 w-3" /> Add to cart
                       </span>
                     </div>
-                    <p className="line-clamp-2 text-sm font-semibold text-slate-900">
+                    <p className="line-clamp-2 min-h-[2.5rem] text-sm font-semibold leading-tight text-slate-900">
                       {p.name}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
+                    <p className="mt-0.5 truncate text-[11px] text-muted-foreground">
                       {p.category}
                     </p>
-                    <div className="mt-2 flex items-end justify-between">
+                    <div className="mt-2 flex items-baseline justify-between gap-2">
                       <span className="text-base font-bold text-brand-700">
                         {formatCurrency(p.price)}
                       </span>
-                      <div className="flex flex-col items-end gap-1">
-                        <span
-                          className={cn(
-                            "text-[10px] font-medium",
-                            oos
-                              ? "text-rose-600"
-                              : low
-                              ? "text-amber-600"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {p.stock} left
-                        </span>
-                        <span
-                          aria-hidden
-                          className="block h-1 w-12 overflow-hidden rounded-full bg-slate-100"
-                        >
-                          <span
-                            className={cn(
-                              "block h-full rounded-full transition-all",
-                              oos
-                                ? "bg-rose-400"
-                                : low
-                                ? "bg-amber-500"
-                                : "bg-brand-500",
-                            )}
-                            style={{ width: `${stockPct}%` }}
-                          />
-                        </span>
-                      </div>
+                      <span
+                        className={cn(
+                          "shrink-0 text-[10px] font-semibold uppercase tracking-wide",
+                          oos
+                            ? "text-rose-600"
+                            : low
+                            ? "text-amber-600"
+                            : "text-muted-foreground",
+                        )}
+                      >
+                        {p.stock} left
+                      </span>
                     </div>
+                    <span
+                      aria-hidden
+                      className="mt-1.5 block h-1 w-full overflow-hidden rounded-full bg-slate-100"
+                    >
+                      <span
+                        className={cn(
+                          "block h-full rounded-full transition-all",
+                          oos
+                            ? "bg-rose-400"
+                            : low
+                            ? "bg-amber-500"
+                            : "bg-brand-500",
+                        )}
+                        style={{ width: `${stockPct}%` }}
+                      />
+                    </span>
                   </button>
                 );
               })}

@@ -188,11 +188,11 @@ export function Sidebar({
                       collapsed && "justify-center px-0",
                     )}
                   >
-                    {active && !collapsed && (
-                      <span className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-accentYellow shadow-[0_0_10px_rgba(250,204,21,0.55)]" />
-                    )}
-                    {active && collapsed && (
-                      <span className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-accentYellow shadow-[0_0_10px_rgba(250,204,21,0.55)]" />
+                    {active && (
+                      <span
+                        aria-hidden
+                        className="absolute left-0 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-accentYellow shadow-[0_0_10px_rgba(250,204,21,0.55)]"
+                      />
                     )}
                     <Icon
                       className={cn(

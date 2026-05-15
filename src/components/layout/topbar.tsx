@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import {
   AlertTriangle,
   Bell,
+  ChevronDown,
   Clock,
   LogOut,
   Menu,
@@ -278,19 +279,24 @@ export function Topbar({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 pr-2 pl-1 py-1 text-sm transition-colors hover:border-brand-200 hover:bg-brand-50 sm:gap-2.5 sm:pr-3"
+              aria-label="Open user menu"
+              className="group flex items-center gap-2 rounded-full border border-slate-200 bg-white/90 pr-2 pl-1 py-1 text-sm shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 sm:gap-2.5 sm:pr-2.5"
             >
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white shadow-sm shadow-brand-600/20">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-600 text-xs font-semibold text-white shadow-sm shadow-brand-600/20 ring-2 ring-white">
                 {initials}
               </span>
-              <span className="hidden text-left sm:block">
+              <span className="hidden min-w-0 text-left sm:block">
                 <span className="block max-w-[140px] truncate text-sm font-semibold leading-tight text-slate-900">
                   {user.name}
                 </span>
-                <span className="block max-w-[140px] truncate text-[11px] text-muted-foreground">
+                <span className="block max-w-[140px] truncate text-[11px] leading-tight text-muted-foreground">
                   {triggerSubLabel}
                 </span>
               </span>
+              <ChevronDown
+                aria-hidden
+                className="hidden h-4 w-4 shrink-0 text-slate-400 transition-transform group-data-[state=open]:rotate-180 sm:block"
+              />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-60">

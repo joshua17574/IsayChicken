@@ -67,10 +67,10 @@ export function StatCard({
     >
       <CardContent className="flex items-start justify-between gap-3 p-4 sm:gap-4 sm:p-5">
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-muted-foreground sm:text-[11px]">
+          <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-muted-foreground sm:text-[11px]">
             {label}
           </p>
-          <p className="mt-2 text-2xl font-bold leading-tight text-slate-900 sm:text-[28px]">
+          <p className="mt-2 truncate text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[28px]">
             {value}
           </p>
           {trend != null && (
@@ -94,16 +94,19 @@ export function StatCard({
             </div>
           )}
           {hint && !trend && (
-            <p className="mt-2 text-xs text-muted-foreground">{hint}</p>
+            <p className="mt-2 line-clamp-1 text-xs text-muted-foreground">
+              {hint}
+            </p>
           )}
         </div>
         <div
+          aria-hidden
           className={cn(
-            "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-md transition-transform group-hover:-rotate-3 group-hover:scale-105 sm:h-12 sm:w-12",
+            "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl shadow-md ring-1 ring-white/40 transition-transform group-hover:-rotate-3 group-hover:scale-105 sm:h-12 sm:w-12",
             styles.icon,
           )}
         >
-          <Icon className="h-5 w-5 sm:h-6 sm:w-6" />
+          <Icon className="h-5 w-5 sm:h-[22px] sm:w-[22px]" />
         </div>
       </CardContent>
     </Card>
