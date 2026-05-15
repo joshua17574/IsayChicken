@@ -1,13 +1,20 @@
 import { ChefHat } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { KitchenBoard } from "@/components/kitchen/kitchen-board";
 import { PageHeader } from "@/components/layout/page-header";
+import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listOrders } from "@/server/orders";
 
 export const dynamic = "force-dynamic";
 
 export default async function KitchenPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (!canAccess(user.role, ["admin", "manager", "kitchen"])) {
+    redirect("/dashboard");
+  }
   if (!(await isDbConfigured())) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">

@@ -1,10 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import { z } from "zod";
 
-import { getCurrentUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import {
   ORDER_STATUSES,
@@ -21,12 +21,15 @@ import Payment from "@/models/Payment";
 import Product from "@/models/Product";
 import Settings from "@/models/Settings";
 import type { SerializedOrder } from "@/types";
+import { buildTrustedOrderTotals } from "@/server/order-calculations";
 
 const itemSchema = z.object({
-  productId: z.string().min(1),
-  name: z.string().min(1),
-  price: z.coerce.number().min(0),
-  cost: z.coerce.number().min(0).default(0),
+  productId: z.string().refine((value) => Types.ObjectId.isValid(value), {
+    message: "Invalid product",
+  }),
+  name: z.string().optional(),
+  price: z.coerce.number().min(0).optional(),
+  cost: z.coerce.number().min(0).optional(),
   quantity: z.coerce.number().int().min(1),
   note: z.string().optional().default(""),
   discount: z.coerce.number().min(0).default(0),
@@ -40,7 +43,13 @@ const splitPaymentSchema = z.object({
 const createSchema = z.object({
   items: z.array(itemSchema).min(1, "Cart cannot be empty"),
   customerName: z.string().optional().default(""),
-  customerId: z.string().optional().nullable(),
+  customerId: z
+    .string()
+    .refine((value) => value === "" || Types.ObjectId.isValid(value), {
+      message: "Invalid customer",
+    })
+    .optional()
+    .nullable(),
   tableNumber: z.string().optional().default(""),
   orderType: z.enum(ORDER_TYPES).default("dine-in"),
   paymentMethod: z.enum(PAYMENT_METHODS).optional(),
@@ -56,122 +65,148 @@ export type CreateOrderInput = z.infer<typeof createSchema>;
 export async function createOrder(
   input: CreateOrderInput,
 ): Promise<SerializedOrder> {
-  const user = await getCurrentUser();
-  if (!user) throw new Error("Unauthorized");
+  const user = await requireUser(["admin", "manager", "cashier"]);
   const data = createSchema.parse(input);
   await dbConnect();
 
-  let settingsTax = data.taxPercent;
-  if (!settingsTax) {
-    const settings = await Settings.findOne();
-    settingsTax = settings?.taxPercent ?? 0;
-  }
+  const settings = await Settings.findOne();
+  const taxPercent = settings?.taxPercent ?? 0;
+  const paymentMethods = settings?.paymentMethods ?? {
+    cash: true,
+    gcash: true,
+    card: true,
+    split: true,
+  };
 
-  const items = data.items.map((it) => {
-    const subtotal = Math.max(0, it.price * it.quantity - it.discount);
-    return {
-      productId: new Types.ObjectId(it.productId),
-      name: it.name,
-      price: it.price,
-      cost: it.cost,
-      quantity: it.quantity,
-      note: it.note,
-      discount: it.discount,
-      subtotal,
-    };
-  });
-
-  const itemSubtotal = items.reduce((sum, it) => sum + it.subtotal, 0);
-  const subtotal = itemSubtotal;
-  const discount = data.discount;
-  const taxable = Math.max(0, subtotal - discount);
-  const taxPercent = settingsTax;
-  const tax = +(taxable * (taxPercent / 100)).toFixed(2);
-  const total = +(taxable + tax).toFixed(2);
-  const splitTotal = data.splitPayments.reduce((s, p) => s + p.amount, 0);
-  const effectiveReceived =
-    data.paymentMethod === "split" && splitTotal > 0
-      ? splitTotal
-      : data.amountReceived;
-  const change = Math.max(0, +(effectiveReceived - total).toFixed(2));
-  const paymentStatus = data.paymentMethod
-    ? effectiveReceived >= total
-      ? "paid"
-      : "unpaid"
-    : "unpaid";
-
-  const order = await Order.create({
-    orderNumber: generateOrderNumber(),
-    items,
-    customerName: data.customerName,
-    customerId: data.customerId ? new Types.ObjectId(data.customerId) : null,
-    tableNumber: data.tableNumber,
-    orderType: data.orderType,
-    status: "pending",
-    paymentStatus,
-    paymentMethod: data.paymentMethod,
-    splitPayments: data.paymentMethod === "split" ? data.splitPayments : [],
-    amountReceived: effectiveReceived,
-    change,
-    subtotal,
-    discount,
-    tax,
+  const productIds = data.items.map((item) => new Types.ObjectId(item.productId));
+  const productDocs = await Product.find({ _id: { $in: productIds } }).lean();
+  const totals = buildTrustedOrderTotals({
+    items: data.items,
+    products: productDocs.map((product) => ({
+      id: String(product._id),
+      name: product.name,
+      price: product.price,
+      cost: product.cost,
+      stock: product.stock,
+      available: product.available,
+    })),
+    orderDiscount: data.discount,
     taxPercent,
-    total,
-    cashierId: user.id ? new Types.ObjectId(user.id) : null,
-    cashierName: user.name,
-    notes: data.notes,
+    paymentMethod: data.paymentMethod,
+    splitPayments: data.splitPayments,
+    amountReceived: data.amountReceived,
+    enabledPaymentMethods: paymentMethods,
   });
 
-  // Reduce stock and log
-  for (const it of items) {
-    const product = await Product.findById(it.productId);
-    if (!product) continue;
-    const previousStock = product.stock;
-    const newStock = Math.max(0, previousStock - it.quantity);
-    product.stock = newStock;
-    if (product.stock === 0) product.available = false;
-    await product.save();
-    await InventoryLog.create({
-      productId: product._id,
-      productName: product.name,
-      action: "sale",
-      quantity: -it.quantity,
-      previousStock,
-      newStock,
-      reason: `Sale on order ${order.orderNumber}`,
-      userId: user.id || null,
-      userName: user.name,
-    });
-  }
+  const session = await mongoose.startSession();
+  let orderObject: unknown = null;
+  try {
+    await session.withTransaction(async () => {
+      const [order] = await Order.create(
+        [
+          {
+            orderNumber: generateOrderNumber(),
+            items: totals.items.map((item) => ({
+              ...item,
+              productId: new Types.ObjectId(item.productId),
+            })),
+            customerName: data.customerName,
+            customerId: data.customerId
+              ? new Types.ObjectId(data.customerId)
+              : null,
+            tableNumber: data.tableNumber,
+            orderType: data.orderType,
+            status: "pending",
+            paymentStatus: totals.paymentStatus,
+            paymentMethod: data.paymentMethod,
+            splitPayments:
+              data.paymentMethod === "split" ? totals.splitPayments : [],
+            amountReceived: totals.amountReceived,
+            change: totals.change,
+            subtotal: totals.subtotal,
+            discount: totals.discount,
+            tax: totals.tax,
+            taxPercent: totals.taxPercent,
+            total: totals.total,
+            cashierId: user.id ? new Types.ObjectId(user.id) : null,
+            cashierName: user.name,
+            notes: data.notes,
+          },
+        ],
+        { session },
+      );
 
-  // Record payment(s)
-  if (paymentStatus === "paid" && data.paymentMethod) {
-    if (data.paymentMethod === "split" && data.splitPayments.length > 0) {
-      for (const sp of data.splitPayments) {
-        if (sp.amount > 0) {
-          await Payment.create({
-            orderId: order._id,
-            method: sp.method,
-            amount: sp.amount,
-          });
-        }
+      for (const item of totals.items) {
+        const product = await Product.findOneAndUpdate(
+          {
+            _id: new Types.ObjectId(item.productId),
+            available: true,
+            stock: { $gte: item.quantity },
+          },
+          [
+            {
+              $set: {
+                stock: { $subtract: ["$stock", item.quantity] },
+                available: {
+                  $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
+                },
+              },
+            },
+          ],
+          { new: false, session },
+        );
+        if (!product) throw new Error(`${item.name} has insufficient stock`);
+        const previousStock = product.stock;
+        const newStock = previousStock - item.quantity;
+        await InventoryLog.create(
+          [
+            {
+              productId: product._id,
+              productName: product.name,
+              action: "sale",
+              quantity: -item.quantity,
+              previousStock,
+              newStock,
+              reason: `Sale on order ${order.orderNumber}`,
+              userId: user.id || null,
+              userName: user.name,
+            },
+          ],
+          { session },
+        );
       }
-    } else {
-      await Payment.create({
-        orderId: order._id,
-        method: data.paymentMethod,
-        amount: effectiveReceived,
-      });
-    }
-  }
 
-  // Update customer aggregates
-  if (data.customerId) {
-    await Customer.findByIdAndUpdate(data.customerId, {
-      $inc: { totalOrders: 1, totalSpent: total },
+      if (totals.paymentStatus === "paid" && data.paymentMethod) {
+        const payments =
+          data.paymentMethod === "split"
+            ? totals.splitPayments
+            : [{ method: data.paymentMethod, amount: totals.amountReceived }];
+        await Payment.create(
+          payments
+            .filter((payment) => payment.amount > 0)
+            .map((payment) => ({
+              orderId: order._id,
+              method: payment.method,
+              amount: payment.amount,
+            })),
+          { session },
+        );
+      }
+
+      if (data.customerId) {
+        await Customer.findByIdAndUpdate(
+          data.customerId,
+          { $inc: { totalOrders: 1, totalSpent: totals.total } },
+          { session },
+        );
+      }
+
+      orderObject = order.toObject();
     });
+  } finally {
+    await session.endSession();
   }
+  if (!orderObject) throw new Error("Order was not created");
 
   revalidatePath("/orders");
   revalidatePath("/kitchen");
@@ -180,7 +215,7 @@ export async function createOrder(
   revalidatePath("/products");
   revalidatePath("/reports");
 
-  return serializeOrder(order.toObject() as never);
+  return serializeOrder(orderObject as never);
 }
 
 export async function listOrders(options: {
@@ -190,6 +225,7 @@ export async function listOrders(options: {
   to?: Date;
   customerId?: string;
 }): Promise<SerializedOrder[]> {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
   await dbConnect();
   const filter: Record<string, unknown> = {};
   if (options.status && options.status !== "all") {
@@ -213,6 +249,7 @@ export async function listOrders(options: {
 }
 
 export async function getOrder(id: string): Promise<SerializedOrder | null> {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
   await dbConnect();
   const doc = await Order.findById(id).lean();
   return doc ? serializeOrder(doc as never) : null;
@@ -222,6 +259,7 @@ export async function updateOrderStatus(
   id: string,
   status: OrderStatus,
 ): Promise<SerializedOrder> {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
   if (!ORDER_STATUSES.includes(status)) throw new Error("Invalid status");
   await dbConnect();
   const doc = await Order.findById(id);
@@ -246,6 +284,7 @@ export async function markOrderPaid(
   method: (typeof PAYMENT_METHODS)[number],
   amountReceived: number,
 ): Promise<SerializedOrder> {
+  await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
   const doc = await Order.findById(id);
   if (!doc) throw new Error("Order not found");
@@ -268,6 +307,7 @@ export async function markOrderPaid(
 }
 
 export async function todayOrderStats() {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
   await dbConnect();
   const from = startOfDay();
   const to = endOfDay();

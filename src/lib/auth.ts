@@ -8,6 +8,35 @@ import { dbConnect } from "@/lib/mongodb";
 import User from "@/models/User";
 import type { Role } from "@/lib/constants";
 
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const MAX_LOGIN_ATTEMPTS = 10;
+const loginAttempts = new Map<string, { count: number; resetAt: number }>();
+
+function loginKey(email: string, req: unknown): string {
+  const headers = (req as { headers?: Record<string, string | string[]> })
+    ?.headers;
+  const forwardedFor = headers?.["x-forwarded-for"];
+  const ip = Array.isArray(forwardedFor)
+    ? forwardedFor[0]
+    : forwardedFor?.split(",")[0]?.trim();
+  return `${email.toLowerCase()}:${ip ?? "unknown"}`;
+}
+
+function isLoginLimited(key: string): boolean {
+  const now = Date.now();
+  const entry = loginAttempts.get(key);
+  if (!entry || entry.resetAt <= now) {
+    loginAttempts.set(key, { count: 1, resetAt: now + LOGIN_WINDOW_MS });
+    return false;
+  }
+  entry.count += 1;
+  return entry.count > MAX_LOGIN_ATTEMPTS;
+}
+
+function clearLoginLimit(key: string): void {
+  loginAttempts.delete(key);
+}
+
 export const authOptions: NextAuthOptions = {
   session: { strategy: "jwt" },
   pages: { signIn: "/login" },
@@ -18,8 +47,10 @@ export const authOptions: NextAuthOptions = {
         email: { label: "Email", type: "email" },
         password: { label: "Password", type: "password" },
       },
-      async authorize(credentials) {
+      async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
+        const key = loginKey(credentials.email, req);
+        if (isLoginLimited(key)) return null;
         await dbConnect();
         const user = await User.findOne({
           email: credentials.email.toLowerCase(),
@@ -27,6 +58,7 @@ export const authOptions: NextAuthOptions = {
         if (!user || !user.active) return null;
         const ok = await bcrypt.compare(credentials.password, user.passwordHash);
         if (!ok) return null;
+        clearLoginLimit(key);
         return {
           id: String(user._id),
           name: user.name,
@@ -83,4 +115,13 @@ export function canAccess(
   if (!role) return false;
   if (role === "admin") return true;
   return allowed.includes(role);
+}
+
+export async function requireUser(allowed?: Role[]) {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Unauthorized");
+  if (allowed && !canAccess(user.role, allowed)) {
+    throw new Error("Forbidden");
+  }
+  return user;
 }

@@ -1,4 +1,5 @@
 import { BarChart3 } from "lucide-react";
+import { redirect } from "next/navigation";
 import {
   Banknote,
   CalendarDays,
@@ -34,6 +35,7 @@ import {
   type OrderType,
   type PaymentMethod,
 } from "@/lib/constants";
+import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { endOfDay, formatCurrency, startOfDay } from "@/lib/utils";
 import { getSalesByDay, getSalesSummary } from "@/server/reports";
@@ -83,6 +85,9 @@ export default async function ReportsPage({
 }: {
   searchParams: { range?: string };
 }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (!canAccess(user.role, ["admin", "manager"])) redirect("/dashboard");
   if (!(await isDbConfigured())) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">

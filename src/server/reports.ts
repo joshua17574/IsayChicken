@@ -1,12 +1,14 @@
 "use server";
 
 import { dbConnect } from "@/lib/mongodb";
+import { requireUser } from "@/lib/auth";
 import Order from "@/models/Order";
 import { endOfDay, startOfDay } from "@/lib/utils";
 
 export type DateRange = { from: Date; to: Date };
 
 export async function getSalesSummary(range: DateRange) {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
   await dbConnect();
   const orders = await Order.find({
     createdAt: { $gte: range.from, $lte: range.to },
@@ -66,6 +68,7 @@ export async function getSalesSummary(range: DateRange) {
 }
 
 export async function getSalesByDay(range: DateRange) {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
   await dbConnect();
   const orders = await Order.find({
     createdAt: { $gte: range.from, $lte: range.to },
@@ -85,5 +88,6 @@ export async function getSalesByDay(range: DateRange) {
 }
 
 export async function todayQuickStats() {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
   return getSalesSummary({ from: startOfDay(), to: endOfDay() });
 }

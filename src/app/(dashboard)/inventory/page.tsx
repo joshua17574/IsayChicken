@@ -1,4 +1,5 @@
 import { AlertTriangle, Boxes, CheckCircle2, PackagePlus } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { AdjustStockForm } from "@/components/inventory/adjust-stock-form";
+import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { formatDate } from "@/lib/utils";
 import { listInventoryLogs, listLowStockProducts } from "@/server/inventory";
@@ -35,6 +37,9 @@ const ACTION_VARIANT: Record<
 };
 
 export default async function InventoryPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (!canAccess(user.role, ["admin", "manager"])) redirect("/dashboard");
   if (!(await isDbConfigured())) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">

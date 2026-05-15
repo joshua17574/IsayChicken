@@ -340,7 +340,6 @@ export function PosScreen({
                     ) : null}
                     <div className="relative mb-2 flex h-24 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-brand-100/60">
                       {p.imageUrl ? (
-                        // eslint-disable-next-line @next/next/no-img-element
                         <img
                           src={p.imageUrl}
                           alt={p.name}

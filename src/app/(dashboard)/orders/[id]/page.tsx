@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
 import { PrintButton } from "@/components/orders/print-button";
@@ -16,6 +16,7 @@ import { StatusActions } from "@/components/orders/status-actions";
 import { TakePaymentButton } from "@/components/orders/take-payment-button";
 import { PageHeader } from "@/components/layout/page-header";
 import { Receipt } from "@/components/receipt";
+import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import {
   ORDER_TYPE_LABELS,
@@ -32,6 +33,11 @@ export default async function OrderDetailPage({
 }: {
   params: { id: string };
 }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (!canAccess(user.role, ["admin", "manager", "cashier", "kitchen"])) {
+    redirect("/dashboard");
+  }
   if (!(await isDbConfigured())) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">

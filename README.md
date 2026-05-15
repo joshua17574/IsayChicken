@@ -8,7 +8,7 @@ Built with Next.js App Router, TypeScript, NextAuth.js, MongoDB/Mongoose, Tailwi
 
 ## Features
 
-- **Authentication & roles** — NextAuth.js with JWT sessions and 4 roles: Admin, Manager, Cashier, Kitchen Staff. Protected routes via middleware.
+- **Authentication & roles** — NextAuth.js with JWT sessions and 4 roles: Admin, Manager, Cashier, Kitchen Staff. Protected routes via Next.js proxy.
 - **Dashboard** — daily sales, orders, pending orders, low-stock alerts, best sellers, 7-day chart, and quick action buttons.
 - **POS screen** — product grid with categories, search, cart with quantity + notes + discounts, order types (Dine-in / Takeout / Delivery), customer & table input, payment methods (Cash / GCash / Card / Split), receipt preview, and print.
 - **Product management** — CRUD with image URL, price, cost, stock, low-stock alert, category, and availability.
@@ -23,7 +23,7 @@ Built with Next.js App Router, TypeScript, NextAuth.js, MongoDB/Mongoose, Tailwi
 
 ## Tech stack
 
-- [Next.js 14](https://nextjs.org/) (App Router) + TypeScript
+- [Next.js 16](https://nextjs.org/) (App Router) + TypeScript
 - [NextAuth.js 4](https://next-auth.js.org/) with Credentials provider (JWT sessions)
 - [MongoDB Atlas](https://www.mongodb.com/atlas) + [Mongoose 8](https://mongoosejs.com/)
 - [Tailwind CSS](https://tailwindcss.com/) + shadcn/ui patterns + [Radix UI](https://www.radix-ui.com/)
@@ -126,7 +126,8 @@ src/
 │   ├── serializers.ts         # Mongoose ↔ plain object
 │   └── utils.ts               # Formatting helpers
 ├── models/                    # Mongoose schemas
-├── server/                    # Server actions (CRUD + analytics)
+├── server/                    # Server actions (CRUD, inventory, analytics)
+├── proxy.ts                   # Auth route protection
 └── types/                     # Shared TS types
 scripts/seed.ts                # Seed script for products, users, settings
 ```

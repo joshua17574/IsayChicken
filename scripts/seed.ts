@@ -52,7 +52,7 @@ async function main() {
       role: "admin",
       active: true,
     });
-    console.log(`Created admin user: ${email} / ${password}`);
+    console.log(`Created admin user: ${email}`);
   } else {
     console.log(`Admin user already exists: ${email}`);
   }
@@ -73,7 +73,7 @@ async function main() {
         role: s.role,
         active: true,
       });
-      console.log(`Created ${s.role}: ${e} / password123`);
+      console.log(`Created ${s.role}: ${e}`);
     }
   }
 

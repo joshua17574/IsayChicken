@@ -1,4 +1,5 @@
 import { Pencil, Plus, Package } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ import {
 } from "@/components/ui/table";
 import { ProductForm } from "@/components/products/product-form";
 import { DeleteProductButton } from "@/components/products/delete-product-button";
+import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { formatCurrency } from "@/lib/utils";
 import { listCategories } from "@/server/categories";
@@ -25,6 +27,9 @@ import { getSettings } from "@/server/settings";
 export const dynamic = "force-dynamic";
 
 export default async function ProductsPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (!canAccess(user.role, ["admin", "manager"])) redirect("/dashboard");
   if (!(await isDbConfigured())) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
@@ -86,7 +91,6 @@ export default async function ProductsPage() {
                       <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-brand-50">
                           {p.imageUrl ? (
-                            // eslint-disable-next-line @next/next/no-img-element
                             <img
                               src={p.imageUrl}
                               alt={p.name}

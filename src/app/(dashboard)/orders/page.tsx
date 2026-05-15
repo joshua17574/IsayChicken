@@ -1,9 +1,11 @@
 import { ClipboardList } from "lucide-react";
+import { redirect } from "next/navigation";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent } from "@/components/ui/card";
 import { OrdersTable } from "@/components/orders/orders-table";
 import { PageHeader } from "@/components/layout/page-header";
+import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { ORDER_STATUSES, ORDER_STATUS_LABELS } from "@/lib/constants";
 import { listOrders } from "@/server/orders";
@@ -11,6 +13,11 @@ import { listOrders } from "@/server/orders";
 export const dynamic = "force-dynamic";
 
 export default async function OrdersPage() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (!canAccess(user.role, ["admin", "manager", "cashier", "kitchen"])) {
+    redirect("/dashboard");
+  }
   if (!(await isDbConfigured())) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">

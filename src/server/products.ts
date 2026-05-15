@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { getCurrentUser } from "@/lib/auth";
+import { requireUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeProduct } from "@/lib/serializers";
 import Category from "@/models/Category";
@@ -30,12 +30,14 @@ const productSchema = z.object({
 export type ProductFormInput = z.infer<typeof productSchema>;
 
 export async function listProducts(): Promise<SerializedProduct[]> {
+  await requireUser(["admin", "manager"]);
   await dbConnect();
   const docs = await Product.find().sort({ category: 1, name: 1 }).lean();
   return docs.map((d) => serializeProduct(d as never));
 }
 
 export async function listAvailableProducts(): Promise<SerializedProduct[]> {
+  await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
   const docs = await Product.find({ available: true })
     .sort({ category: 1, name: 1 })
@@ -44,6 +46,7 @@ export async function listAvailableProducts(): Promise<SerializedProduct[]> {
 }
 
 export async function getProduct(id: string): Promise<SerializedProduct | null> {
+  await requireUser(["admin", "manager"]);
   await dbConnect();
   const doc = await Product.findById(id).lean();
   return doc ? serializeProduct(doc as never) : null;
@@ -52,8 +55,7 @@ export async function getProduct(id: string): Promise<SerializedProduct | null> 
 export async function createProduct(
   input: ProductFormInput,
 ): Promise<SerializedProduct> {
-  const user = await getCurrentUser();
-  if (!user) throw new Error("Unauthorized");
+  const user = await requireUser(["admin", "manager"]);
   const data = productSchema.parse(input);
   await dbConnect();
   await Category.updateOne(
@@ -84,8 +86,7 @@ export async function updateProduct(
   id: string,
   input: ProductFormInput,
 ): Promise<SerializedProduct> {
-  const user = await getCurrentUser();
-  if (!user) throw new Error("Unauthorized");
+  const user = await requireUser(["admin", "manager"]);
   const data = productSchema.parse(input);
   await dbConnect();
   const existing = await Product.findById(id);
@@ -129,8 +130,7 @@ export async function updateProduct(
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  const user = await getCurrentUser();
-  if (!user) throw new Error("Unauthorized");
+  await requireUser(["admin", "manager"]);
   await dbConnect();
   await Product.findByIdAndDelete(id);
   revalidatePath("/products");
@@ -143,8 +143,7 @@ export async function adjustStock(input: {
   reason?: string;
   action: "stock-in" | "stock-out" | "adjustment" | "waste";
 }): Promise<SerializedProduct> {
-  const user = await getCurrentUser();
-  if (!user) throw new Error("Unauthorized");
+  const user = await requireUser(["admin", "manager"]);
   await dbConnect();
   const product = await Product.findById(input.productId);
   if (!product) throw new Error("Product not found");
