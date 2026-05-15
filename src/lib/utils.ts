@@ -36,15 +36,23 @@ export function formatShortDate(value: Date | string | number): string {
   });
 }
 
+// Order number must be unique even under high concurrency. We mix a UTC date
+// stamp with milliseconds-since-midnight and a 5-character random suffix.
 export function generateOrderNumber(): string {
   const now = new Date();
-  const yy = String(now.getFullYear()).slice(-2);
-  const mm = String(now.getMonth() + 1).padStart(2, "0");
-  const dd = String(now.getDate()).padStart(2, "0");
-  const rand = Math.floor(Math.random() * 10000)
-    .toString()
+  const yy = String(now.getUTCFullYear()).slice(-2);
+  const mm = String(now.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(now.getUTCDate()).padStart(2, "0");
+  const ms =
+    now.getUTCHours() * 3600000 +
+    now.getUTCMinutes() * 60000 +
+    now.getUTCSeconds() * 1000 +
+    now.getUTCMilliseconds();
+  const msPart = ms.toString(36).padStart(5, "0");
+  const rand = Math.floor(Math.random() * 36 ** 4)
+    .toString(36)
     .padStart(4, "0");
-  return `ISF-${yy}${mm}${dd}-${rand}`;
+  return `ISF-${yy}${mm}${dd}-${msPart}${rand}`.toUpperCase();
 }
 
 export function startOfDay(d: Date = new Date()): Date {

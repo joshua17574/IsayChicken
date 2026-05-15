@@ -41,6 +41,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Receipt } from "@/components/receipt";
+import { CustomerPicker } from "@/components/pos/customer-picker";
 import {
   ORDER_TYPES,
   PAYMENT_METHODS,
@@ -52,7 +53,6 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { createOrder } from "@/server/orders";
 import type {
-  SerializedCustomer,
   SerializedOrder,
   SerializedProduct,
   SerializedSettings,
@@ -70,27 +70,29 @@ type CartItem = {
 
 export function PosScreen({
   products,
-  customers,
+  categories: initialCategories,
   settings,
 }: {
   products: SerializedProduct[];
-  customers: SerializedCustomer[];
+  categories: string[];
   settings: SerializedSettings;
 }) {
   const router = useRouter();
   const categories = useMemo(() => {
     const set = new Set<string>(["All"]);
+    initialCategories.forEach((c) => set.add(c));
     products.forEach((p) => set.add(p.category));
     return Array.from(set);
-  }, [products]);
+  }, [products, initialCategories]);
 
   const [activeCategory, setActiveCategory] = useState("All");
   const [search, setSearch] = useState("");
   const [cart, setCart] = useState<CartItem[]>([]);
   const [orderType, setOrderType] = useState<OrderType>("dine-in");
   const [tableNumber, setTableNumber] = useState("");
-  const [customerName, setCustomerName] = useState("");
-  const [customerId, setCustomerId] = useState<string | null>(null);
+  const [customer, setCustomer] = useState<{ id: string | null; name: string }>(
+    { id: null, name: "" },
+  );
   const [discount, setDiscount] = useState(0);
   const [notes, setNotes] = useState("");
   const [paymentMethod, setPaymentMethod] =
@@ -198,8 +200,7 @@ export function PosScreen({
     setCart([]);
     setDiscount(0);
     setNotes("");
-    setCustomerName("");
-    setCustomerId(null);
+    setCustomer({ id: null, name: "" });
     setTableNumber("");
     setAmountReceived("");
     setSplitPrimary({ method: "cash", amount: "" });
@@ -241,8 +242,8 @@ export function PosScreen({
           note: c.note,
           discount: c.discount,
         })),
-        customerName,
-        customerId,
+        customerName: customer.name,
+        customerId: customer.id,
         tableNumber,
         orderType,
         paymentMethod,
@@ -480,40 +481,10 @@ export function PosScreen({
             )}
             <div className={orderType === "dine-in" ? "" : "col-span-2"}>
               <Label className="text-xs">Customer</Label>
-              {customers.length > 0 ? (
-                <Select
-                  value={customerId ?? "walkin"}
-                  onValueChange={(v) => {
-                    if (v === "walkin") {
-                      setCustomerId(null);
-                      setCustomerName("");
-                    } else {
-                      const c = customers.find((x) => x.id === v);
-                      setCustomerId(v);
-                      setCustomerName(c?.name ?? "");
-                    }
-                  }}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Walk-in" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="walkin">Walk-in</SelectItem>
-                    {customers.map((c) => (
-                      <SelectItem key={c.id} value={c.id}>
-                        {c.name}
-                        {c.phone ? ` · ${c.phone}` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Input
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  placeholder="Walk-in / name"
-                />
-              )}
+              <CustomerPicker
+                value={customer}
+                onChange={(next) => setCustomer(next)}
+              />
             </div>
           </div>
         </CardContent>

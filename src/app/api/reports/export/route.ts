@@ -21,6 +21,21 @@ function csvEscape(value: unknown): string {
   return str;
 }
 
+const HEADERS = [
+  "Order #",
+  "Date",
+  "Customer",
+  "Type",
+  "Status",
+  "Payment",
+  "Cashier",
+  "Items",
+  "Subtotal",
+  "Discount",
+  "Tax",
+  "Total",
+];
+
 export async function GET(req: NextRequest) {
   const me = await getCurrentUser();
   if (!me) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -35,62 +50,71 @@ export async function GET(req: NextRequest) {
   const to = toParam ? new Date(toParam) : endOfDay();
 
   await dbConnect();
-  const orders = await Order.find({
-    createdAt: { $gte: from, $lte: to },
-  })
+
+  // Stream rows directly from a Mongo cursor so memory is bounded even for 1M+ orders.
+  const cursor = Order.find({ createdAt: { $gte: from, $lte: to } })
     .sort({ createdAt: -1 })
-    .lean();
+    .lean()
+    .cursor();
 
-  const headers = [
-    "Order #",
-    "Date",
-    "Customer",
-    "Type",
-    "Status",
-    "Payment",
-    "Cashier",
-    "Items",
-    "Subtotal",
-    "Discount",
-    "Tax",
-    "Total",
-  ];
-  const lines: string[] = [headers.map(csvEscape).join(",")];
-  for (const o of orders) {
-    const itemsSummary = (o.items ?? [])
-      .map((it) => `${it.quantity}x ${it.name}`)
-      .join("; ");
-    lines.push(
-      [
-        o.orderNumber,
-        new Date(o.createdAt).toISOString(),
-        o.customerName || "Walk-in",
-        ORDER_TYPE_LABELS[o.orderType] ?? o.orderType,
-        ORDER_STATUS_LABELS[o.status] ?? o.status,
-        o.paymentMethod
-          ? PAYMENT_METHOD_LABELS[o.paymentMethod] ?? o.paymentMethod
-          : "Unpaid",
-        o.cashierName || "",
-        itemsSummary,
-        (o.subtotal ?? 0).toFixed(2),
-        (o.discount ?? 0).toFixed(2),
-        (o.tax ?? 0).toFixed(2),
-        (o.total ?? 0).toFixed(2),
-      ]
-        .map(csvEscape)
-        .join(","),
-    );
-  }
+  const encoder = new TextEncoder();
+  let cancelled = false;
 
-  const csv = lines.join("\n");
+  const stream = new ReadableStream({
+    async start(controller) {
+      try {
+        controller.enqueue(encoder.encode(HEADERS.map(csvEscape).join(",") + "\n"));
+        for await (const o of cursor) {
+          if (cancelled) break;
+          const itemsSummary = (o.items ?? [])
+            .map((it: { quantity: number; name: string }) => `${it.quantity}x ${it.name}`)
+            .join("; ");
+          const line = [
+            o.orderNumber,
+            new Date(o.createdAt).toISOString(),
+            o.customerName || "Walk-in",
+            ORDER_TYPE_LABELS[o.orderType as keyof typeof ORDER_TYPE_LABELS] ?? o.orderType,
+            ORDER_STATUS_LABELS[o.status as keyof typeof ORDER_STATUS_LABELS] ?? o.status,
+            o.paymentMethod
+              ? PAYMENT_METHOD_LABELS[o.paymentMethod as keyof typeof PAYMENT_METHOD_LABELS] ?? o.paymentMethod
+              : "Unpaid",
+            o.cashierName || "",
+            itemsSummary,
+            (o.subtotal ?? 0).toFixed(2),
+            (o.discount ?? 0).toFixed(2),
+            (o.tax ?? 0).toFixed(2),
+            (o.total ?? 0).toFixed(2),
+          ]
+            .map(csvEscape)
+            .join(",");
+          controller.enqueue(encoder.encode(line + "\n"));
+        }
+        controller.close();
+      } catch (err) {
+        controller.error(err);
+      } finally {
+        try {
+          await cursor.close();
+        } catch {
+          // ignore
+        }
+      }
+    },
+    cancel() {
+      cancelled = true;
+      cursor.close().catch(() => undefined);
+    },
+  });
+
   const fromKey = from.toISOString().slice(0, 10);
   const toKey = to.toISOString().slice(0, 10);
   const filename = `isay-orders-${fromKey}_to_${toKey}.csv`;
-  return new NextResponse(csv, {
+  return new NextResponse(stream, {
     status: 200,
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,
+      "Cache-Control": "no-store",
     },
   });
 }

@@ -8,6 +8,8 @@
     "start": "next start",
     "lint": "next lint",
     "seed": "tsx scripts/seed.ts",
+    "seed:heavy": "tsx scripts/seed-heavy.ts",
+    "seed:millions": "tsx scripts/seed-millions.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

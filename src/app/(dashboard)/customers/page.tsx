@@ -6,6 +6,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { CustomerForm } from "@/components/customers/customer-form";
 import { CustomerSearch } from "@/components/customers/customer-search";
 import { CustomersTable } from "@/components/customers/customers-table";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listCustomers } from "@/server/customers";
 
@@ -14,7 +15,7 @@ export const dynamic = "force-dynamic";
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: { q?: string };
+  searchParams: { q?: string; page?: string; pageSize?: string };
 }) {
   if (!(await isDbConfigured())) {
     return (
@@ -24,13 +25,18 @@ export default async function CustomersPage({
     );
   }
   const query = (searchParams.q ?? "").trim();
-  const customers = await listCustomers(query);
+  const page = Math.max(1, Number.parseInt(searchParams.page ?? "1", 10) || 1);
+  const pageSize = Math.min(
+    200,
+    Math.max(10, Number.parseInt(searchParams.pageSize ?? "50", 10) || 50),
+  );
+  const list = await listCustomers(query, { page, pageSize });
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Management"
         title="Customers"
-        description="Manage your loyal customers and delivery contacts."
+        description={`Manage your loyal customers and delivery contacts. ${list.total.toLocaleString()} customers.`}
         actions={
           <CustomerForm
             trigger={
@@ -44,7 +50,13 @@ export default async function CustomersPage({
       <CustomerSearch />
       <Card>
         <CardContent className="p-0">
-          <CustomersTable customers={customers} query={query} />
+          <CustomersTable customers={list.customers} query={query} />
+          <PaginationControls
+            page={list.page}
+            totalPages={list.totalPages}
+            total={list.total}
+            pageSize={list.pageSize}
+          />
         </CardContent>
       </Card>
     </div>

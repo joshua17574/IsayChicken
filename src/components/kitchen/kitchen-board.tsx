@@ -29,11 +29,8 @@ import { cn } from "@/lib/utils";
 import { updateOrderStatus } from "@/server/orders";
 import type { SerializedOrder } from "@/types";
 
-function minutesAgo(date: string): number {
-  return Math.max(
-    0,
-    Math.floor((Date.now() - new Date(date).getTime()) / 60000),
-  );
+function minutesAgo(now: number, date: string): number {
+  return Math.max(0, Math.floor((now - new Date(date).getTime()) / 60000));
 }
 
 const TYPE_ICON: Record<OrderType, React.ComponentType<{ className?: string }>> = {
@@ -75,11 +72,15 @@ const COLUMNS: {
 export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
-  const [now, setNow] = useState(Date.now());
+  const [mounted, setMounted] = useState(false);
+  const [now, setNow] = useState<number>(0);
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
+    // Switch to client-side time only after mount so SSR text matches HTML.
+    setMounted(true);
+    setNow(Date.now());
     const tick = setInterval(() => setNow(Date.now()), 15000);
     const refresh = setInterval(() => {
       startTransition(() => router.refresh());
@@ -89,8 +90,6 @@ export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
       clearInterval(refresh);
     };
   }, [router]);
-  // Force re-render via `now` so timers update
-  void now;
 
   async function advance(orderId: string, next: OrderStatus) {
     setPendingId(orderId);
@@ -189,7 +188,7 @@ export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
                     </p>
                   ) : (
                     list.map((o) => {
-                      const elapsed = minutesAgo(o.createdAt);
+                      const elapsed = mounted ? minutesAgo(now, o.createdAt) : 0;
                       const stale = elapsed >= 15;
                       const veryStale = elapsed >= 25;
                       const isPending = pendingId === o.id;
@@ -267,9 +266,11 @@ export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
                                     ? "bg-amber-100 text-amber-800"
                                     : "bg-slate-100 text-slate-700",
                                 )}
+                                suppressHydrationWarning
                               >
-                                <div className="flex items-center gap-1 text-sm font-bold">
-                                  <Clock className="h-3.5 w-3.5" /> {elapsed}m
+                                <div className="flex items-center gap-1 text-sm font-bold" suppressHydrationWarning>
+                                  <Clock className="h-3.5 w-3.5" />{" "}
+                                  <span suppressHydrationWarning>{mounted ? `${elapsed}m` : "—"}</span>
                                 </div>
                                 {(stale || veryStale) && (
                                   <span className="text-[9px] font-bold uppercase tracking-wider">

@@ -24,6 +24,10 @@ const CustomerSchema = new Schema<CustomerDoc>(
   { timestamps: true },
 );
 
+// Indexes for customer search and aggregates.
+CustomerSchema.index({ name: "text", phone: "text" }, { weights: { name: 5, phone: 3 } });
+CustomerSchema.index({ totalSpent: -1 });
+
 const Customer: Model<CustomerDoc> =
   (models.Customer as Model<CustomerDoc>) ||
   model<CustomerDoc>("Customer", CustomerSchema);

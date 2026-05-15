@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
+import { memoize, invalidatePrefix } from "@/lib/cache";
 import { dbConnect } from "@/lib/mongodb";
 import {
   ORDER_STATUSES,
@@ -82,6 +83,10 @@ export async function createOrder(
   });
 
   const itemSubtotal = items.reduce((sum, it) => sum + it.subtotal, 0);
+  const totalCost = items.reduce(
+    (sum, it) => sum + (it.cost ?? 0) * it.quantity,
+    0,
+  );
   const subtotal = itemSubtotal;
   const discount = data.discount;
   const taxable = Math.max(0, subtotal - discount);
@@ -121,6 +126,7 @@ export async function createOrder(
     cashierId: user.id ? new Types.ObjectId(user.id) : null,
     cashierName: user.name,
     notes: data.notes,
+    totalCost,
   });
 
   // Reduce stock and log
@@ -179,18 +185,38 @@ export async function createOrder(
   revalidatePath("/inventory");
   revalidatePath("/products");
   revalidatePath("/reports");
+  invalidatePrefix("countByStatus:");
+  invalidatePrefix("summary:");
+  invalidatePrefix("byDay:");
+  invalidatePrefix("todayOrderStats");
+  invalidatePrefix("lowStock");
+  invalidatePrefix("inventoryStats");
 
   return serializeOrder(order.toObject() as never);
 }
 
-export async function listOrders(options: {
+export type ListOrdersOptions = {
   status?: OrderStatus | "all";
   limit?: number;
+  page?: number;
+  pageSize?: number;
   from?: Date;
   to?: Date;
   customerId?: string;
-}): Promise<SerializedOrder[]> {
-  await dbConnect();
+  q?: string;
+  orderType?: string;
+  paymentMethod?: string;
+};
+
+export type ListOrdersResult = {
+  orders: SerializedOrder[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+};
+
+function buildOrderFilter(options: ListOrdersOptions): Record<string, unknown> {
   const filter: Record<string, unknown> = {};
   if (options.status && options.status !== "all") {
     filter.status = options.status;
@@ -205,11 +231,129 @@ export async function listOrders(options: {
   if (options.customerId) {
     filter.customerId = new Types.ObjectId(options.customerId);
   }
+  if (options.orderType && options.orderType !== "all") {
+    filter.orderType = options.orderType;
+  }
+  if (options.paymentMethod && options.paymentMethod !== "all") {
+    filter.paymentMethod = options.paymentMethod;
+  }
+  const q = options.q?.trim();
+  if (q) {
+    const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.$or = [
+      { orderNumber: { $regex: safe, $options: "i" } },
+      { customerName: { $regex: safe, $options: "i" } },
+      { cashierName: { $regex: safe, $options: "i" } },
+    ];
+  }
+  return filter;
+}
+
+/**
+ * Legacy entry — returns flat array. New callers should use listOrdersPaginated.
+ */
+export async function listOrders(
+  options: ListOrdersOptions,
+): Promise<SerializedOrder[]> {
+  await dbConnect();
+  const filter = buildOrderFilter(options);
   const docs = await Order.find(filter)
     .sort({ createdAt: -1 })
     .limit(options.limit ?? 100)
     .lean();
   return docs.map((d) => serializeOrder(d as never));
+}
+
+export async function listOrdersPaginated(
+  options: ListOrdersOptions,
+): Promise<ListOrdersResult> {
+  await dbConnect();
+  const filter = buildOrderFilter(options);
+  const page = Math.max(1, Math.min(2000, Math.floor(options.page ?? 1)));
+  const pageSize = Math.min(200, Math.max(1, Math.floor(options.pageSize ?? 50)));
+  const isEmptyFilter = Object.keys(filter).length === 0;
+  const isOnlyStatus =
+    !isEmptyFilter &&
+    Object.keys(filter).length === 1 &&
+    typeof (filter as { status?: unknown }).status === "string";
+  // Counting an unfiltered or status-only query at 1M+ rows is expensive
+  // (200ms-500ms). For these common cases we fall back to estimated counts
+  // which use collection metadata + a single index seek.
+  const docsP = Order.find(filter)
+    .sort({ createdAt: -1 })
+    .skip((page - 1) * pageSize)
+    .limit(pageSize)
+    .lean();
+
+  let totalP: Promise<number>;
+  if (isEmptyFilter) {
+    totalP = Order.estimatedDocumentCount();
+  } else if (isOnlyStatus) {
+    // Index-only count of a single status. Returns quickly even at 1M+.
+    totalP = Order.countDocuments(filter);
+  } else {
+    // Heavy filter (regex search, multiple conditions). Cap exact counts at
+    // 5,000 — beyond that, just report "5000+" to keep the page snappy.
+    totalP = Order.countDocuments(filter, { limit: 5001 });
+  }
+  const [docs, total] = await Promise.all([docsP, totalP]);
+  return {
+    orders: docs.map((d) => serializeOrder(d as never)),
+    total,
+    page,
+    pageSize,
+    totalPages: Math.max(1, Math.ceil(total / pageSize)),
+  };
+}
+
+export async function countOrdersByStatus(options: {
+  from?: Date;
+  to?: Date;
+} = {}): Promise<Record<OrderStatus | "all", number>> {
+  const cacheKey = `countByStatus:${options.from?.toISOString() ?? ""}:${options.to?.toISOString() ?? ""}`;
+  return memoize(cacheKey, 15_000, () => computeCountOrdersByStatus(options));
+}
+
+async function computeCountOrdersByStatus(options: {
+  from?: Date;
+  to?: Date;
+}): Promise<Record<OrderStatus | "all", number>> {
+  await dbConnect();
+  const dateFilter: Record<string, Date> = {};
+  if (options.from) dateFilter.$gte = options.from;
+  if (options.to) dateFilter.$lte = options.to;
+  const hasDate = Object.keys(dateFilter).length > 0;
+  const baseFilter: Record<string, unknown> = hasDate
+    ? { createdAt: dateFilter }
+    : {};
+
+  // Parallel per-status countDocuments uses the {status:1, createdAt:-1}
+  // compound index and runs much faster than a single aggregation that
+  // groups across the whole collection.
+  const statuses: OrderStatus[] = [
+    "pending",
+    "preparing",
+    "ready",
+    "completed",
+    "cancelled",
+  ];
+  const [allCount, ...perStatus] = await Promise.all([
+    hasDate
+      ? Order.countDocuments(baseFilter)
+      : Order.estimatedDocumentCount(),
+    ...statuses.map((s) =>
+      Order.countDocuments({ ...baseFilter, status: s }),
+    ),
+  ]);
+  const counts: Record<OrderStatus | "all", number> = {
+    all: allCount,
+    pending: perStatus[0],
+    preparing: perStatus[1],
+    ready: perStatus[2],
+    completed: perStatus[3],
+    cancelled: perStatus[4],
+  };
+  return counts;
 }
 
 export async function getOrder(id: string): Promise<SerializedOrder | null> {
@@ -238,6 +382,8 @@ export async function updateOrderStatus(
   revalidatePath("/orders");
   revalidatePath("/kitchen");
   revalidatePath("/dashboard");
+  invalidatePrefix("countByStatus:");
+  invalidatePrefix("todayOrderStats");
   return serializeOrder(doc.toObject() as never);
 }
 
@@ -264,23 +410,41 @@ export async function markOrderPaid(
   revalidatePath("/orders");
   revalidatePath(`/orders/${id}`);
   revalidatePath("/dashboard");
+  invalidatePrefix("summary:");
+  invalidatePrefix("byDay:");
+  invalidatePrefix("todayOrderStats");
   return serializeOrder(doc.toObject() as never);
 }
 
 export async function todayOrderStats() {
-  await dbConnect();
-  const from = startOfDay();
-  const to = endOfDay();
-  const orders = await Order.find({
-    createdAt: { $gte: from, $lte: to },
-  }).lean();
-  const totalRevenue = orders
-    .filter((o) => o.status !== "cancelled")
-    .reduce((sum, o) => sum + (o.total ?? 0), 0);
-  const totalOrders = orders.length;
-  const pendingOrders = orders.filter(
-    (o) => o.status === "pending" || o.status === "preparing",
-  ).length;
-  return { totalRevenue, totalOrders, pendingOrders };
+  return memoize("todayOrderStats", 15_000, async () => {
+    await dbConnect();
+    const from = startOfDay();
+    const to = endOfDay();
+    const rows = await Order.aggregate<{
+      _id: OrderStatus;
+      count: number;
+      revenue: number;
+    }>([
+      { $match: { createdAt: { $gte: from, $lte: to } } },
+      {
+        $group: {
+          _id: "$status",
+          count: { $sum: 1 },
+          revenue: { $sum: "$total" },
+        },
+      },
+    ]);
+    let totalRevenue = 0;
+    let totalOrders = 0;
+    let pendingOrders = 0;
+    for (const r of rows) {
+      totalOrders += r.count;
+      if (r._id !== "cancelled") totalRevenue += r.revenue;
+      if (r._id === "pending" || r._id === "preparing")
+        pendingOrders += r.count;
+    }
+    return { totalRevenue, totalOrders, pendingOrders };
+  });
 }
 

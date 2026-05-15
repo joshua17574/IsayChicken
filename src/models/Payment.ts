@@ -21,6 +21,10 @@ const PaymentSchema = new Schema<PaymentDoc>(
   { timestamps: true },
 );
 
+// Indexes for payment lookup by order and date range reporting.
+PaymentSchema.index({ orderId: 1 });
+PaymentSchema.index({ method: 1, createdAt: -1 });
+
 const Payment: Model<PaymentDoc> =
   (models.Payment as Model<PaymentDoc>) ||
   model<PaymentDoc>("Payment", PaymentSchema);

@@ -32,6 +32,11 @@ const ProductSchema = new Schema<ProductDoc>(
   { timestamps: true },
 );
 
+// Indexes for product list/search at scale.
+ProductSchema.index({ category: 1, name: 1 });
+ProductSchema.index({ available: 1, category: 1, name: 1 });
+ProductSchema.index({ name: "text", description: "text" }, { weights: { name: 5, description: 1 } });
+
 const Product: Model<ProductDoc> =
   (models.Product as Model<ProductDoc>) ||
   model<ProductDoc>("Product", ProductSchema);

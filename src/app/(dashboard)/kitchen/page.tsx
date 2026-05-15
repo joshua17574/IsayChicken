@@ -14,9 +14,9 @@ export default async function KitchenPage() {
     );
   }
   const [pending, preparing, ready] = await Promise.all([
-    listOrders({ status: "pending", limit: 100 }),
-    listOrders({ status: "preparing", limit: 100 }),
-    listOrders({ status: "ready", limit: 100 }),
+    listOrders({ status: "pending", limit: 50 }),
+    listOrders({ status: "preparing", limit: 50 }),
+    listOrders({ status: "ready", limit: 50 }),
   ]);
   const orders = [...pending, ...preparing, ...ready].sort(
     (a, b) =>

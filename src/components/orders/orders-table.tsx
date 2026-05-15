@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Eye, Search } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
@@ -29,42 +30,77 @@ import {
   ORDER_TYPE_LABELS,
   PAYMENT_METHODS,
   PAYMENT_METHOD_LABELS,
-  type OrderType,
-  type PaymentMethod,
 } from "@/lib/constants";
 import { cn, formatCurrency, formatDate } from "@/lib/utils";
 import type { SerializedOrder } from "@/types";
 
-export function OrdersTable({ orders }: { orders: SerializedOrder[] }) {
+export function OrdersTable({
+  orders,
+  initialQuery = "",
+  initialType = "all",
+  initialPayment = "all",
+  total,
+}: {
+  orders: SerializedOrder[];
+  initialQuery?: string;
+  initialType?: string;
+  initialPayment?: string;
+  total: number;
+}) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const [, startTransition] = useTransition();
+
   const [activeId, setActiveId] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
-  const [search, setSearch] = useState("");
-  const [typeFilter, setTypeFilter] = useState<OrderType | "all">("all");
-  const [paymentFilter, setPaymentFilter] = useState<PaymentMethod | "all">(
-    "all",
-  );
+  const [search, setSearch] = useState(initialQuery);
+  const lastSent = useRef(initialQuery);
+
+  // Keep input synced with URL so back/forward clears it.
+  useEffect(() => {
+    setSearch(searchParams.get("q") ?? "");
+    lastSent.current = searchParams.get("q") ?? "";
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams.toString()]);
+
+  // Push debounced search to URL (server-side filter).
+  useEffect(() => {
+    if (search === lastSent.current) return;
+    const handle = setTimeout(() => {
+      const params = new URLSearchParams(Array.from(searchParams.entries()));
+      if (search) params.set("q", search);
+      else params.delete("q");
+      params.delete("page");
+      lastSent.current = search;
+      const query = params.toString();
+      startTransition(() => {
+        router.replace(`${pathname}${query ? `?${query}` : ""}`, {
+          scroll: false,
+        });
+      });
+    }, 300);
+    return () => clearTimeout(handle);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
+
+  function setParam(key: string, value: string) {
+    const params = new URLSearchParams(Array.from(searchParams.entries()));
+    if (!value || value === "all") params.delete(key);
+    else params.set(key, value);
+    params.delete("page");
+    const query = params.toString();
+    startTransition(() => {
+      router.replace(`${pathname}${query ? `?${query}` : ""}`, {
+        scroll: false,
+      });
+    });
+  }
 
   function handleOpen(orderId: string) {
     setActiveId(orderId);
     setOpen(true);
   }
-
-  const filtered = orders.filter((o) => {
-    if (typeFilter !== "all" && o.orderType !== typeFilter) return false;
-    if (paymentFilter !== "all" && o.paymentMethod !== paymentFilter)
-      return false;
-    if (search.trim()) {
-      const q = search.trim().toLowerCase();
-      if (
-        !o.orderNumber.toLowerCase().includes(q) &&
-        !(o.customerName ?? "").toLowerCase().includes(q) &&
-        !(o.cashierName ?? "").toLowerCase().includes(q)
-      ) {
-        return false;
-      }
-    }
-    return true;
-  });
 
   return (
     <div className="space-y-3">
@@ -79,8 +115,8 @@ export function OrdersTable({ orders }: { orders: SerializedOrder[] }) {
           />
         </div>
         <Select
-          value={typeFilter}
-          onValueChange={(v) => setTypeFilter(v as typeof typeFilter)}
+          value={initialType}
+          onValueChange={(v) => setParam("type", v)}
         >
           <SelectTrigger className="h-9 w-[140px] text-xs">
             <SelectValue placeholder="All types" />
@@ -95,8 +131,8 @@ export function OrdersTable({ orders }: { orders: SerializedOrder[] }) {
           </SelectContent>
         </Select>
         <Select
-          value={paymentFilter}
-          onValueChange={(v) => setPaymentFilter(v as typeof paymentFilter)}
+          value={initialPayment}
+          onValueChange={(v) => setParam("payment", v)}
         >
           <SelectTrigger className="h-9 w-[140px] text-xs">
             <SelectValue placeholder="All payments" />
@@ -111,11 +147,11 @@ export function OrdersTable({ orders }: { orders: SerializedOrder[] }) {
           </SelectContent>
         </Select>
         <span className="ml-auto text-xs text-muted-foreground">
-          Showing <span className="font-semibold text-slate-700">{filtered.length}</span> of {orders.length}
+          {total.toLocaleString()} matching
         </span>
       </div>
 
-      {filtered.length === 0 ? (
+      {orders.length === 0 ? (
         <EmptyState
           icon={Search}
           title="No orders match your filters"
@@ -138,7 +174,7 @@ export function OrdersTable({ orders }: { orders: SerializedOrder[] }) {
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.map((o) => (
+            {orders.map((o) => (
               <TableRow
                 key={o.id}
                 className={cn(
@@ -162,9 +198,7 @@ export function OrdersTable({ orders }: { orders: SerializedOrder[] }) {
                   )}
                 </TableCell>
                 <TableCell>
-                  <Badge variant="muted">
-                    {ORDER_TYPE_LABELS[o.orderType]}
-                  </Badge>
+                  <Badge variant="muted">{ORDER_TYPE_LABELS[o.orderType]}</Badge>
                 </TableCell>
                 <TableCell className="text-sm">
                   {o.cashierName || "—"}

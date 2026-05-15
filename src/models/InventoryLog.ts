@@ -31,6 +31,10 @@ const InventoryLogSchema = new Schema<InventoryLogDoc>(
   { timestamps: true },
 );
 
+// Indexes for inventory log scrolling and per-product history.
+InventoryLogSchema.index({ createdAt: -1 });
+InventoryLogSchema.index({ productId: 1, createdAt: -1 });
+
 const InventoryLog: Model<InventoryLogDoc> =
   (models.InventoryLog as Model<InventoryLogDoc>) ||
   model<InventoryLogDoc>("InventoryLog", InventoryLogSchema);

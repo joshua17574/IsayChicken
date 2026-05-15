@@ -6,6 +6,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { Progress } from "@/components/ui/progress";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { UrlSearch } from "@/components/ui/url-search";
 import {
   Table,
   TableBody,
@@ -17,8 +19,12 @@ import {
 import { AdjustStockForm } from "@/components/inventory/adjust-stock-form";
 import { isDbConfigured } from "@/lib/mongodb";
 import { formatDate } from "@/lib/utils";
-import { listInventoryLogs, listLowStockProducts } from "@/server/inventory";
-import { listProducts } from "@/server/products";
+import {
+  getInventoryStats,
+  listInventoryLogs,
+  listInventoryProducts,
+  listLowStockProducts,
+} from "@/server/inventory";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +40,16 @@ const ACTION_VARIANT: Record<
   return: "muted",
 };
 
-export default async function InventoryPage() {
+export default async function InventoryPage({
+  searchParams,
+}: {
+  searchParams: {
+    q?: string;
+    status?: "all" | "out" | "low" | "ok";
+    page?: string;
+    pageSize?: string;
+  };
+}) {
   if (!(await isDbConfigured())) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
@@ -42,49 +57,62 @@ export default async function InventoryPage() {
       </div>
     );
   }
-  const [products, logs, lowStock] = await Promise.all([
-    listProducts(),
-    listInventoryLogs(50),
-    listLowStockProducts(),
-  ]);
+  const page = Math.max(1, Number.parseInt(searchParams.page ?? "1", 10) || 1);
+  const pageSize = Math.min(
+    200,
+    Math.max(10, Number.parseInt(searchParams.pageSize ?? "50", 10) || 50),
+  );
+  const status = (["all", "out", "low", "ok"] as const).includes(
+    (searchParams.status as "all" | "out" | "low" | "ok") ?? "all",
+  )
+    ? ((searchParams.status as "all" | "out" | "low" | "ok") ?? "all")
+    : "all";
 
-  const totalItems = products.length;
-  const outOfStock = products.filter((p) => p.stock <= 0).length;
-  const healthy = products.filter((p) => p.stock > p.lowStockAlert).length;
+  const [list, logs, lowStock, stats] = await Promise.all([
+    listInventoryProducts({
+      q: searchParams.q,
+      status,
+      page,
+      pageSize,
+    }),
+    listInventoryLogs(50),
+    listLowStockProducts({ limit: 24 }),
+    getInventoryStats(),
+  ]);
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Management"
         title="Inventory"
-        description="Track stock movement and keep your menu well stocked."
+        description={`Track stock movement and keep your menu well stocked. ${stats.total.toLocaleString()} items.`}
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Total items"
-          value={totalItems}
+          value={stats.total.toLocaleString()}
           icon={Boxes}
           accent="brand"
           hint="On your menu"
         />
         <StatCard
           label="Healthy stock"
-          value={healthy}
+          value={stats.healthy.toLocaleString()}
           icon={CheckCircle2}
           accent="brand"
           hint="Above alert threshold"
         />
         <StatCard
           label="Low stock"
-          value={lowStock.length}
+          value={stats.lowStock.toLocaleString()}
           icon={AlertTriangle}
           accent="amber"
           hint="Plan a restock soon"
         />
         <StatCard
           label="Out of stock"
-          value={outOfStock}
+          value={stats.outOfStock.toLocaleString()}
           icon={AlertTriangle}
           accent="rose"
           hint="Hidden from POS"
@@ -98,8 +126,8 @@ export default async function InventoryPage() {
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-amber-200 text-amber-800">
                 <AlertTriangle className="h-4 w-4" />
               </span>
-              {lowStock.length} item{lowStock.length === 1 ? "" : "s"} low on
-              stock
+              {stats.lowStock + stats.outOfStock} item
+              {stats.lowStock + stats.outOfStock === 1 ? "" : "s"} need attention
             </CardTitle>
           </CardHeader>
           <CardContent className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -109,9 +137,7 @@ export default async function InventoryPage() {
                 className="flex items-center justify-between gap-3 rounded-xl border border-amber-100 bg-white px-3 py-2 text-sm shadow-sm"
               >
                 <div className="min-w-0">
-                  <p className="truncate font-semibold text-slate-900">
-                    {p.name}
-                  </p>
+                  <p className="truncate font-semibold text-slate-900">{p.name}</p>
                   <p className="text-xs text-muted-foreground">
                     {p.stock} left · alert at {p.lowStockAlert}
                   </p>
@@ -141,6 +167,9 @@ export default async function InventoryPage() {
           <p className="text-sm text-muted-foreground">
             Visual capacity per product, sorted by category
           </p>
+          <div className="pt-2">
+            <UrlSearch placeholder="Search inventory…" />
+          </div>
         </CardHeader>
         <CardContent className="p-0">
           <Table>
@@ -154,14 +183,14 @@ export default async function InventoryPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {products.length === 0 ? (
+              {list.products.length === 0 ? (
                 <TableRow>
                   <TableCell colSpan={5} className="text-center text-sm text-muted-foreground">
-                    No products yet.
+                    No products match.
                   </TableCell>
                 </TableRow>
               ) : (
-                products.map((p) => {
+                list.products.map((p) => {
                   const ceiling = Math.max(p.lowStockAlert * 4, p.stock, 1);
                   const pct = Math.min(100, (p.stock / ceiling) * 100);
                   const tone =
@@ -182,9 +211,7 @@ export default async function InventoryPage() {
                       <TableCell>
                         <div className="space-y-1">
                           <div className="flex items-baseline justify-between text-xs">
-                            <span className="font-semibold text-slate-900">
-                              {p.stock}
-                            </span>
+                            <span className="font-semibold text-slate-900">{p.stock}</span>
                             <span className="text-muted-foreground">
                               alert {p.lowStockAlert}
                             </span>
@@ -219,6 +246,12 @@ export default async function InventoryPage() {
               )}
             </TableBody>
           </Table>
+          <PaginationControls
+            page={list.page}
+            totalPages={list.totalPages}
+            total={list.total}
+            pageSize={list.pageSize}
+          />
         </CardContent>
       </Card>
 

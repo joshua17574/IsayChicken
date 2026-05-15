@@ -4,8 +4,7 @@ import { PosScreen } from "@/components/pos/pos-screen";
 import { PageHeader } from "@/components/layout/page-header";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
-import { listCustomers } from "@/server/customers";
-import { listAvailableProducts } from "@/server/products";
+import { listAvailableProducts, listProductCategoryFacets } from "@/server/products";
 import { getSettings } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
@@ -23,10 +22,12 @@ export default async function PosPage() {
       </div>
     );
   }
-  const [products, customers, settings] = await Promise.all([
-    listAvailableProducts(),
-    listCustomers(),
+  // POS pre-loads up to 500 available products. The screen has a search box
+  // that fetches more on-demand via server actions.
+  const [products, settings, categories] = await Promise.all([
+    listAvailableProducts({ limit: 500 }),
     getSettings(),
+    listProductCategoryFacets(),
   ]);
   return (
     <div className="space-y-4">
@@ -37,7 +38,7 @@ export default async function PosPage() {
       />
       <PosScreen
         products={products}
-        customers={customers}
+        categories={categories.map((c) => c.category)}
         settings={settings}
       />
     </div>

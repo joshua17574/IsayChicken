@@ -44,7 +44,7 @@ import {
   type PaymentMethod,
 } from "@/lib/constants";
 import { formatCurrency, formatDate } from "@/lib/utils";
-import { listLowStockProducts } from "@/server/inventory";
+import { listLowStockProducts, countLowStockProducts } from "@/server/inventory";
 import { listOrders, todayOrderStats } from "@/server/orders";
 import {
   getSalesByDay,
@@ -168,13 +168,15 @@ export default async function DashboardPage() {
     todaySalesSummary,
     yesterdaySalesSummary,
     lowStock,
+    lowStockTotal,
     recentOrders,
     salesByDay,
   ] = await Promise.all([
     todayOrderStats(),
     todayQuickStats(),
     getSalesSummary({ from: yesterdayFrom, to: yesterdayTo }),
-    listLowStockProducts(),
+    listLowStockProducts({ limit: 12 }),
+    countLowStockProducts(),
     listOrders({ limit: 6 }),
     getSalesByDay({
       from: startOfDay(new Date(Date.now() - 6 * 24 * 60 * 60 * 1000)),
@@ -241,11 +243,11 @@ export default async function DashboardPage() {
         />
         <StatCard
           label="Low Stock"
-          value={lowStock.length}
+          value={lowStockTotal}
           icon={Boxes}
           accent="blue"
           hint={
-            lowStock.length === 0 ? "Inventory healthy" : "Needs restocking"
+            lowStockTotal === 0 ? "Inventory healthy" : "Needs restocking"
           }
         />
       </div>
@@ -400,7 +402,7 @@ export default async function DashboardPage() {
                       className="w-full justify-center"
                     >
                       <Link href="/inventory">
-                        View all {lowStock.length} items
+                        View all {lowStockTotal.toLocaleString()} items
                       </Link>
                     </Button>
                   </li>

@@ -45,6 +45,7 @@ export interface OrderDoc {
   tax: number;
   taxPercent: number;
   total: number;
+  totalCost: number;
   cashierId?: Types.ObjectId | null;
   cashierName?: string;
   notes?: string;
@@ -113,12 +114,21 @@ const OrderSchema = new Schema<OrderDoc>(
     tax: { type: Number, required: true, default: 0 },
     taxPercent: { type: Number, required: true, default: 0 },
     total: { type: Number, required: true, default: 0 },
+    totalCost: { type: Number, required: true, default: 0 },
     cashierId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     cashierName: { type: String, default: "" },
     notes: { type: String, default: "" },
   },
   { timestamps: true },
 );
+
+// Indexes tuned for scale: orders list by recency (and by status), reports by date range,
+// customer order history, and payment status filtering.
+OrderSchema.index({ createdAt: -1 });
+OrderSchema.index({ status: 1, createdAt: -1 });
+OrderSchema.index({ paymentStatus: 1, createdAt: -1 });
+OrderSchema.index({ customerId: 1, createdAt: -1 });
+OrderSchema.index({ orderType: 1, createdAt: -1 });
 
 const Order: Model<OrderDoc> =
   (models.Order as Model<OrderDoc>) || model<OrderDoc>("Order", OrderSchema);

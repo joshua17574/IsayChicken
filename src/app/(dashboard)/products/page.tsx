@@ -1,11 +1,12 @@
-import { Drumstick, Pencil, Plus } from "lucide-react";
+import { Boxes, Drumstick, Pencil, Plus } from "lucide-react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/layout/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Boxes } from "lucide-react";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { UrlSearch } from "@/components/ui/url-search";
 import {
   Table,
   TableBody,
@@ -19,12 +20,37 @@ import { DeleteProductButton } from "@/components/products/delete-product-button
 import { isDbConfigured } from "@/lib/mongodb";
 import { formatCurrency } from "@/lib/utils";
 import { listCategories } from "@/server/categories";
-import { listProducts } from "@/server/products";
+import {
+  listProductCategoryFacets,
+  listProducts,
+  type ProductSort,
+} from "@/server/products";
 import { getSettings } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductsPage() {
+const ALLOWED_SORTS: ProductSort[] = [
+  "name",
+  "price-asc",
+  "price-desc",
+  "stock-asc",
+  "stock-desc",
+  "created-desc",
+];
+
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: {
+    q?: string;
+    page?: string;
+    pageSize?: string;
+    category?: string;
+    availability?: "all" | "available" | "hidden";
+    stock?: "all" | "out" | "low" | "ok";
+    sort?: string;
+  };
+}) {
   if (!(await isDbConfigured())) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
@@ -32,17 +58,36 @@ export default async function ProductsPage() {
       </div>
     );
   }
-  const [products, categories, settings] = await Promise.all([
-    listProducts(),
+  const page = Math.max(1, Number.parseInt(searchParams.page ?? "1", 10) || 1);
+  const pageSize = Math.min(
+    200,
+    Math.max(10, Number.parseInt(searchParams.pageSize ?? "50", 10) || 50),
+  );
+  const sort = (ALLOWED_SORTS.includes(searchParams.sort as ProductSort)
+    ? (searchParams.sort as ProductSort)
+    : "name") as ProductSort;
+
+  const [list, categories, settings, facets] = await Promise.all([
+    listProducts({
+      q: searchParams.q,
+      category: searchParams.category,
+      availability: searchParams.availability ?? "all",
+      stock: searchParams.stock ?? "all",
+      sort,
+      page,
+      pageSize,
+    }),
     listCategories(),
     getSettings(),
+    listProductCategoryFacets(),
   ]);
+
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Management"
         title="Products"
-        description="Manage your menu items, prices, and availability."
+        description={`Manage your menu items, prices, and availability. ${list.total.toLocaleString()} total.`}
         actions={
           <ProductForm
             categories={categories}
@@ -55,14 +100,23 @@ export default async function ProductsPage() {
           />
         }
       />
-
+      <div className="flex flex-wrap items-center gap-2">
+        <UrlSearch placeholder="Search products by name…" />
+        <span className="text-xs text-muted-foreground">
+          {facets.length} categor{facets.length === 1 ? "y" : "ies"}
+        </span>
+      </div>
       <Card>
         <CardContent className="p-0">
-          {products.length === 0 ? (
+          {list.products.length === 0 ? (
             <EmptyState
               icon={Boxes}
-              title="No products yet"
-              description='Click "New product" to add your first menu item.'
+              title={searchParams.q ? "No matching products" : "No products yet"}
+              description={
+                searchParams.q
+                  ? `No products match "${searchParams.q}".`
+                  : 'Click "New product" to add your first menu item.'
+              }
               className="m-6"
             />
           ) : (
@@ -79,7 +133,7 @@ export default async function ProductsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {products.map((p) => (
+                {list.products.map((p) => (
                   <TableRow key={p.id}>
                     <TableCell>
                       <div className="flex items-center gap-3">
@@ -117,11 +171,7 @@ export default async function ProductsPage() {
                       {formatCurrency(p.cost)}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Badge
-                        variant={
-                          p.stock <= p.lowStockAlert ? "warning" : "muted"
-                        }
-                      >
+                      <Badge variant={p.stock <= p.lowStockAlert ? "warning" : "muted"}>
                         {p.stock}
                       </Badge>
                     </TableCell>
@@ -139,7 +189,7 @@ export default async function ProductsPage() {
                           categories={categories}
                           defaultLowStockAlert={settings.lowStockDefault}
                           trigger={
-                            <Button variant="ghost" size="sm">
+                            <Button variant="ghost" size="sm" aria-label={`Edit ${p.name}`}>
                               <Pencil className="h-4 w-4" />
                             </Button>
                           }
@@ -152,6 +202,12 @@ export default async function ProductsPage() {
               </TableBody>
             </Table>
           )}
+          <PaginationControls
+            page={list.page}
+            totalPages={list.totalPages}
+            total={list.total}
+            pageSize={list.pageSize}
+          />
         </CardContent>
       </Card>
     </div>
