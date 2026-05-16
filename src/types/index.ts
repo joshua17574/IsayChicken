@@ -195,6 +195,50 @@ export type SerializedStandardPack = {
   updatedAt: string;
 };
 
+export type SaleSource = "whole" | "bodega" | "grocery";
+
+export type SerializedSaleItem = {
+  productId: string | null;
+  productName: string;
+  category: string;
+  quantity: number;
+  price: number;
+  lineTotal: number;
+  remarks?: string;
+};
+
+export type SerializedSale = {
+  id: string;
+  receiptNumber: string;
+  saleDate: string;
+  customerId: string | null;
+  customerName: string;
+  source: SaleSource;
+  items: SerializedSaleItem[];
+  subtotal: number;
+  discount: number;
+  total: number;
+  cashierId: string | null;
+  cashierName: string;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SerializedSaleLine = {
+  saleId: string;
+  receiptNumber: string;
+  saleDate: string;
+  customerName: string;
+  source: SaleSource;
+  category: string;
+  productName: string;
+  quantity: number;
+  price: number;
+  lineTotal: number;
+  remarks: string;
+};
+
 export type SerializedSettings = {
   businessName: string;
   address: string;

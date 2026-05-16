@@ -8,6 +8,7 @@ import type {
   PurchaseBatchDoc,
   PurchaseItemDoc,
 } from "@/models/PurchaseBatch";
+import type { SaleDoc, SaleItemDoc } from "@/models/Sale";
 import type { SettingsDoc } from "@/models/Settings";
 import type { SliceRecordDoc } from "@/models/SliceRecord";
 import type { StandardPackDoc } from "@/models/StandardPack";
@@ -23,6 +24,8 @@ import type {
   SerializedProduct,
   SerializedPurchaseBatch,
   SerializedPurchaseItem,
+  SerializedSale,
+  SerializedSaleItem,
   SerializedSettings,
   SerializedSliceRecord,
   SerializedStandardPack,
@@ -239,6 +242,38 @@ export function serializeStandardPack(
     standardPacking: doc.standardPacking,
     standardSlice: doc.standardSlice,
     chickenSizeType: doc.chickenSizeType ?? "-",
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+export function serializeSaleItem(item: SaleItemDoc): SerializedSaleItem {
+  return {
+    productId: item.productId ? id(item.productId) : null,
+    productName: item.productName,
+    category: item.category ?? "",
+    quantity: item.quantity,
+    price: item.price,
+    lineTotal: item.lineTotal,
+    remarks: item.remarks ?? "",
+  };
+}
+
+export function serializeSale(doc: SaleDoc): SerializedSale {
+  return {
+    id: id(doc._id),
+    receiptNumber: doc.receiptNumber,
+    saleDate: doc.saleDate.toISOString(),
+    customerId: doc.customerId ? id(doc.customerId) : null,
+    customerName: doc.customerName ?? "",
+    source: doc.source,
+    items: (doc.items ?? []).map(serializeSaleItem),
+    subtotal: doc.subtotal,
+    discount: doc.discount,
+    total: doc.total,
+    cashierId: doc.cashierId ? id(doc.cashierId) : null,
+    cashierName: doc.cashierName ?? "",
+    notes: doc.notes ?? "",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
