@@ -37,11 +37,15 @@ export type SerializedProduct = {
   description?: string;
 };
 
+export type CustomerType = "Outlet" | "Sale" | "Credit";
+
 export type SerializedCustomer = {
   id: string;
   name: string;
+  email?: string;
   phone?: string;
   address?: string;
+  type: CustomerType;
   notes?: string;
   totalOrders: number;
   totalSpent: number;

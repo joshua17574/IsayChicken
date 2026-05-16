@@ -18,7 +18,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { createCustomer, updateCustomer } from "@/server/customers";
-import type { SerializedCustomer } from "@/types";
+import type { CustomerType, SerializedCustomer } from "@/types";
+
+const CUSTOMER_TYPES: CustomerType[] = ["Outlet", "Sale", "Credit"];
 
 export function CustomerForm({
   customer,
@@ -32,8 +34,10 @@ export function CustomerForm({
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
     name: customer?.name ?? "",
+    email: customer?.email ?? "",
     phone: customer?.phone ?? "",
     address: customer?.address ?? "",
+    type: (customer?.type ?? "Sale") as CustomerType,
     notes: customer?.notes ?? "",
   });
 
@@ -77,11 +81,36 @@ export function CustomerForm({
             />
           </div>
           <div>
+            <Label className="text-xs">Email</Label>
+            <Input
+              type="email"
+              value={form.email}
+              onChange={(e) => setForm({ ...form, email: e.target.value })}
+            />
+          </div>
+          <div>
             <Label className="text-xs">Phone</Label>
             <Input
               value={form.phone}
               onChange={(e) => setForm({ ...form, phone: e.target.value })}
             />
+          </div>
+          <div>
+            <Label className="text-xs">Type</Label>
+            <select
+              required
+              value={form.type}
+              onChange={(e) =>
+                setForm({ ...form, type: e.target.value as CustomerType })
+              }
+              className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-ring"
+            >
+              {CUSTOMER_TYPES.map((t) => (
+                <option key={t} value={t}>
+                  {t}
+                </option>
+              ))}
+            </select>
           </div>
           <div>
             <Label className="text-xs">Address</Label>
@@ -90,14 +119,6 @@ export function CustomerForm({
               onChange={(e) =>
                 setForm({ ...form, address: e.target.value })
               }
-              rows={2}
-            />
-          </div>
-          <div>
-            <Label className="text-xs">Notes</Label>
-            <Textarea
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
               rows={2}
             />
           </div>
