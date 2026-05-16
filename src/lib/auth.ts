@@ -11,6 +11,7 @@ import {
 import { dbConnect } from "@/lib/mongodb";
 import User from "@/models/User";
 import type { Role } from "@/lib/constants";
+import { canAccessPermission, type Permission } from "@/lib/permissions";
 
 const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 const SESSION_UPDATE_AGE_SECONDS = 60 * 60;
@@ -92,7 +93,10 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         t.role = (user as { role?: Role }).role;
         t.uid = (user as { id?: string }).id;
-        const mustChange = Boolean((user as { forcePasswordChange?: boolean; passwordChangeRequired?: boolean }).forcePasswordChange || (user as { forcePasswordChange?: boolean; passwordChangeRequired?: boolean }).passwordChangeRequired);
+        const mustChange = Boolean(
+          (user as { forcePasswordChange?: boolean; passwordChangeRequired?: boolean }).forcePasswordChange ||
+          (user as { forcePasswordChange?: boolean; passwordChangeRequired?: boolean }).passwordChangeRequired,
+        );
         t.forcePasswordChange = mustChange;
         t.passwordChangeRequired = mustChange;
       }
@@ -152,6 +156,19 @@ export async function requireUser(allowed?: Role[]) {
   const user = await getCurrentUser();
   if (!user) throw new Error("Unauthorized");
   if (allowed && !canAccess(user.role, allowed)) {
+    throw new Error("Forbidden");
+  }
+  return user;
+}
+
+/**
+ * Require a specific granular permission (preferred over requireUser with role lists).
+ * Uses the ROLE_PERMISSIONS map in permissions.ts as the single source of truth.
+ */
+export async function requirePermission(permission: Permission) {
+  const user = await getCurrentUser();
+  if (!user) throw new Error("Unauthorized");
+  if (!canAccessPermission(user.role, permission)) {
     throw new Error("Forbidden");
   }
   return user;
