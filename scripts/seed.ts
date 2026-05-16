@@ -1,4 +1,5 @@
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
 import { config as loadDotenv } from "dotenv";
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
@@ -10,6 +11,50 @@ import Product from "../src/models/Product";
 import Settings from "../src/models/Settings";
 import User from "../src/models/User";
 import { DEFAULT_CATEGORIES } from "../src/lib/constants";
+
+const BCRYPT_ROUNDS = 12;
+
+type SeedUserConfig = {
+  role: "admin" | "manager" | "cashier" | "kitchen";
+  name: string;
+  email: string;
+  passwordEnv: string;
+  password: string;
+  generated: boolean;
+};
+
+function generatedPassword() {
+  return randomBytes(18).toString("base64url");
+}
+
+function seedPassword(envName: string, label: string) {
+  const configured = process.env[envName];
+  if (configured) return { password: configured, generated: false };
+  if (process.env.NODE_ENV === "production") {
+    throw new Error(`${envName} is required when seeding ${label} in production.`);
+  }
+  return { password: generatedPassword(), generated: true };
+}
+
+function seedUserConfig({
+  role,
+  defaultName,
+  defaultEmail,
+}: {
+  role: SeedUserConfig["role"];
+  defaultName: string;
+  defaultEmail: string;
+}): SeedUserConfig {
+  const prefix = `SEED_${role.toUpperCase()}`;
+  const password = seedPassword(`${prefix}_PASSWORD`, role);
+  return {
+    role,
+    name: process.env[`${prefix}_NAME`] || defaultName,
+    email: (process.env[`${prefix}_EMAIL`] || defaultEmail).toLowerCase(),
+    passwordEnv: `${prefix}_PASSWORD`,
+    ...password,
+  };
+}
 
 async function main() {
   const uri = process.env.MONGODB_URI;
@@ -38,43 +83,57 @@ async function main() {
   }
   console.log(`Seeded ${DEFAULT_CATEGORIES.length} categories`);
 
-  // Admin user
-  const email = (process.env.SEED_ADMIN_EMAIL || "admin@isaychicken.com").toLowerCase();
-  const password = process.env.SEED_ADMIN_PASSWORD || "admin123";
-  const name = process.env.SEED_ADMIN_NAME || "Admin";
-  const existing = await User.findOne({ email });
-  if (!existing) {
-    const passwordHash = await bcrypt.hash(password, 10);
-    await User.create({
-      name,
-      email,
-      passwordHash,
+  const seedUsers = [
+    seedUserConfig({
       role: "admin",
+      defaultName: "Admin",
+      defaultEmail: "admin@isaychicken.com",
+    }),
+    seedUserConfig({
+      role: "manager",
+      defaultName: "Manager Mia",
+      defaultEmail: "manager@isaychicken.com",
+    }),
+    seedUserConfig({
+      role: "cashier",
+      defaultName: "Cashier Pam",
+      defaultEmail: "cashier@isaychicken.com",
+    }),
+    seedUserConfig({
+      role: "kitchen",
+      defaultName: "Kitchen Karl",
+      defaultEmail: "kitchen@isaychicken.com",
+    }),
+  ];
+  const createdUsers: SeedUserConfig[] = [];
+
+  for (const seedUser of seedUsers) {
+    const existing = await User.findOne({ email: seedUser.email });
+    if (existing) {
+      console.log(`${seedUser.role} user already exists: ${seedUser.email}`);
+      continue;
+    }
+
+    await User.create({
+      name: seedUser.name,
+      email: seedUser.email,
+      passwordHash: await bcrypt.hash(seedUser.password, BCRYPT_ROUNDS),
+      role: seedUser.role,
       active: true,
     });
-    console.log(`Created admin user: ${email}`);
-  } else {
-    console.log(`Admin user already exists: ${email}`);
+    createdUsers.push(seedUser);
+    console.log(`Created ${seedUser.role}: ${seedUser.email}`);
   }
 
-  // Sample employees
-  const sampleStaff = [
-    { name: "Cashier Pam", email: "cashier@isaychicken.com", role: "cashier" },
-    { name: "Manager Mia", email: "manager@isaychicken.com", role: "manager" },
-    { name: "Kitchen Karl", email: "kitchen@isaychicken.com", role: "kitchen" },
-  ] as const;
-  for (const s of sampleStaff) {
-    const e = s.email.toLowerCase();
-    if (!(await User.findOne({ email: e }))) {
-      await User.create({
-        name: s.name,
-        email: e,
-        passwordHash: await bcrypt.hash("password123", 10),
-        role: s.role,
-        active: true,
-      });
-      console.log(`Created ${s.role}: ${e}`);
+  if (createdUsers.length) {
+    console.log(
+      "\nSeed credentials created. Store generated passwords now; they are not recoverable.",
+    );
+    for (const user of createdUsers) {
+      const password = user.generated ? user.password : `[from ${user.passwordEnv}]`;
+      console.log(`${user.role}: ${user.email} / ${password}`);
     }
+    console.log("");
   }
 
   // Products

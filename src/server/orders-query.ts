@@ -1,0 +1,66 @@
+"use server";
+
+import { Types } from "mongoose";
+
+import { requireUser } from "@/lib/auth";
+import type { OrderStatus } from "@/lib/constants";
+import { dbConnect } from "@/lib/mongodb";
+import { serializeOrder } from "@/lib/serializers";
+import { endOfDay, startOfDay } from "@/lib/utils";
+import Order from "@/models/Order";
+import type { SerializedOrder } from "@/types";
+
+export async function listOrders(options: {
+  status?: OrderStatus | "all";
+  limit?: number;
+  from?: Date;
+  to?: Date;
+  customerId?: string;
+}): Promise<SerializedOrder[]> {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  await dbConnect();
+  const filter: Record<string, unknown> = {};
+  if (options.status && options.status !== "all") {
+    filter.status = options.status;
+  }
+  if (options.from || options.to) {
+    filter.createdAt = {} as Record<string, Date>;
+    if (options.from)
+      (filter.createdAt as Record<string, Date>).$gte = options.from;
+    if (options.to)
+      (filter.createdAt as Record<string, Date>).$lte = options.to;
+  }
+  if (options.customerId) {
+    filter.customerId = new Types.ObjectId(options.customerId);
+  }
+  const docs = await Order.find(filter)
+    .sort({ createdAt: -1 })
+    .limit(options.limit ?? 100)
+    .lean();
+  return docs.map((d) => serializeOrder(d as never));
+}
+
+export async function getOrder(id: string): Promise<SerializedOrder | null> {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  await dbConnect();
+  const doc = await Order.findById(id).lean();
+  return doc ? serializeOrder(doc as never) : null;
+}
+
+export async function todayOrderStats() {
+  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  await dbConnect();
+  const from = startOfDay();
+  const to = endOfDay();
+  const orders = await Order.find({
+    createdAt: { $gte: from, $lte: to },
+  }).lean();
+  const totalRevenue = orders
+    .filter((o) => o.status !== "cancelled")
+    .reduce((sum, o) => sum + (o.total ?? 0), 0);
+  const totalOrders = orders.length;
+  const pendingOrders = orders.filter(
+    (o) => o.status === "pending" || o.status === "preparing",
+  ).length;
+  return { totalRevenue, totalOrders, pendingOrders };
+}
