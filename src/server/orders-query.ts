@@ -2,7 +2,8 @@
 
 import { Types } from "mongoose";
 
-import { requireUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
+import { PERMISSIONS } from "@/lib/permissions";
 import type { OrderStatus } from "@/lib/constants";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeOrder } from "@/lib/serializers";
@@ -17,7 +18,7 @@ export async function listOrders(options: {
   to?: Date;
   customerId?: string;
 }): Promise<SerializedOrder[]> {
-  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  await requirePermission(PERMISSIONS.VIEW_ORDERS);
   await dbConnect();
   const filter: Record<string, unknown> = {};
   if (options.status && options.status !== "all") {
@@ -41,14 +42,14 @@ export async function listOrders(options: {
 }
 
 export async function getOrder(id: string): Promise<SerializedOrder | null> {
-  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  await requirePermission(PERMISSIONS.VIEW_ORDERS);
   await dbConnect();
   const doc = await Order.findById(id).lean();
   return doc ? serializeOrder(doc as never) : null;
 }
 
 export async function todayOrderStats() {
-  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  await requirePermission(PERMISSIONS.VIEW_ORDERS);
   await dbConnect();
   const from = startOfDay();
   const to = endOfDay();

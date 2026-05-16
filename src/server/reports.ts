@@ -1,14 +1,16 @@
 "use server";
 
 import { dbConnect } from "@/lib/mongodb";
-import { requireUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
+import { PERMISSIONS } from "@/lib/permissions";
 import Order from "@/models/Order";
 import { endOfDay, startOfDay } from "@/lib/utils";
 
 export type DateRange = { from: Date; to: Date };
 
 export async function getSalesSummary(range: DateRange) {
-  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  // Restricted to admin and manager only -- cashier and kitchen must not see revenue/profit data
+  await requirePermission(PERMISSIONS.VIEW_REPORTS);
   await dbConnect();
   const orders = await Order.find({
     createdAt: { $gte: range.from, $lte: range.to },
@@ -68,7 +70,8 @@ export async function getSalesSummary(range: DateRange) {
 }
 
 export async function getSalesByDay(range: DateRange) {
-  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  // Restricted to admin and manager only
+  await requirePermission(PERMISSIONS.VIEW_REPORTS);
   await dbConnect();
   const orders = await Order.find({
     createdAt: { $gte: range.from, $lte: range.to },
@@ -88,6 +91,7 @@ export async function getSalesByDay(range: DateRange) {
 }
 
 export async function todayQuickStats() {
-  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  // Restricted to admin and manager only
+  await requirePermission(PERMISSIONS.VIEW_REPORTS);
   return getSalesSummary({ from: startOfDay(), to: endOfDay() });
 }

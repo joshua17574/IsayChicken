@@ -1,7 +1,8 @@
 "use server";
 
 import { dbConnect } from "@/lib/mongodb";
-import { requireUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
+import { PERMISSIONS } from "@/lib/permissions";
 import { serializeInventoryLog } from "@/lib/serializers";
 import InventoryLog from "@/models/InventoryLog";
 import Product from "@/models/Product";
@@ -11,7 +12,8 @@ import { serializeProduct } from "@/lib/serializers";
 export async function listInventoryLogs(
   limit = 100,
 ): Promise<SerializedInventoryLog[]> {
-  await requireUser(["admin", "manager"]);
+  // Only admin and manager can view full inventory audit logs
+  await requirePermission(PERMISSIONS.VIEW_INVENTORY_LOGS);
   await dbConnect();
   const docs = await InventoryLog.find()
     .sort({ createdAt: -1 })
@@ -21,7 +23,8 @@ export async function listInventoryLogs(
 }
 
 export async function listLowStockProducts(): Promise<SerializedProduct[]> {
-  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  // All roles with VIEW_PRODUCTS can see low-stock warnings (operational need)
+  await requirePermission(PERMISSIONS.VIEW_PRODUCTS);
   await dbConnect();
   const docs = await Product.find({
     $expr: { $lte: ["$stock", "$lowStockAlert"] },

@@ -2,23 +2,42 @@
 
 import { revalidatePath } from "next/cache";
 
-import { requireUser } from "@/lib/auth";
+import { requirePermission } from "@/lib/auth";
+import { PERMISSIONS, ORDER_STATUS_TRANSITIONS } from "@/lib/permissions";
 import { ORDER_STATUSES, PAYMENT_METHODS, type OrderStatus } from "@/lib/constants";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeOrder } from "@/lib/serializers";
 import Order from "@/models/Order";
 import Payment from "@/models/Payment";
 import type { SerializedOrder } from "@/types";
+import type { Role } from "@/lib/constants";
 
 export async function updateOrderStatus(
   id: string,
   status: OrderStatus,
 ): Promise<SerializedOrder> {
-  await requireUser(["admin", "manager", "cashier", "kitchen"]);
+  // Require EDIT_ORDER permission (admin, manager, cashier, kitchen all have it)
+  const user = await requirePermission(PERMISSIONS.EDIT_ORDER);
+
   if (!ORDER_STATUSES.includes(status)) throw new Error("Invalid status");
+
   await dbConnect();
   const doc = await Order.findById(id);
   if (!doc) throw new Error("Order not found");
+
+  const currentStatus = doc.status as string;
+
+  // Admins bypass transition restrictions; all other roles must follow their allowed transitions
+  if (user.role !== "admin") {
+    const allowed =
+      ORDER_STATUS_TRANSITIONS[user.role as Exclude<Role, "admin">]?.[currentStatus] ?? [];
+    if (!allowed.includes(status)) {
+      throw new Error(
+        `Forbidden: ${user.role} cannot transition an order from "${currentStatus}" to "${status}"`,
+      );
+    }
+  }
+
   doc.status = status;
   if (
     status === "completed" &&
@@ -39,7 +58,9 @@ export async function markOrderPaid(
   method: (typeof PAYMENT_METHODS)[number],
   amountReceived: number,
 ): Promise<SerializedOrder> {
-  await requireUser(["admin", "manager", "cashier"]);
+  // Only admin, manager, cashier -- kitchen must not mark orders paid
+  await requirePermission(PERMISSIONS.MARK_PAID);
+
   await dbConnect();
   const doc = await Order.findById(id);
   if (!doc) throw new Error("Order not found");
