@@ -9,6 +9,7 @@ import type {
   PurchaseItemDoc,
 } from "@/models/PurchaseBatch";
 import type { CustomerPaymentDoc } from "@/models/CustomerPayment";
+import type { ExpenseBodegaDoc } from "@/models/ExpenseBodega";
 import type { SaleDoc, SaleItemDoc } from "@/models/Sale";
 import type { SettingsDoc } from "@/models/Settings";
 import type { SliceRecordDoc } from "@/models/SliceRecord";
@@ -20,6 +21,7 @@ import type {
   SerializedCustomer,
   SerializedCustomerPayment,
   SerializedDelivery,
+  SerializedExpenseBodega,
   SerializedInventoryLog,
   SerializedOrder,
   SerializedOrderItem,
@@ -292,6 +294,22 @@ export function serializeCustomerPayment(
     amount: doc.amount,
     referenceNo: doc.referenceNo ?? "",
     receiptImageUrl: doc.receiptImageUrl ?? "",
+    remarks: doc.remarks ?? "",
+    cashierId: doc.cashierId ? id(doc.cashierId) : null,
+    cashierName: doc.cashierName ?? "",
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+export function serializeExpenseBodega(
+  doc: ExpenseBodegaDoc,
+): SerializedExpenseBodega {
+  return {
+    id: id(doc._id),
+    name: doc.name ?? "",
+    expenseDate: doc.expenseDate.toISOString(),
+    amount: doc.amount,
     remarks: doc.remarks ?? "",
     cashierId: doc.cashierId ? id(doc.cashierId) : null,
     cashierName: doc.cashierName ?? "",
