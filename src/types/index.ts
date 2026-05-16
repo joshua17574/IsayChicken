@@ -117,6 +117,24 @@ export type SerializedInventoryLog = {
   createdAt: string;
 };
 
+export type SerializedPurchaseItem = {
+  name: string;
+  quantity: number;
+  unitPrice: number;
+  subtotal: number;
+};
+
+export type SerializedPurchaseBatch = {
+  id: string;
+  date: string;
+  items: SerializedPurchaseItem[];
+  totalItems: number;
+  totalAmount: number;
+  notes?: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type SerializedSettings = {
   businessName: string;
   address: string;

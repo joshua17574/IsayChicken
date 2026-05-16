@@ -1,0 +1,314 @@
+"use client";
+
+import { Loader2, Plus, Trash2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
+import { toast } from "sonner";
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { formatCurrency } from "@/lib/utils";
+import {
+  createPurchaseBatch,
+  updatePurchaseBatch,
+} from "@/server/purchases";
+import type { SerializedPurchaseBatch } from "@/types";
+
+type LineItem = {
+  name: string;
+  quantity: string;
+  unitPrice: string;
+};
+
+function emptyLine(): LineItem {
+  return { name: "", quantity: "1", unitPrice: "0" };
+}
+
+function isoToDateInput(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return "";
+  const yyyy = date.getUTCFullYear();
+  const mm = String(date.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(date.getUTCDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function todayIsoDate(): string {
+  const date = new Date();
+  const yyyy = date.getFullYear();
+  const mm = String(date.getMonth() + 1).padStart(2, "0");
+  const dd = String(date.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+export function PurchaseForm({
+  batch,
+  trigger,
+}: {
+  batch?: SerializedPurchaseBatch;
+  trigger: React.ReactNode;
+}) {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [date, setDate] = useState<string>(
+    batch ? isoToDateInput(batch.date) : todayIsoDate(),
+  );
+  const [notes, setNotes] = useState<string>(batch?.notes ?? "");
+  const [items, setItems] = useState<LineItem[]>(
+    batch && batch.items.length > 0
+      ? batch.items.map((it) => ({
+          name: it.name,
+          quantity: String(it.quantity),
+          unitPrice: String(it.unitPrice),
+        }))
+      : [emptyLine()],
+  );
+
+  const totals = useMemo(() => {
+    let totalItems = 0;
+    let totalAmount = 0;
+    for (const item of items) {
+      const qty = Number(item.quantity) || 0;
+      const price = Number(item.unitPrice) || 0;
+      totalItems += qty;
+      totalAmount += qty * price;
+    }
+    return {
+      totalItems,
+      totalAmount: Math.round(totalAmount * 100) / 100,
+    };
+  }, [items]);
+
+  function updateItem(index: number, patch: Partial<LineItem>) {
+    setItems((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    );
+  }
+
+  function addItem() {
+    setItems((prev) => [...prev, emptyLine()]);
+  }
+
+  function removeItem(index: number) {
+    setItems((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((_, i) => i !== index);
+    });
+  }
+
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!date) {
+      toast.error("Date is required");
+      return;
+    }
+    const payloadItems = items
+      .map((item) => ({
+        name: item.name.trim(),
+        quantity: Number(item.quantity) || 0,
+        unitPrice: Number(item.unitPrice) || 0,
+      }))
+      .filter((item) => item.name && item.quantity > 0);
+    if (payloadItems.length === 0) {
+      toast.error("Add at least one item with a name and quantity");
+      return;
+    }
+    setLoading(true);
+    try {
+      if (batch) {
+        await updatePurchaseBatch(batch.id, {
+          date,
+          items: payloadItems,
+          notes,
+        });
+        toast.success("Purchase batch updated");
+      } else {
+        await createPurchaseBatch({ date, items: payloadItems, notes });
+        toast.success("Purchase batch added");
+      }
+      setOpen(false);
+      router.refresh();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Save failed";
+      toast.error(message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader>
+          <DialogTitle>
+            {batch ? "Edit Purchase Batch" : "Add Purchase Batch"}
+          </DialogTitle>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div>
+              <Label className="text-xs">Date</Label>
+              <Input
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                required
+              />
+            </div>
+            <div>
+              <Label className="text-xs">Notes</Label>
+              <Input
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder="Optional notes"
+              />
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-slate-200">
+            <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-3 py-2">
+              <h5 className="text-sm font-semibold text-slate-900">Items</h5>
+              <Button
+                type="button"
+                size="sm"
+                onClick={addItem}
+                className="bg-blue-600 hover:bg-blue-700"
+              >
+                <Plus className="h-4 w-4" /> Add Item
+              </Button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full table-auto text-sm">
+                <thead className="bg-slate-100 text-slate-700">
+                  <tr>
+                    <th className="px-3 py-2 text-left font-semibold">Item</th>
+                    <th className="px-3 py-2 text-right font-semibold">Qty</th>
+                    <th className="px-3 py-2 text-right font-semibold">
+                      Unit Price
+                    </th>
+                    <th className="px-3 py-2 text-right font-semibold">
+                      Subtotal
+                    </th>
+                    <th className="px-3 py-2"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((item, idx) => {
+                    const qty = Number(item.quantity) || 0;
+                    const price = Number(item.unitPrice) || 0;
+                    const subtotal = qty * price;
+                    return (
+                      <tr
+                        key={idx}
+                        className="border-t border-slate-100 align-middle"
+                      >
+                        <td className="px-3 py-2">
+                          <Input
+                            value={item.name}
+                            onChange={(e) =>
+                              updateItem(idx, { name: e.target.value })
+                            }
+                            placeholder="Item name"
+                            required
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <Input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="0.01"
+                            value={item.quantity}
+                            onChange={(e) =>
+                              updateItem(idx, { quantity: e.target.value })
+                            }
+                            className="text-right"
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <Input
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="0.01"
+                            value={item.unitPrice}
+                            onChange={(e) =>
+                              updateItem(idx, { unitPrice: e.target.value })
+                            }
+                            className="text-right"
+                          />
+                        </td>
+                        <td className="px-3 py-2 text-right font-medium text-slate-700">
+                          {formatCurrency(subtotal)}
+                        </td>
+                        <td className="px-3 py-2 text-right">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            disabled={items.length <= 1}
+                            onClick={() => removeItem(idx)}
+                            title="Remove item"
+                            className="text-rose-600 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr className="border-t border-slate-200 bg-slate-50 text-sm font-semibold">
+                    <td className="px-3 py-2 text-right" colSpan={1}>
+                      Totals
+                    </td>
+                    <td className="px-3 py-2 text-right">{totals.totalItems}</td>
+                    <td className="px-3 py-2"></td>
+                    <td className="px-3 py-2 text-right">
+                      {formatCurrency(totals.totalAmount)}
+                    </td>
+                    <td className="px-3 py-2"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+
+          {notes ? (
+            <div>
+              <Label className="text-xs">Notes preview</Label>
+              <Textarea readOnly value={notes} rows={2} />
+            </div>
+          ) : null}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={loading}>
+              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {batch ? "Save changes" : "Add Purchase Batch"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
