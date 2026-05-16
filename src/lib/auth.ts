@@ -12,8 +12,43 @@ import { dbConnect } from "@/lib/mongodb";
 import User from "@/models/User";
 import type { Role } from "@/lib/constants";
 
+const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
+const SESSION_UPDATE_AGE_SECONDS = 60 * 60;
+const MAX_FAILED_LOGIN_ATTEMPTS = 5;
+const ACCOUNT_LOCKOUT_MS = 15 * 60 * 1000;
+
+type AuthToken = JWT & {
+  role?: Role;
+  uid?: string;
+  passwordChangeRequired?: boolean;
+};
+
+async function recordFailedLogin(userId: string) {
+  const user = await User.findById(userId);
+  if (!user) return;
+  const failedLoginAttempts = (user.failedLoginAttempts ?? 0) + 1;
+  user.failedLoginAttempts = failedLoginAttempts;
+  if (failedLoginAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
+    user.lockedUntil = new Date(Date.now() + ACCOUNT_LOCKOUT_MS);
+  }
+  await user.save();
+}
+
+async function clearFailedLoginState(userId: string) {
+  await User.findByIdAndUpdate(userId, {
+    $set: { failedLoginAttempts: 0, lockedUntil: null },
+  });
+}
+
 export const authOptions: NextAuthOptions = {
-  session: { strategy: "jwt" },
+  session: {
+    strategy: "jwt",
+    maxAge: SESSION_MAX_AGE_SECONDS,
+    updateAge: SESSION_UPDATE_AGE_SECONDS,
+  },
+  jwt: {
+    maxAge: SESSION_MAX_AGE_SECONDS,
+  },
   pages: { signIn: "/login" },
   providers: [
     CredentialsProvider({
@@ -25,45 +60,54 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null;
         const key = buildLoginAttemptKey(credentials.email, req);
-        if (authLoginLimiter.check(key).limited) return null;
+        if ((await authLoginLimiter.check(key)).limited) return null;
         await dbConnect();
         const user = await User.findOne({
           email: credentials.email.toLowerCase(),
         });
         if (!user || !user.active) return null;
+        if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) return null;
+
         const ok = await bcrypt.compare(credentials.password, user.passwordHash);
-        if (!ok) return null;
-        authLoginLimiter.clear(key);
+        if (!ok) {
+          await recordFailedLogin(String(user._id));
+          return null;
+        }
+
+        await Promise.all([authLoginLimiter.clear(key), clearFailedLoginState(String(user._id))]);
         return {
           id: String(user._id),
           name: user.name,
           email: user.email,
           role: user.role,
+          passwordChangeRequired: user.passwordChangeRequired,
         };
       },
     }),
   ],
   callbacks: {
     async jwt({ token, user }) {
+      const t = token as AuthToken;
       if (user) {
-        (token as JWT & { role?: Role; uid?: string }).role = (
-          user as { role?: Role }
-        ).role;
-        (token as JWT & { role?: Role; uid?: string }).uid = (
-          user as { id?: string }
-        ).id;
+        t.role = (user as { role?: Role }).role;
+        t.uid = (user as { id?: string }).id;
+        t.passwordChangeRequired = Boolean(
+          (user as { passwordChangeRequired?: boolean }).passwordChangeRequired,
+        );
       }
       return token;
     },
     async session({ session, token }) {
-      const t = token as JWT & { role?: Role; uid?: string };
+      const t = token as AuthToken;
       if (session.user) {
         const u = session.user as Session["user"] & {
           id?: string;
           role?: Role;
+          passwordChangeRequired?: boolean;
         };
         u.id = t.uid ?? "";
         u.role = (t.role ?? "cashier") as Role;
+        u.passwordChangeRequired = Boolean(t.passwordChangeRequired);
       }
       return session;
     },
@@ -75,11 +119,19 @@ export async function getCurrentUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
   const u = session.user as Session["user"] & { id?: string; role?: Role };
+  if (!u.id) return null;
+
+  await dbConnect();
+  const user = await User.findById(u.id).lean();
+  if (!user || !user.active) return null;
+  if (user.lockedUntil && new Date(user.lockedUntil).getTime() > Date.now()) return null;
+
   return {
-    id: u.id ?? "",
-    name: u.name ?? "",
-    email: u.email ?? "",
-    role: (u.role ?? "cashier") as Role,
+    id: String(user._id),
+    name: user.name ?? "",
+    email: user.email ?? "",
+    role: (user.role ?? "cashier") as Role,
+    passwordChangeRequired: Boolean(user.passwordChangeRequired),
   };
 }
 

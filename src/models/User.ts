@@ -8,6 +8,10 @@ export interface UserDoc {
   passwordHash: string;
   role: Role;
   active: boolean;
+  failedLoginAttempts: number;
+  lockedUntil?: Date | null;
+  passwordChangeRequired: boolean;
+  passwordChangedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -31,6 +35,10 @@ const UserSchema = new Schema<UserDoc>(
       required: true,
     },
     active: { type: Boolean, default: true },
+    failedLoginAttempts: { type: Number, default: 0, min: 0 },
+    lockedUntil: { type: Date, default: null, index: true },
+    passwordChangeRequired: { type: Boolean, default: false },
+    passwordChangedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
