@@ -22,14 +22,16 @@ export async function listInventoryLogs(
   return docs.map((d) => serializeInventoryLog(d as never));
 }
 
-export async function listLowStockProducts(): Promise<SerializedProduct[]> {
+export async function listLowStockProducts(
+  limit?: number,
+): Promise<SerializedProduct[]> {
   // All roles with VIEW_PRODUCTS can see low-stock warnings (operational need)
   await requirePermission(PERMISSIONS.VIEW_PRODUCTS);
   await dbConnect();
-  const docs = await Product.find({
+  const query = Product.find({
     $expr: { $lte: ["$stock", "$lowStockAlert"] },
-  })
-    .sort({ stock: 1 })
-    .lean();
+  }).sort({ stock: 1 });
+  if (limit) query.limit(limit);
+  const docs = await query.lean();
   return docs.map((d) => serializeProduct(d as never));
 }

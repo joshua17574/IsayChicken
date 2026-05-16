@@ -1,11 +1,19 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
-import { Sheet, SheetContent } from "@/components/ui/sheet";
 import type { Role } from "@/lib/constants";
+
+const MobileSidebarSheet = dynamic(
+  () =>
+    import("@/components/layout/mobile-sidebar-sheet").then(
+      (mod) => mod.MobileSidebarSheet,
+    ),
+  { ssr: false },
+);
 
 export function AppShell({
   user,
@@ -38,11 +46,12 @@ export function AppShell({
         </aside>
 
         {/* Mobile sidebar (sheet) */}
-        <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetContent side="left" className="w-72 border-0 bg-transparent p-0">
-            <Sidebar onNavigate={() => setMobileOpen(false)} />
-          </SheetContent>
-        </Sheet>
+        {mobileOpen && (
+          <MobileSidebarSheet
+            open={mobileOpen}
+            onOpenChange={setMobileOpen}
+          />
+        )}
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-6">
           <div className="mx-auto w-full max-w-[1600px]">{children}</div>

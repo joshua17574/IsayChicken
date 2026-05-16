@@ -19,12 +19,14 @@ export default async function DashboardLayout({
   if (await isDbConfigured()) {
     try {
       const [products, stats] = await Promise.all([
-        listLowStockProducts(),
+        listLowStockProducts(8),
         todayOrderStats(),
       ]);
-      lowStock = products
-        .slice(0, 8)
-        .map((p) => ({ id: p.id, name: p.name, stock: p.stock }));
+      lowStock = products.map((p) => ({
+        id: p.id,
+        name: p.name,
+        stock: p.stock,
+      }));
       pendingOrders = stats.pendingOrders;
     } catch {
       // best-effort — never block the shell on a notification fetch
