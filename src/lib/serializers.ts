@@ -62,8 +62,10 @@ export function serializeCustomer(doc: CustomerDoc): SerializedCustomer {
   return {
     id: id(doc._id),
     name: doc.name,
+    email: doc.email,
     phone: doc.phone,
     address: doc.address,
+    type: doc.type ?? "Sale",
     notes: doc.notes,
     totalOrders: doc.totalOrders,
     totalSpent: doc.totalSpent,

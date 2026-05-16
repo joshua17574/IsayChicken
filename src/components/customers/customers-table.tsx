@@ -1,146 +1,98 @@
 "use client";
 
+import { Pencil, Trash2 } from "lucide-react";
 import { useState } from "react";
-import { Eye, Pencil, Users } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
-import { CustomerDetailDrawer } from "@/components/customers/customer-detail-drawer";
 import { CustomerForm } from "@/components/customers/customer-form";
-import { DeleteCustomerButton } from "@/components/customers/delete-customer-button";
-import { cn, formatCurrency, formatShortDate } from "@/lib/utils";
+import { deleteCustomer } from "@/server/customers";
 import type { SerializedCustomer } from "@/types";
 
 export function CustomersTable({
   customers,
-  query,
 }: {
   customers: SerializedCustomer[];
-  query: string;
 }) {
-  const [active, setActive] = useState<SerializedCustomer | null>(null);
-  const [open, setOpen] = useState(false);
+  const router = useRouter();
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  function handleOpen(c: SerializedCustomer) {
-    setActive(c);
-    setOpen(true);
+  async function handleDelete(c: SerializedCustomer) {
+    if (!window.confirm("Delete this customer?")) return;
+    setDeletingId(c.id);
+    try {
+      await deleteCustomer(c.id);
+      toast.success(`Deleted ${c.name}`);
+      router.refresh();
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Delete failed";
+      toast.error(message);
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   if (customers.length === 0) {
     return (
-      <EmptyState
-        icon={Users}
-        title={query ? "No matches" : "No customers yet"}
-        description={
-          query ? `No customers match "${query}".` : "Add one to get started."
-        }
-        className="m-6"
-      />
+      <div className="rounded-lg border border-slate-200 bg-white p-6 text-center text-sm text-slate-500 shadow-sm">
+        No customers found.
+      </div>
     );
   }
+
   return (
-    <>
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Phone</TableHead>
-            <TableHead>Address</TableHead>
-            <TableHead className="text-right">Orders</TableHead>
-            <TableHead className="text-right">Total spent</TableHead>
-            <TableHead>Added</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {customers.map((c) => {
-            const initials = c.name
-              .split(" ")
-              .map((s) => s[0])
-              .filter(Boolean)
-              .slice(0, 2)
-              .join("")
-              .toUpperCase();
-            return (
-              <TableRow
-                key={c.id}
-                className={cn(
-                  "cursor-pointer transition-colors hover:bg-brand-50/40 focus-within:bg-brand-50/60",
-                )}
-                tabIndex={0}
-                onClick={() => handleOpen(c)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    handleOpen(c);
-                  }
-                }}
-              >
-                <TableCell className="font-medium">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-800">
-                      {initials || "?"}
-                    </span>
-                    <span>{c.name}</span>
-                  </div>
-                </TableCell>
-                <TableCell className="text-sm">{c.phone || "—"}</TableCell>
-                <TableCell className="max-w-[260px] truncate text-xs text-muted-foreground">
-                  {c.address || "—"}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Badge variant="muted">{c.totalOrders}</Badge>
-                </TableCell>
-                <TableCell className="text-right font-semibold text-slate-900">
-                  {formatCurrency(c.totalSpent)}
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {formatShortDate(c.createdAt)}
-                </TableCell>
-                <TableCell>
-                  <div
-                    className="flex justify-end gap-1"
-                    onClick={(e) => e.stopPropagation()}
+    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white shadow-sm">
+      <table className="w-full border-collapse text-center text-sm">
+        <thead>
+          <tr className="bg-slate-50 text-slate-700">
+            <th className="border-b border-slate-200 px-3 py-2 font-semibold">Name</th>
+            <th className="border-b border-slate-200 px-3 py-2 font-semibold">Email</th>
+            <th className="border-b border-slate-200 px-3 py-2 font-semibold">Phone</th>
+            <th className="border-b border-slate-200 px-3 py-2 font-semibold">Address</th>
+            <th className="border-b border-slate-200 px-3 py-2 font-semibold">Type</th>
+            <th className="border-b border-slate-200 px-3 py-2 font-semibold">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {customers.map((c) => (
+            <tr
+              key={c.id}
+              className="border-b border-slate-100 last:border-b-0 transition-colors hover:bg-slate-50"
+            >
+              <td className="px-3 py-2 text-slate-900">{c.name}</td>
+              <td className="px-3 py-2 text-slate-700">{c.email || ""}</td>
+              <td className="px-3 py-2 text-slate-700">{c.phone || ""}</td>
+              <td className="px-3 py-2 text-slate-700">{c.address || ""}</td>
+              <td className="px-3 py-2 text-slate-700">{c.type}</td>
+              <td className="px-3 py-2">
+                <div className="flex items-center justify-center gap-1.5">
+                  <CustomerForm
+                    customer={c}
+                    trigger={
+                      <button
+                        type="button"
+                        title="Edit"
+                        className="inline-flex h-8 items-center justify-center rounded-md bg-amber-400 px-2 text-white shadow-sm transition-colors hover:bg-amber-500"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                    }
+                  />
+                  <button
+                    type="button"
+                    title="Delete"
+                    disabled={deletingId === c.id}
+                    onClick={() => handleDelete(c)}
+                    className="inline-flex h-8 items-center justify-center rounded-md bg-red-600 px-2 text-white shadow-sm transition-colors hover:bg-red-700 disabled:opacity-50"
                   >
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="sm"
-                      className="h-8 gap-1.5 px-2 text-xs text-brand-700 hover:bg-brand-50 hover:text-brand-800"
-                      onClick={() => handleOpen(c)}
-                    >
-                      <Eye className="h-3.5 w-3.5" /> View
-                    </Button>
-                    <CustomerForm
-                      customer={c}
-                      trigger={
-                        <Button variant="ghost" size="sm">
-                          <Pencil className="h-4 w-4" />
-                        </Button>
-                      }
-                    />
-                    <DeleteCustomerButton id={c.id} name={c.name} />
-                  </div>
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-      <CustomerDetailDrawer
-        customer={active}
-        open={open}
-        onOpenChange={setOpen}
-      />
-    </>
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
