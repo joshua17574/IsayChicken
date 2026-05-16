@@ -9,8 +9,8 @@ import {
   Building2,
   ChevronDown,
   ClipboardList,
-  Clock,
   DollarSign,
+  Drumstick,
   History,
   LayoutDashboard,
   ListChecks,
@@ -19,6 +19,7 @@ import {
   PlusCircle,
   Receipt,
   Scissors,
+  Sparkles,
   ShoppingBag,
   ShoppingBasket,
   ShoppingCart,
@@ -235,104 +236,128 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   }
 
   return (
-    <aside
-      className="relative flex h-full w-full flex-col overflow-y-auto p-3 text-white"
-      style={{
-        background: "linear-gradient(135deg, #FF0000, #FFD700)",
-      }}
-    >
-      <ul className="flex flex-col gap-1">
-        {navItems.map((item) => {
-          const Icon = item.icon;
+    <aside className="relative flex h-full w-full flex-col overflow-hidden bg-sidebar-emerald text-white">
+      {/* Decorative mesh + grid wash */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-sidebar-mesh opacity-90"
+      />
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-grid-soft bg-grid-24 opacity-[0.08]"
+      />
 
-          if (!isGroup(item)) {
-            const active =
-              pathname === item.href || pathname.startsWith(`${item.href}/`);
+      {/* Brand block */}
+      <div className="relative flex items-center gap-3 border-b border-white/10 px-4 py-4">
+        <span className="brand-gradient-vivid flex h-11 w-11 items-center justify-center rounded-2xl text-white shadow-emerald-glow ring-1 ring-white/20">
+          <Drumstick className="h-5 w-5" />
+        </span>
+        <div className="leading-tight">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-200/80">
+            Isay Fried Chicken
+          </p>
+          <p className="font-display text-[15px] font-extrabold text-white">
+            Point of Sale
+          </p>
+        </div>
+      </div>
+
+      {/* Nav scroll area */}
+      <nav className="scrollbar-thin relative flex-1 overflow-y-auto px-3 py-4">
+        <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200/60">
+          Workspace
+        </p>
+        <ul className="flex flex-col gap-1">
+          {navItems.map((item) => {
+            const Icon = item.icon;
+
+            if (!isGroup(item)) {
+              const active =
+                pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    className={cn("nav-item", active && "nav-item-active")}
+                  >
+                    <Icon className="h-[18px] w-[18px] shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                    {active && (
+                      <span className="ml-auto h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(52,211,153,0.25)]" />
+                    )}
+                  </Link>
+                </li>
+              );
+            }
+
+            const expanded = openGroup === item.href;
+            const groupActive = item.children.some(
+              (child) =>
+                pathname === child.href ||
+                pathname.startsWith(`${child.href}/`),
+            );
+
             return (
               <li key={item.href}>
-                <Link
-                  href={item.href}
-                  onClick={onNavigate}
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  onClick={() => handleToggle(item.href)}
                   className={cn(
-                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium transition-all",
-                    active
-                      ? "bg-white/30 font-bold text-white"
-                      : "text-slate-900 hover:bg-white/40",
+                    "nav-item w-full text-left",
+                    groupActive && "nav-item-active",
                   )}
                 >
-                  <Icon className="h-5 w-5" />
-                  <span className="truncate">{item.label}</span>
-                </Link>
+                  <Icon className="h-[18px] w-[18px] shrink-0" />
+                  <span className="flex-1 truncate">{item.label}</span>
+                  <ChevronDown
+                    className={cn(
+                      "h-4 w-4 shrink-0 transition-transform duration-200",
+                      expanded ? "rotate-180" : "rotate-0",
+                    )}
+                  />
+                </button>
+                {expanded && (
+                  <ul className="relative ms-3 mt-1 list-none space-y-0.5 border-l border-white/10 ps-3">
+                    {item.children.map((child) => {
+                      const ChildIcon = child.icon;
+                      const childActive =
+                        pathname === child.href ||
+                        pathname.startsWith(`${child.href}/`);
+                      return (
+                        <li key={child.href}>
+                          <Link
+                            href={child.href}
+                            onClick={onNavigate}
+                            className={cn(
+                              "nav-subitem",
+                              childActive && "nav-subitem-active",
+                            )}
+                          >
+                            <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                            <span className="truncate">{child.label}</span>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </li>
             );
-          }
+          })}
+        </ul>
+      </nav>
 
-          const expanded = openGroup === item.href;
-          const groupActive = item.children.some(
-            (child) =>
-              pathname === child.href ||
-              pathname.startsWith(`${child.href}/`),
-          );
-
-          return (
-            <li key={item.href}>
-              <button
-                type="button"
-                aria-expanded={expanded}
-                onClick={() => handleToggle(item.href)}
-                className={cn(
-                  "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium transition-all",
-                  groupActive
-                    ? "bg-white/25 text-slate-900"
-                    : "text-slate-900 hover:bg-white/40",
-                )}
-              >
-                <Icon className="h-5 w-5" />
-                <span className="flex-1 truncate">{item.label}</span>
-                <ChevronDown
-                  className={cn(
-                    "h-4 w-4 shrink-0 transition-transform duration-200",
-                    expanded ? "rotate-180" : "rotate-0",
-                  )}
-                />
-              </button>
-              {expanded && (
-                <ul className="ms-3 mt-1 list-none space-y-1 ps-3">
-                  {item.children.map((child) => {
-                    const ChildIcon = child.icon;
-                    const childActive =
-                      pathname === child.href ||
-                      pathname.startsWith(`${child.href}/`);
-                    return (
-                      <li key={child.href}>
-                        <Link
-                          href={child.href}
-                          onClick={onNavigate}
-                          className={cn(
-                            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all",
-                            childActive
-                              ? "bg-white/30 font-bold text-white"
-                              : "text-slate-900 hover:bg-white/40",
-                          )}
-                        >
-                          <ChildIcon className="h-4 w-4" />
-                          <span className="truncate">{child.label}</span>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="mt-auto" aria-hidden>
-        <span className="sr-only">
-          <Clock className="hidden" />
-          End of navigation
-        </span>
+      {/* Footer card */}
+      <div className="relative m-3 mt-0 rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur">
+        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200/80">
+          <Sparkles className="h-3.5 w-3.5" />
+          Tip
+        </div>
+        <p className="mt-1 text-xs text-emerald-50/85">
+          Press <kbd className="rounded bg-white/15 px-1 py-0.5 font-mono text-[10px]">/</kbd> on any page to focus search.
+        </p>
       </div>
     </aside>
   );

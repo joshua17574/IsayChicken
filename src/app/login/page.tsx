@@ -17,13 +17,13 @@ export default async function LoginPage() {
 
 function DbNotConfigured() {
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-slate-50">
+    <div className="app-canvas relative min-h-screen w-full overflow-hidden">
       <span
         aria-hidden
         className="blob -left-24 -top-24 h-[420px] w-[420px] animate-float"
         style={{
           background:
-            "radial-gradient(closest-side, rgba(74,222,128,0.5), transparent)",
+            "radial-gradient(closest-side, rgba(16,185,129,0.5), transparent)",
         }}
       />
       <span
@@ -31,7 +31,7 @@ function DbNotConfigured() {
         className="blob bottom-[-120px] right-[-80px] h-[380px] w-[380px] animate-float"
         style={{
           background:
-            "radial-gradient(closest-side, rgba(251,191,36,0.4), transparent)",
+            "radial-gradient(closest-side, rgba(20,184,166,0.4), transparent)",
           animationDelay: "1.5s",
         }}
       />
