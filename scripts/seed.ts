@@ -67,13 +67,11 @@ async function main() {
   await mongoose.connect(uri);
   console.log("Connected to MongoDB");
 
-  // Settings
   if (!(await Settings.findOne())) {
     await Settings.create({});
     console.log("Created default settings");
   }
 
-  // Categories
   for (const name of DEFAULT_CATEGORIES) {
     await Category.updateOne(
       { name },
@@ -84,26 +82,10 @@ async function main() {
   console.log(`Seeded ${DEFAULT_CATEGORIES.length} categories`);
 
   const seedUsers = [
-    seedUserConfig({
-      role: "admin",
-      defaultName: "Admin",
-      defaultEmail: "admin@isaychicken.com",
-    }),
-    seedUserConfig({
-      role: "manager",
-      defaultName: "Manager Mia",
-      defaultEmail: "manager@isaychicken.com",
-    }),
-    seedUserConfig({
-      role: "cashier",
-      defaultName: "Cashier Pam",
-      defaultEmail: "cashier@isaychicken.com",
-    }),
-    seedUserConfig({
-      role: "kitchen",
-      defaultName: "Kitchen Karl",
-      defaultEmail: "kitchen@isaychicken.com",
-    }),
+    seedUserConfig({ role: "admin", defaultName: "Admin", defaultEmail: "admin@isaychicken.com" }),
+    seedUserConfig({ role: "manager", defaultName: "Manager Mia", defaultEmail: "manager@isaychicken.com" }),
+    seedUserConfig({ role: "cashier", defaultName: "Cashier Pam", defaultEmail: "cashier@isaychicken.com" }),
+    seedUserConfig({ role: "kitchen", defaultName: "Kitchen Karl", defaultEmail: "kitchen@isaychicken.com" }),
   ];
   const createdUsers: SeedUserConfig[] = [];
 
@@ -120,15 +102,17 @@ async function main() {
       passwordHash: await bcrypt.hash(seedUser.password, BCRYPT_ROUNDS),
       role: seedUser.role,
       active: true,
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+      passwordChangeRequired: true,
+      passwordChangedAt: null,
     });
     createdUsers.push(seedUser);
     console.log(`Created ${seedUser.role}: ${seedUser.email}`);
   }
 
   if (createdUsers.length) {
-    console.log(
-      "\nSeed credentials created. Store generated passwords now; they are not recoverable.",
-    );
+    console.log("\nSeed credentials created. Store generated passwords now; they are not recoverable.\nAll seeded users must change their password on first login.");
     for (const user of createdUsers) {
       const password = user.generated ? user.password : `[from ${user.passwordEnv}]`;
       console.log(`${user.role}: ${user.email} / ${password}`);
@@ -136,133 +120,27 @@ async function main() {
     console.log("");
   }
 
-  // Products
   const products = [
-    {
-      name: "1pc Fried Chicken with Rice",
-      category: "Rice Meals",
-      price: 99,
-      cost: 55,
-      stock: 50,
-      description: "Crispy chicken, rice, and gravy.",
-    },
-    {
-      name: "2pc Fried Chicken with Rice",
-      category: "Rice Meals",
-      price: 179,
-      cost: 95,
-      stock: 35,
-      description: "Two crispy chicken pieces, rice, gravy.",
-    },
-    {
-      name: "Chicken Bucket (6pc)",
-      category: "Fried Chicken",
-      price: 499,
-      cost: 280,
-      stock: 15,
-      description: "A bucket of 6 crispy chicken pieces.",
-    },
-    {
-      name: "Spicy Fried Chicken",
-      category: "Fried Chicken",
-      price: 119,
-      cost: 65,
-      stock: 30,
-      description: "Hot and spicy chicken piece.",
-    },
-    {
-      name: "Regular Fries",
-      category: "Snacks",
-      price: 49,
-      cost: 18,
-      stock: 60,
-      description: "Crispy golden fries.",
-    },
-    {
-      name: "Large Fries",
-      category: "Snacks",
-      price: 79,
-      cost: 30,
-      stock: 40,
-      description: "Family-sized crispy fries.",
-    },
-    {
-      name: "Chicken Burger",
-      category: "Burgers",
-      price: 89,
-      cost: 45,
-      stock: 25,
-      description: "Crispy chicken patty with sauce.",
-    },
-    {
-      name: "Rice",
-      category: "Add-ons",
-      price: 25,
-      cost: 8,
-      stock: 80,
-      description: "Steamed rice.",
-    },
-    {
-      name: "Gravy",
-      category: "Add-ons",
-      price: 15,
-      cost: 4,
-      stock: 100,
-      description: "Signature savory gravy.",
-    },
-    {
-      name: "Soft Drink",
-      category: "Drinks",
-      price: 39,
-      cost: 15,
-      stock: 70,
-      description: "Ice-cold soft drink.",
-    },
-    {
-      name: "Iced Tea",
-      category: "Drinks",
-      price: 35,
-      cost: 12,
-      stock: 60,
-      description: "House-brewed iced tea.",
-    },
-    {
-      name: "Combo Meal A",
-      category: "Combos",
-      price: 149,
-      cost: 78,
-      stock: 25,
-      description: "1pc Chicken + Rice + Drink",
-    },
-    {
-      name: "Combo Meal B",
-      category: "Combos",
-      price: 199,
-      cost: 100,
-      stock: 20,
-      description: "2pc Chicken + Rice + Drink",
-    },
-    {
-      name: "Family Meal",
-      category: "Combos",
-      price: 599,
-      cost: 320,
-      stock: 8,
-      description: "Bucket + 4 rice + Drinks. Feeds 4.",
-    },
+    { name: "1pc Fried Chicken with Rice", category: "Rice Meals", price: 99, cost: 55, stock: 50, description: "Crispy chicken, rice, and gravy." },
+    { name: "2pc Fried Chicken with Rice", category: "Rice Meals", price: 179, cost: 95, stock: 35, description: "Two crispy chicken pieces, rice, gravy." },
+    { name: "Chicken Bucket (6pc)", category: "Fried Chicken", price: 499, cost: 280, stock: 15, description: "A bucket of 6 crispy chicken pieces." },
+    { name: "Spicy Fried Chicken", category: "Fried Chicken", price: 119, cost: 65, stock: 30, description: "Hot and spicy chicken piece." },
+    { name: "Regular Fries", category: "Snacks", price: 49, cost: 18, stock: 60, description: "Crispy golden fries." },
+    { name: "Large Fries", category: "Snacks", price: 79, cost: 30, stock: 40, description: "Family-sized crispy fries." },
+    { name: "Chicken Burger", category: "Burgers", price: 89, cost: 45, stock: 25, description: "Crispy chicken patty with sauce." },
+    { name: "Rice", category: "Add-ons", price: 25, cost: 8, stock: 80, description: "Steamed rice." },
+    { name: "Gravy", category: "Add-ons", price: 15, cost: 4, stock: 100, description: "Signature savory gravy." },
+    { name: "Soft Drink", category: "Drinks", price: 39, cost: 15, stock: 70, description: "Ice-cold soft drink." },
+    { name: "Iced Tea", category: "Drinks", price: 35, cost: 12, stock: 60, description: "House-brewed iced tea." },
+    { name: "Combo Meal A", category: "Combos", price: 149, cost: 78, stock: 25, description: "1pc Chicken + Rice + Drink" },
+    { name: "Combo Meal B", category: "Combos", price: 199, cost: 100, stock: 20, description: "2pc Chicken + Rice + Drink" },
+    { name: "Family Meal", category: "Combos", price: 599, cost: 320, stock: 8, description: "Bucket + 4 rice + Drinks. Feeds 4." },
   ];
 
   for (const p of products) {
     await Product.updateOne(
       { name: p.name },
-      {
-        $setOnInsert: {
-          ...p,
-          lowStockAlert: 10,
-          available: true,
-          imageUrl: "",
-        },
-      },
+      { $setOnInsert: { ...p, lowStockAlert: 10, available: true, imageUrl: "" } },
       { upsert: true },
     );
   }

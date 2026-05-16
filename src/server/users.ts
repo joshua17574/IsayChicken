@@ -59,6 +59,10 @@ export async function createUser(input: UserCreateInput): Promise<SerializedUser
     passwordHash,
     role: data.role,
     active: data.active,
+    failedLoginAttempts: 0,
+    lockedUntil: null,
+    passwordChangeRequired: true,
+    passwordChangedAt: null,
   });
   revalidatePath("/employees");
   return serializeUser(doc.toObject() as never);
@@ -76,6 +80,10 @@ export async function updateUser(id: string, input: UserUpdateInput) {
   doc.active = data.active;
   if (data.password && data.password.length >= 6) {
     doc.passwordHash = await bcrypt.hash(data.password, 10);
+    doc.passwordChangeRequired = true;
+    doc.passwordChangedAt = null;
+    doc.failedLoginAttempts = 0;
+    doc.lockedUntil = null;
   }
   await doc.save();
   revalidatePath("/employees");
@@ -92,6 +100,10 @@ export async function deactivateUser(id: string) {
 export async function activateUser(id: string) {
   await requireAdmin();
   await dbConnect();
-  await User.findByIdAndUpdate(id, { active: true });
+  await User.findByIdAndUpdate(id, {
+    active: true,
+    failedLoginAttempts: 0,
+    lockedUntil: null,
+  });
   revalidatePath("/employees");
 }

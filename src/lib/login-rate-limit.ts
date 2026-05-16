@@ -1,5 +1,9 @@
+import { dbConnect } from "@/lib/mongodb";
+import mongoose, { Schema, model, models, type Model } from "mongoose";
+
 const DEFAULT_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const DEFAULT_MAX_LOGIN_ATTEMPTS = 10;
+const TRUSTED_PROXY_HEADERS = new Set(["1", "true", "yes", "on"]);
 
 type HeaderRecord = Record<string, string | string[] | undefined>;
 type HeaderSource = { headers?: Headers | HeaderRecord };
@@ -10,10 +14,26 @@ export type LoginRateLimitResult = {
   resetAt: number;
 };
 
-type LoginAttempt = {
+interface LoginAttemptDoc {
+  key: string;
   count: number;
-  resetAt: number;
-};
+  resetAt: Date;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+const LoginAttemptSchema = new Schema<LoginAttemptDoc>(
+  {
+    key: { type: String, required: true, unique: true, index: true },
+    count: { type: Number, required: true, default: 0, min: 0 },
+    resetAt: { type: Date, required: true, index: { expires: 0 } },
+  },
+  { timestamps: true },
+);
+
+const LoginAttempt: Model<LoginAttemptDoc> =
+  (models.LoginAttempt as Model<LoginAttemptDoc>) ||
+  model<LoginAttemptDoc>("LoginAttempt", LoginAttemptSchema);
 
 function readHeader(headers: Headers | HeaderRecord | undefined, name: string) {
   if (!headers) return undefined;
@@ -22,19 +42,31 @@ function readHeader(headers: Headers | HeaderRecord | undefined, name: string) {
   return Array.isArray(value) ? value[0] : value;
 }
 
+function shouldTrustProxyHeaders() {
+  return TRUSTED_PROXY_HEADERS.has(
+    (process.env.TRUST_PROXY_HEADERS ?? "").trim().toLowerCase(),
+  );
+}
+
 export function getLoginClientIp(req: unknown): string {
   const headers = (req as HeaderSource | undefined)?.headers;
+  const directIp =
+    readHeader(headers, "x-real-ip") ??
+    readHeader(headers, "cf-connecting-ip") ??
+    "unknown";
+
+  if (!shouldTrustProxyHeaders()) return directIp;
+
   const forwardedFor = readHeader(headers, "x-forwarded-for");
-  const realIp = readHeader(headers, "x-real-ip");
   const forwardedIp = forwardedFor?.split(",")[0]?.trim();
-  return forwardedIp || realIp || "unknown";
+  return forwardedIp || directIp;
 }
 
 export function buildLoginAttemptKey(email: string, req: unknown): string {
   return `${email.trim().toLowerCase()}:${getLoginClientIp(req)}`;
 }
 
-export function createLoginRateLimiter({
+export function createMongoLoginRateLimiter({
   windowMs = DEFAULT_LOGIN_WINDOW_MS,
   maxAttempts = DEFAULT_MAX_LOGIN_ATTEMPTS,
   now = () => Date.now(),
@@ -43,36 +75,50 @@ export function createLoginRateLimiter({
   maxAttempts?: number;
   now?: () => number;
 } = {}) {
-  const attempts = new Map<string, LoginAttempt>();
-
-  function check(key: string): LoginRateLimitResult {
+  async function check(key: string): Promise<LoginRateLimitResult> {
+    await dbConnect();
     const currentTime = now();
-    const existing = attempts.get(key);
+    const resetAt = new Date(currentTime + windowMs);
+    const collection = mongoose.connection.collection<LoginAttemptDoc>("loginattempts");
 
-    if (!existing || existing.resetAt <= currentTime) {
-      const resetAt = currentTime + windowMs;
-      attempts.set(key, { count: 1, resetAt });
-      return { limited: false, remaining: maxAttempts - 1, resetAt };
+    const result = await collection.findOneAndUpdate(
+      {
+        key,
+        $or: [{ resetAt: { $lte: new Date(currentTime) } }, { resetAt: { $exists: false } }],
+      },
+      { $set: { key, count: 1, resetAt } },
+      { upsert: true, returnDocument: "after" },
+    );
+
+    let doc = result;
+    if (!doc) {
+      doc = await LoginAttempt.findOneAndUpdate(
+        { key },
+        { $inc: { count: 1 } },
+        { new: true, upsert: true, setDefaultsOnInsert: true },
+      ).lean();
     }
 
-    existing.count += 1;
-    const remaining = Math.max(0, maxAttempts - existing.count);
+    const count = doc?.count ?? 1;
+    const docResetAt = doc?.resetAt ? new Date(doc.resetAt).getTime() : resetAt.getTime();
     return {
-      limited: existing.count > maxAttempts,
-      remaining,
-      resetAt: existing.resetAt,
+      limited: count > maxAttempts,
+      remaining: Math.max(0, maxAttempts - count),
+      resetAt: docResetAt,
     };
   }
 
-  function clear(key: string) {
-    attempts.delete(key);
+  async function clear(key: string) {
+    await dbConnect();
+    await LoginAttempt.deleteOne({ key });
   }
 
-  function reset() {
-    attempts.clear();
+  async function reset() {
+    await dbConnect();
+    await LoginAttempt.deleteMany({});
   }
 
   return { check, clear, reset };
 }
 
-export const authLoginLimiter = createLoginRateLimiter();
+export const authLoginLimiter = createMongoLoginRateLimiter();
