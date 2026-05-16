@@ -135,6 +135,22 @@ export type SerializedPurchaseBatch = {
   updatedAt: string;
 };
 
+export type SerializedDelivery = {
+  id: string;
+  supplierId: string | null;
+  supplierName: string;
+  deliveryCode: string;
+  receiptNumber: string;
+  totalBags: number;
+  totalKilos: number;
+  totalPieces: number;
+  totalAmount: number;
+  deliveryDate: string;
+  remarks: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type SerializedSettings = {
   businessName: string;
   address: string;
