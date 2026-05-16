@@ -1,11 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import mongoose, { Types, type PipelineStage } from "mongoose";
+import { Types, type PipelineStage } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
+import {
+  sessionOptions,
+  withOptionalTransaction,
+} from "@/lib/mongodb-transaction";
 import { serializeSale } from "@/lib/serializers";
 import Counter from "@/models/Counter";
 import Customer from "@/models/Customer";
@@ -366,86 +370,81 @@ export async function createSale(
   });
   const receiptNumber = data.receiptNumber.trim() || (await nextReceiptNumber());
 
-  const session = await mongoose.startSession();
   let saleObject: unknown = null;
-  try {
-    await session.withTransaction(async () => {
-      const [doc] = await Sale.create(
+  await withOptionalTransaction(async (session) => {
+    const [doc] = await Sale.create(
+      [
+        {
+          receiptNumber,
+          saleDate,
+          customerId,
+          customerName: data.customerName.trim(),
+          source: data.source,
+          items: totals.items.map((item) => ({
+            ...item,
+            productId: new Types.ObjectId(item.productId),
+          })),
+          subtotal: totals.subtotal,
+          discount: totals.discount,
+          total: totals.total,
+          cashierId: user.id ? new Types.ObjectId(user.id) : null,
+          cashierName: user.name,
+          notes: data.notes ?? "",
+        },
+      ],
+      sessionOptions(session),
+    );
+
+    for (const item of totals.items) {
+      const product = await Product.findOneAndUpdate(
+        {
+          _id: new Types.ObjectId(item.productId),
+          available: true,
+          stock: { $gte: item.quantity },
+        },
         [
           {
-            receiptNumber,
-            saleDate,
-            customerId,
-            customerName: data.customerName.trim(),
-            source: data.source,
-            items: totals.items.map((item) => ({
-              ...item,
-              productId: new Types.ObjectId(item.productId),
-            })),
-            subtotal: totals.subtotal,
-            discount: totals.discount,
-            total: totals.total,
-            cashierId: user.id ? new Types.ObjectId(user.id) : null,
-            cashierName: user.name,
-            notes: data.notes ?? "",
-          },
-        ],
-        { session },
-      );
-
-      for (const item of totals.items) {
-        const product = await Product.findOneAndUpdate(
-          {
-            _id: new Types.ObjectId(item.productId),
-            available: true,
-            stock: { $gte: item.quantity },
-          },
-          [
-            {
-              $set: {
-                stock: { $subtract: ["$stock", item.quantity] },
-                available: {
-                  $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
-                },
+            $set: {
+              stock: { $subtract: ["$stock", item.quantity] },
+              available: {
+                $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
               },
             },
-          ],
-          { new: false, session },
-        );
-        if (!product) throw new Error(`${item.productName} has insufficient stock`);
-        const previousStock = product.stock;
-        const newStock = previousStock - item.quantity;
-        await InventoryLog.create(
-          [
-            {
-              productId: product._id,
-              productName: product.name,
-              action: "sale",
-              quantity: -item.quantity,
-              previousStock,
-              newStock,
-              reason: `Sale receipt ${receiptNumber}`,
-              userId: user.id || null,
-              userName: user.name,
-            },
-          ],
-          { session },
-        );
-      }
+          },
+        ],
+        { new: false, ...sessionOptions(session) },
+      );
+      if (!product) throw new Error(`${item.productName} has insufficient stock`);
+      const previousStock = product.stock;
+      const newStock = previousStock - item.quantity;
+      await InventoryLog.create(
+        [
+          {
+            productId: product._id,
+            productName: product.name,
+            action: "sale",
+            quantity: -item.quantity,
+            previousStock,
+            newStock,
+            reason: `Sale receipt ${receiptNumber}`,
+            userId: user.id || null,
+            userName: user.name,
+          },
+        ],
+        sessionOptions(session),
+      );
+    }
 
-      if (customerId) {
-        await Customer.findByIdAndUpdate(
-          customerId,
-          { $inc: { totalOrders: 1, totalSpent: totals.total } },
-          { session },
-        );
-      }
+    if (customerId) {
+      await Customer.findByIdAndUpdate(
+        customerId,
+        { $inc: { totalOrders: 1, totalSpent: totals.total } },
+        sessionOptions(session),
+      );
+    }
 
-      saleObject = doc.toObject();
-    });
-  } finally {
-    await session.endSession();
-  }
+    saleObject = doc.toObject();
+  });
   if (!saleObject) throw new Error("Sale was not created");
 
   revalidatePath("/sales");

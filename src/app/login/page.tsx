@@ -4,14 +4,14 @@ import { AlertTriangle, Drumstick, Terminal } from "lucide-react";
 
 import { LoginForm } from "@/components/login-form";
 import { getCurrentUser } from "@/lib/auth";
-import { isDbConfigured } from "@/lib/mongodb";
+import { isDbAvailable } from "@/lib/mongodb";
 
 export const metadata: Metadata = { title: "Sign in" };
 
 export default async function LoginPage() {
   const user = await getCurrentUser();
   if (user) redirect("/dashboard");
-  if (!(await isDbConfigured())) return <DbNotConfigured />;
+  if (!(await isDbAvailable())) return <DbNotConfigured />;
   return <LoginForm />;
 }
 
@@ -58,8 +58,7 @@ function DbNotConfigured() {
                   Database not configured
                 </p>
                 <p className="text-sm text-amber-900/80">
-                  Sign-in is disabled because{" "}
-                  <code className="font-mono">MONGODB_URI</code> is not set.
+                  Sign-in is disabled because the database is not reachable.
                 </p>
               </div>
             </div>
@@ -68,12 +67,12 @@ function DbNotConfigured() {
               <ol className="space-y-2">
                 {[
                   <>
-                    Add <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">MONGODB_URI</code> to{" "}
+                    Add a valid <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">MONGODB_URI</code> to{" "}
                     <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">.env.local</code> (see{" "}
                     <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">.env.example</code>).
                   </>,
                   <>
-                    Run <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">npm run seed</code> to create demo users.
+                    Start MongoDB, then run <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">npm run seed</code> to create demo users.
                   </>,
                   <>
                     Restart the dev server and sign in with{" "}

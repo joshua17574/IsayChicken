@@ -1,11 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import mongoose from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
+import {
+  sessionOptions,
+  withOptionalTransaction,
+} from "@/lib/mongodb-transaction";
 import { serializeProduct } from "@/lib/serializers";
 import Category from "@/models/Category";
 import InventoryLog from "@/models/InventoryLog";
@@ -102,41 +105,36 @@ export async function stockInProduct(input: {
   const user = await requireUser(["admin", "manager"]);
   await dbConnect();
   const pcs = Math.max(0, Math.floor(Number(input.pcs) || 0));
-  const session = await mongoose.startSession();
   let saved: unknown = null;
-  try {
-    await session.withTransaction(async () => {
-      const product = await Product.findById(input.productId).session(session);
-      if (!product) throw new Error("Product not found");
-      if (pcs <= 0) {
-        saved = product.toObject();
-        return;
-      }
-      const previousStock = product.stock;
-      product.stock = previousStock + pcs;
-      if (product.stock > 0 && !product.available) product.available = true;
-      await product.save({ session });
-      await InventoryLog.create(
-        [
-          {
-            productId: product._id,
-            productName: product.name,
-            action: "stock-in",
-            quantity: pcs,
-            previousStock,
-            newStock: product.stock,
-            reason: input.remarks ?? "Stock In",
-            userId: user.id || null,
-            userName: user.name,
-          },
-        ],
-        { session },
-      );
+  await withOptionalTransaction(async (session) => {
+    const product = await Product.findById(input.productId).session(session);
+    if (!product) throw new Error("Product not found");
+    if (pcs <= 0) {
       saved = product.toObject();
-    });
-  } finally {
-    await session.endSession();
-  }
+      return;
+    }
+    const previousStock = product.stock;
+    product.stock = previousStock + pcs;
+    if (product.stock > 0 && !product.available) product.available = true;
+    await product.save(sessionOptions(session));
+    await InventoryLog.create(
+      [
+        {
+          productId: product._id,
+          productName: product.name,
+          action: "stock-in",
+          quantity: pcs,
+          previousStock,
+          newStock: product.stock,
+          reason: input.remarks ?? "Stock In",
+          userId: user.id || null,
+          userName: user.name,
+        },
+      ],
+      sessionOptions(session),
+    );
+    saved = product.toObject();
+  });
   revalidatePath("/products");
   revalidatePath("/inventory");
   return serializeProduct(saved as never);
@@ -152,39 +150,34 @@ export async function addBodegaStock(input: {
   await dbConnect();
   const qty = Math.max(0, Math.floor(Number(input.quantity) || 0));
   if (qty <= 0) throw new Error("Quantity must be greater than zero");
-  const session = await mongoose.startSession();
   let saved: unknown = null;
-  try {
-    await session.withTransaction(async () => {
-      const product = await Product.findById(input.productId).session(session);
-      if (!product) throw new Error("Product not found");
-      const previousStock = product.stock;
-      product.stock = previousStock + qty;
-      if (product.stock > 0 && !product.available) product.available = true;
-      await product.save({ session });
-      await InventoryLog.create(
-        [
-          {
-            productId: product._id,
-            productName: product.name,
-            action: "stock-in",
-            quantity: qty,
-            previousStock,
-            newStock: product.stock,
-            reason:
-              input.remarks ||
-              (input.dateIn ? `Bodega ${input.dateIn}` : "Bodega stock"),
-            userId: user.id || null,
-            userName: user.name,
-          },
-        ],
-        { session },
-      );
-      saved = product.toObject();
-    });
-  } finally {
-    await session.endSession();
-  }
+  await withOptionalTransaction(async (session) => {
+    const product = await Product.findById(input.productId).session(session);
+    if (!product) throw new Error("Product not found");
+    const previousStock = product.stock;
+    product.stock = previousStock + qty;
+    if (product.stock > 0 && !product.available) product.available = true;
+    await product.save(sessionOptions(session));
+    await InventoryLog.create(
+      [
+        {
+          productId: product._id,
+          productName: product.name,
+          action: "stock-in",
+          quantity: qty,
+          previousStock,
+          newStock: product.stock,
+          reason:
+            input.remarks ||
+            (input.dateIn ? `Bodega ${input.dateIn}` : "Bodega stock"),
+          userId: user.id || null,
+          userName: user.name,
+        },
+      ],
+      sessionOptions(session),
+    );
+    saved = product.toObject();
+  });
   revalidatePath("/products");
   revalidatePath("/products/bodega");
   revalidatePath("/inventory");
@@ -213,39 +206,34 @@ export async function createProduct(
   const user = await requireUser(["admin", "manager"]);
   const data = productSchema.parse(input);
   await dbConnect();
-  const session = await mongoose.startSession();
   let created: unknown = null;
-  try {
-    await session.withTransaction(async () => {
-      await Category.updateOne(
-        { name: data.category },
-        { $setOnInsert: { name: data.category, active: true } },
-        { upsert: true, session },
+  await withOptionalTransaction(async (session) => {
+    await Category.updateOne(
+      { name: data.category },
+      { $setOnInsert: { name: data.category, active: true } },
+      { upsert: true, ...sessionOptions(session) },
+    );
+    const [doc] = await Product.create([data], sessionOptions(session));
+    if (data.stock > 0) {
+      await InventoryLog.create(
+        [
+          {
+            productId: doc._id,
+            productName: doc.name,
+            action: "stock-in",
+            quantity: data.stock,
+            previousStock: 0,
+            newStock: data.stock,
+            reason: "Initial stock",
+            userId: user.id || null,
+            userName: user.name,
+          },
+        ],
+        sessionOptions(session),
       );
-      const [doc] = await Product.create([data], { session });
-      if (data.stock > 0) {
-        await InventoryLog.create(
-          [
-            {
-              productId: doc._id,
-              productName: doc.name,
-              action: "stock-in",
-              quantity: data.stock,
-              previousStock: 0,
-              newStock: data.stock,
-              reason: "Initial stock",
-              userId: user.id || null,
-              userName: user.name,
-            },
-          ],
-          { session },
-        );
-      }
-      created = doc.toObject();
-    });
-  } finally {
-    await session.endSession();
-  }
+    }
+    created = doc.toObject();
+  });
   revalidatePath("/products");
   revalidatePath("/inventory");
   return serializeProduct(created as never);
@@ -258,54 +246,49 @@ export async function updateProduct(
   const user = await requireUser(["admin", "manager"]);
   const data = productSchema.parse(input);
   await dbConnect();
-  const session = await mongoose.startSession();
   let saved: unknown = null;
-  try {
-    await session.withTransaction(async () => {
-      const existing = await Product.findById(id).session(session);
-      if (!existing) throw new Error("Product not found");
+  await withOptionalTransaction(async (session) => {
+    const existing = await Product.findById(id).session(session);
+    if (!existing) throw new Error("Product not found");
 
-      const previousStock = existing.stock;
-      existing.name = data.name;
-      existing.category = data.category;
-      existing.price = data.price;
-      existing.cost = data.cost;
-      existing.stock = data.stock;
-      existing.lowStockAlert = data.lowStockAlert;
-      existing.imageUrl = data.imageUrl;
-      existing.available = data.available;
-      existing.description = data.description;
-      await existing.save({ session });
+    const previousStock = existing.stock;
+    existing.name = data.name;
+    existing.category = data.category;
+    existing.price = data.price;
+    existing.cost = data.cost;
+    existing.stock = data.stock;
+    existing.lowStockAlert = data.lowStockAlert;
+    existing.imageUrl = data.imageUrl;
+    existing.available = data.available;
+    existing.description = data.description;
+    await existing.save(sessionOptions(session));
 
-      await Category.updateOne(
-        { name: data.category },
-        { $setOnInsert: { name: data.category, active: true } },
-        { upsert: true, session },
+    await Category.updateOne(
+      { name: data.category },
+      { $setOnInsert: { name: data.category, active: true } },
+      { upsert: true, ...sessionOptions(session) },
+    );
+
+    if (previousStock !== data.stock) {
+      await InventoryLog.create(
+        [
+          {
+            productId: existing._id,
+            productName: existing.name,
+            action: "adjustment",
+            quantity: data.stock - previousStock,
+            previousStock,
+            newStock: data.stock,
+            reason: "Manual update via product form",
+            userId: user.id || null,
+            userName: user.name,
+          },
+        ],
+        sessionOptions(session),
       );
-
-      if (previousStock !== data.stock) {
-        await InventoryLog.create(
-          [
-            {
-              productId: existing._id,
-              productName: existing.name,
-              action: "adjustment",
-              quantity: data.stock - previousStock,
-              previousStock,
-              newStock: data.stock,
-              reason: "Manual update via product form",
-              userId: user.id || null,
-              userName: user.name,
-            },
-          ],
-          { session },
-        );
-      }
-      saved = existing.toObject();
-    });
-  } finally {
-    await session.endSession();
-  }
+    }
+    saved = existing.toObject();
+  });
 
   revalidatePath("/products");
   revalidatePath("/inventory");
@@ -345,45 +328,40 @@ export async function adjustStock(input: {
   if (input.action !== "adjustment" && quantity <= 0) {
     throw new Error("Quantity must be greater than zero");
   }
-  const session = await mongoose.startSession();
   let saved: unknown = null;
-  try {
-    await session.withTransaction(async () => {
-      const product = await Product.findById(input.productId).session(session);
-      if (!product) throw new Error("Product not found");
-      const previousStock = product.stock;
-      let newStock = previousStock;
-      if (input.action === "stock-in") newStock = previousStock + quantity;
-      else if (input.action === "stock-out" || input.action === "waste")
-        newStock = Math.max(0, previousStock - quantity);
-      else if (input.action === "adjustment")
-        newStock = Math.max(0, Math.floor(Number(input.quantity) || 0));
-      product.stock = newStock;
-      if (product.stock === 0) product.available = false;
-      if (product.stock > 0 && !product.available) product.available = true;
-      await product.save({ session });
-      await InventoryLog.create(
-        [
-          {
-            productId: product._id,
-            productName: product.name,
-            action: input.action,
-            quantity:
-              input.action === "adjustment" ? newStock - previousStock : quantity,
-            previousStock,
-            newStock,
-            reason: input.reason ?? "",
-            userId: user.id || null,
-            userName: user.name,
-          },
-        ],
-        { session },
-      );
-      saved = product.toObject();
-    });
-  } finally {
-    await session.endSession();
-  }
+  await withOptionalTransaction(async (session) => {
+    const product = await Product.findById(input.productId).session(session);
+    if (!product) throw new Error("Product not found");
+    const previousStock = product.stock;
+    let newStock = previousStock;
+    if (input.action === "stock-in") newStock = previousStock + quantity;
+    else if (input.action === "stock-out" || input.action === "waste")
+      newStock = Math.max(0, previousStock - quantity);
+    else if (input.action === "adjustment")
+      newStock = Math.max(0, Math.floor(Number(input.quantity) || 0));
+    product.stock = newStock;
+    if (product.stock === 0) product.available = false;
+    if (product.stock > 0 && !product.available) product.available = true;
+    await product.save(sessionOptions(session));
+    await InventoryLog.create(
+      [
+        {
+          productId: product._id,
+          productName: product.name,
+          action: input.action,
+          quantity:
+            input.action === "adjustment" ? newStock - previousStock : quantity,
+          previousStock,
+          newStock,
+          reason: input.reason ?? "",
+          userId: user.id || null,
+          userName: user.name,
+        },
+      ],
+      sessionOptions(session),
+    );
+    saved = product.toObject();
+  });
   revalidatePath("/products");
   revalidatePath("/inventory");
   return serializeProduct(saved as never);

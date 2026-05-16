@@ -1,12 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import mongoose, { Types } from "mongoose";
+import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
 import { ORDER_TYPES, PAYMENT_METHODS } from "@/lib/constants";
 import { dbConnect } from "@/lib/mongodb";
+import {
+  sessionOptions,
+  withOptionalTransaction,
+} from "@/lib/mongodb-transaction";
 import { serializeOrder } from "@/lib/serializers";
 import { generateOrderNumber } from "@/lib/utils";
 import Customer from "@/models/Customer";
@@ -93,114 +97,107 @@ export async function createOrder(
     enabledPaymentMethods: paymentMethods,
   });
 
-  const session = await mongoose.startSession();
   let orderObject: unknown = null;
-  try {
-    await session.withTransaction(async () => {
-      const [order] = await Order.create(
+  await withOptionalTransaction(async (session) => {
+    const [order] = await Order.create(
+      [
+        {
+          orderNumber: generateOrderNumber(),
+          items: totals.items.map((item) => ({
+            ...item,
+            productId: new Types.ObjectId(item.productId),
+          })),
+          customerName: data.customerName,
+          customerId: data.customerId ? new Types.ObjectId(data.customerId) : null,
+          tableNumber: data.tableNumber,
+          orderType: data.orderType,
+          status: "pending",
+          paymentStatus: totals.paymentStatus,
+          paymentMethod: data.paymentMethod,
+          splitPayments:
+            data.paymentMethod === "split" ? totals.splitPayments : [],
+          amountReceived: totals.amountReceived,
+          change: totals.change,
+          subtotal: totals.subtotal,
+          discount: totals.discount,
+          tax: totals.tax,
+          taxPercent: totals.taxPercent,
+          total: totals.total,
+          cashierId: user.id ? new Types.ObjectId(user.id) : null,
+          cashierName: user.name,
+          notes: data.notes,
+        },
+      ],
+      sessionOptions(session),
+    );
+
+    for (const item of totals.items) {
+      const product = await Product.findOneAndUpdate(
+        {
+          _id: new Types.ObjectId(item.productId),
+          available: true,
+          stock: { $gte: item.quantity },
+        },
         [
           {
-            orderNumber: generateOrderNumber(),
-            items: totals.items.map((item) => ({
-              ...item,
-              productId: new Types.ObjectId(item.productId),
-            })),
-            customerName: data.customerName,
-            customerId: data.customerId
-              ? new Types.ObjectId(data.customerId)
-              : null,
-            tableNumber: data.tableNumber,
-            orderType: data.orderType,
-            status: "pending",
-            paymentStatus: totals.paymentStatus,
-            paymentMethod: data.paymentMethod,
-            splitPayments:
-              data.paymentMethod === "split" ? totals.splitPayments : [],
-            amountReceived: totals.amountReceived,
-            change: totals.change,
-            subtotal: totals.subtotal,
-            discount: totals.discount,
-            tax: totals.tax,
-            taxPercent: totals.taxPercent,
-            total: totals.total,
-            cashierId: user.id ? new Types.ObjectId(user.id) : null,
-            cashierName: user.name,
-            notes: data.notes,
-          },
-        ],
-        { session },
-      );
-
-      for (const item of totals.items) {
-        const product = await Product.findOneAndUpdate(
-          {
-            _id: new Types.ObjectId(item.productId),
-            available: true,
-            stock: { $gte: item.quantity },
-          },
-          [
-            {
-              $set: {
-                stock: { $subtract: ["$stock", item.quantity] },
-                available: {
-                  $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
-                },
+            $set: {
+              stock: { $subtract: ["$stock", item.quantity] },
+              available: {
+                $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
               },
             },
-          ],
-          { new: false, session },
-        );
-        if (!product) throw new Error(`${item.name} has insufficient stock`);
-        const previousStock = product.stock;
-        const newStock = previousStock - item.quantity;
-        await InventoryLog.create(
-          [
-            {
-              productId: product._id,
-              productName: product.name,
-              action: "sale",
-              quantity: -item.quantity,
-              previousStock,
-              newStock,
-              reason: `Sale on order ${order.orderNumber}`,
-              userId: user.id || null,
-              userName: user.name,
-            },
-          ],
-          { session },
-        );
-      }
+          },
+        ],
+        { new: false, ...sessionOptions(session) },
+      );
+      if (!product) throw new Error(`${item.name} has insufficient stock`);
+      const previousStock = product.stock;
+      const newStock = previousStock - item.quantity;
+      await InventoryLog.create(
+        [
+          {
+            productId: product._id,
+            productName: product.name,
+            action: "sale",
+            quantity: -item.quantity,
+            previousStock,
+            newStock,
+            reason: `Sale on order ${order.orderNumber}`,
+            userId: user.id || null,
+            userName: user.name,
+          },
+        ],
+        sessionOptions(session),
+      );
+    }
 
-      if (totals.paymentStatus === "paid" && data.paymentMethod) {
-        const payments =
-          data.paymentMethod === "split"
-            ? totals.splitPayments
-            : [{ method: data.paymentMethod, amount: totals.amountReceived }];
-        await Payment.create(
-          payments
-            .filter((payment) => payment.amount > 0)
-            .map((payment) => ({
-              orderId: order._id,
-              method: payment.method,
-              amount: payment.amount,
-            })),
-          { session },
-        );
-      }
+    if (totals.paymentStatus === "paid" && data.paymentMethod) {
+      const payments =
+        data.paymentMethod === "split"
+          ? totals.splitPayments
+          : [{ method: data.paymentMethod, amount: totals.amountReceived }];
+      await Payment.create(
+        payments
+          .filter((payment) => payment.amount > 0)
+          .map((payment) => ({
+            orderId: order._id,
+            method: payment.method,
+            amount: payment.amount,
+          })),
+        sessionOptions(session),
+      );
+    }
 
-      if (data.customerId) {
-        await Customer.findByIdAndUpdate(
-          data.customerId,
-          { $inc: { totalOrders: 1, totalSpent: totals.total } },
-          { session },
-        );
-      }
+    if (data.customerId) {
+      await Customer.findByIdAndUpdate(
+        data.customerId,
+        { $inc: { totalOrders: 1, totalSpent: totals.total } },
+        sessionOptions(session),
+      );
+    }
 
-      orderObject = order.toObject();
-    });
-  } finally {
-    await session.endSession();
-  }
+    orderObject = order.toObject();
+  });
   if (!orderObject) throw new Error("Order was not created");
 
   revalidatePath("/orders");
