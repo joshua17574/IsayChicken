@@ -41,7 +41,7 @@ const FEATURES = [
     title: "Smart insights",
     description: "Daily KPIs, best sellers, and payment mix at a glance.",
   },
-];
+] as const;
 
 export function LoginForm() {
   const router = useRouter();
@@ -79,14 +79,14 @@ export function LoginForm() {
   }
 
   return (
-    <div className="relative min-h-screen w-full overflow-hidden bg-slate-50">
-      {/* Ambient blobs */}
+    <div className="app-canvas relative min-h-screen w-full overflow-hidden">
+      {/* Ambient blobs — emerald / teal / lime */}
       <span
         aria-hidden
         className="blob -left-24 -top-24 h-[420px] w-[420px] animate-float"
         style={{
           background:
-            "radial-gradient(closest-side, rgba(74,222,128,0.55), transparent)",
+            "radial-gradient(closest-side, rgba(16,185,129,0.55), transparent)",
         }}
       />
       <span
@@ -94,7 +94,7 @@ export function LoginForm() {
         className="blob right-[-120px] top-1/3 h-[460px] w-[460px] animate-float"
         style={{
           background:
-            "radial-gradient(closest-side, rgba(251,191,36,0.45), transparent)",
+            "radial-gradient(closest-side, rgba(20,184,166,0.45), transparent)",
           animationDelay: "1.5s",
         }}
       />
@@ -103,26 +103,30 @@ export function LoginForm() {
         className="blob bottom-[-160px] left-1/3 h-[420px] w-[420px] animate-float"
         style={{
           background:
-            "radial-gradient(closest-side, rgba(248,113,113,0.35), transparent)",
+            "radial-gradient(closest-side, rgba(132,204,22,0.30), transparent)",
           animationDelay: "3s",
         }}
       />
       {/* Grid wash */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-grid-soft bg-grid-24 opacity-[0.45]"
+        className="pointer-events-none absolute inset-0 bg-grid-soft bg-grid-24 opacity-[0.35]"
       />
 
       <div className="relative mx-auto grid min-h-screen max-w-7xl grid-cols-1 items-stretch gap-0 p-4 sm:p-6 lg:grid-cols-2 lg:gap-10 lg:p-10">
         {/* LEFT: Brand panel */}
-        <aside className="hidden flex-col justify-between rounded-3xl border border-white/40 bg-gradient-to-br from-brand-700 via-brand-600 to-brand-500 p-10 text-white shadow-soft-lg lg:flex">
+        <aside className="relative hidden flex-col justify-between overflow-hidden rounded-3xl border border-white/40 bg-gradient-to-br from-brand-900 via-brand-700 to-brand-500 p-10 text-white shadow-soft-lg lg:flex">
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 rounded-3xl opacity-50"
+            className="pointer-events-none absolute inset-0 rounded-3xl opacity-70"
             style={{
               backgroundImage:
-                "radial-gradient(circle at 90% 0%, rgba(250,204,21,0.35), transparent 50%), radial-gradient(circle at 0% 100%, rgba(251,146,60,0.35), transparent 45%)",
+                "radial-gradient(circle at 90% 0%, rgba(52,211,153,0.45), transparent 55%), radial-gradient(circle at 0% 100%, rgba(45,212,191,0.40), transparent 45%)",
             }}
+          />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 rounded-3xl bg-grid-soft bg-grid-24 opacity-[0.08]"
           />
           <div className="relative space-y-6">
             <div className="inline-flex items-center gap-3">
@@ -130,7 +134,7 @@ export function LoginForm() {
                 <Drumstick className="h-6 w-6" />
               </div>
               <div className="leading-tight">
-                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-white/80">
+                <p className="text-xs font-semibold uppercase tracking-[0.22em] text-emerald-100/85">
                   Isay Fried Chicken
                 </p>
                 <p className="text-base font-bold">Point of Sale</p>
@@ -139,11 +143,11 @@ export function LoginForm() {
             <h1 className="font-display text-4xl font-extrabold leading-tight tracking-tight xl:text-5xl">
               Crispy on the outside,
               <br />
-              <span className="bg-gradient-to-r from-amber-200 via-yellow-100 to-orange-200 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-emerald-200 via-teal-100 to-lime-200 bg-clip-text text-transparent">
                 organized on the inside.
               </span>
             </h1>
-            <p className="max-w-md text-base text-white/85">
+            <p className="max-w-md text-base text-emerald-50/90">
               Take orders fast, fire to the kitchen instantly, and watch your
               sales grow — all from one beautiful dashboard your team will love.
             </p>
@@ -153,14 +157,14 @@ export function LoginForm() {
             {FEATURES.map((f) => (
               <div
                 key={f.title}
-                className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur"
+                className="flex items-start gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur transition-all hover:bg-white/15"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/15 text-white ring-1 ring-white/25">
                   <f.icon className="h-5 w-5" />
                 </span>
                 <div>
                   <p className="text-sm font-semibold">{f.title}</p>
-                  <p className="text-xs text-white/80">{f.description}</p>
+                  <p className="text-xs text-emerald-50/85">{f.description}</p>
                 </div>
               </div>
             ))}
@@ -172,7 +176,7 @@ export function LoginForm() {
                 {[...Array(3)].map((_, i) => (
                   <span
                     key={i}
-                    className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-orange-400 text-xs font-bold text-amber-950 ring-2 ring-brand-600"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-200 to-teal-300 text-xs font-bold text-emerald-950 ring-2 ring-brand-700"
                   >
                     {"AKM"[i]}
                   </span>
@@ -180,17 +184,17 @@ export function LoginForm() {
               </div>
               <div className="text-xs">
                 <p className="font-semibold">Loved by busy crews</p>
-                <p className="flex items-center gap-1 text-white/80">
-                  <Star className="h-3 w-3 fill-amber-300 text-amber-300" />
-                  <Star className="h-3 w-3 fill-amber-300 text-amber-300" />
-                  <Star className="h-3 w-3 fill-amber-300 text-amber-300" />
-                  <Star className="h-3 w-3 fill-amber-300 text-amber-300" />
-                  <Star className="h-3 w-3 fill-amber-300 text-amber-300" />
+                <p className="flex items-center gap-1 text-emerald-50/85">
+                  <Star className="h-3 w-3 fill-emerald-200 text-emerald-200" />
+                  <Star className="h-3 w-3 fill-emerald-200 text-emerald-200" />
+                  <Star className="h-3 w-3 fill-emerald-200 text-emerald-200" />
+                  <Star className="h-3 w-3 fill-emerald-200 text-emerald-200" />
+                  <Star className="h-3 w-3 fill-emerald-200 text-emerald-200" />
                   <span className="ml-1 font-medium">5.0 from the floor</span>
                 </p>
               </div>
             </div>
-            <Timer className="h-5 w-5 text-white/70" />
+            <Timer className="h-5 w-5 text-emerald-100/80" />
           </div>
         </aside>
 

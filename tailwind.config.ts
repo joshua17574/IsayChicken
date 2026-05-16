@@ -79,17 +79,19 @@ const config: Config = {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
         },
+        // True emerald palette (Tailwind emerald + extra deep tones)
         brand: {
-          50: "#F0FDF4",
-          100: "#DCFCE7",
-          200: "#BBF7D0",
-          300: "#86EFAC",
-          400: "#4ADE80",
-          500: "#22C55E",
-          600: "#16A34A",
-          700: "#15803D",
-          800: "#166534",
-          900: "#14532D",
+          50: "#ECFDF5",
+          100: "#D1FAE5",
+          200: "#A7F3D0",
+          300: "#6EE7B7",
+          400: "#34D399",
+          500: "#10B981",
+          600: "#059669",
+          700: "#047857",
+          800: "#065F46",
+          900: "#064E3B",
+          950: "#022C22",
         },
         // Warm "appetite" palette — used for accents and food-related surfaces
         crisp: {
@@ -109,7 +111,15 @@ const config: Config = {
       },
       backgroundImage: {
         "brand-radial":
-          "radial-gradient(circle at 20% 0%, rgba(74,222,128,0.18), transparent 55%), radial-gradient(circle at 100% 100%, rgba(251,146,60,0.18), transparent 50%)",
+          "radial-gradient(circle at 20% 0%, rgba(52,211,153,0.20), transparent 55%), radial-gradient(circle at 100% 100%, rgba(16,185,129,0.16), transparent 50%)",
+        "emerald-radial":
+          "radial-gradient(circle at 0% 0%, rgba(16,185,129,0.18), transparent 55%), radial-gradient(circle at 100% 100%, rgba(20,184,166,0.16), transparent 50%)",
+        "sidebar-emerald":
+          "linear-gradient(180deg, #022C22 0%, #064E3B 35%, #047857 75%, #065F46 100%)",
+        "sidebar-mesh":
+          "radial-gradient(80% 60% at 50% 0%, rgba(52,211,153,0.18), transparent 70%), radial-gradient(60% 50% at 100% 100%, rgba(45,212,191,0.12), transparent 70%)",
+        "brand-glow-bg":
+          "radial-gradient(60% 50% at 50% 0%, rgba(16,185,129,0.22), transparent 70%)",
         "grid-soft":
           "linear-gradient(to right, rgba(15,23,42,0.045) 1px, transparent 1px), linear-gradient(to bottom, rgba(15,23,42,0.045) 1px, transparent 1px)",
         "dots-soft":
@@ -126,7 +136,11 @@ const config: Config = {
         "soft-lg":
           "0 2px 4px rgba(15,23,42,0.04), 0 20px 40px -16px rgba(15,23,42,0.18)",
         "brand-glow":
-          "0 10px 30px -10px rgba(22,163,74,0.45), 0 6px 14px -6px rgba(22,163,74,0.35)",
+          "0 10px 30px -10px rgba(16,185,129,0.50), 0 6px 14px -6px rgba(5,150,105,0.40)",
+        "emerald-glow":
+          "0 10px 30px -10px rgba(16,185,129,0.55), 0 6px 14px -6px rgba(4,120,87,0.40)",
+        "emerald-glow-lg":
+          "0 24px 60px -18px rgba(4,120,87,0.45), 0 12px 28px -12px rgba(16,185,129,0.35)",
         "amber-glow":
           "0 10px 30px -10px rgba(245,158,11,0.55), 0 6px 14px -6px rgba(245,158,11,0.4)",
         "rose-glow":

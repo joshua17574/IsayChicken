@@ -22,7 +22,7 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-white">
+    <div className="app-canvas flex min-h-screen flex-col">
       <Topbar
         user={user}
         notifications={notifications}
@@ -39,21 +39,20 @@ export function AppShell({
 
         {/* Mobile sidebar (sheet) */}
         <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-          <SheetContent side="left" className="w-72 border-0 p-0">
+          <SheetContent side="left" className="w-72 border-0 bg-transparent p-0">
             <Sidebar onNavigate={() => setMobileOpen(false)} />
           </SheetContent>
         </Sheet>
 
-        <main className="min-w-0 flex-1 p-4">
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-6">
           <div className="mx-auto w-full max-w-[1600px]">{children}</div>
         </main>
       </div>
 
-      <footer
-        className="mt-3 py-3 text-center shadow"
-        style={{ backgroundColor: "#f8f9fa", color: "#6c757d" }}
-      >
-        <p className="mb-0">© 2025 ISAY Fried Chicken. All rights reserved.</p>
+      <footer className="mt-4 border-t border-emerald-100/70 bg-white/70 px-6 py-4 text-center backdrop-blur">
+        <p className="text-xs font-medium text-slate-500">
+          © {new Date().getFullYear()} ISAY Fried Chicken — Crafted with care.
+        </p>
       </footer>
     </div>
   );

@@ -2,17 +2,19 @@ import {
   AlertTriangle,
   Calendar,
   CalendarDays,
-  CircleDollarSign,
   Coins,
-  Info,
   Gauge,
   Package,
   ShoppingCart,
+  Sparkles,
   Truck,
   Users,
+  type LucideIcon,
 } from "lucide-react";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { getCurrentUser } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
@@ -45,132 +47,268 @@ function peso(value: number): string {
   return PHP_FORMATTER.format(value);
 }
 
+type Accent =
+  | "emerald"
+  | "teal"
+  | "lime"
+  | "sky"
+  | "slate"
+  | "amber"
+  | "rose";
+
+const ACCENT_STYLES: Record<
+  Accent,
+  { tile: string; border: string; icon: string; chip: string }
+> = {
+  emerald: {
+    tile: "bg-gradient-to-br from-emerald-600 to-emerald-500 text-white",
+    border: "border-emerald-400/60",
+    icon: "bg-white/15 text-white ring-1 ring-white/30",
+    chip: "bg-white/20 text-white",
+  },
+  teal: {
+    tile: "bg-gradient-to-br from-teal-600 to-teal-500 text-white",
+    border: "border-teal-400/60",
+    icon: "bg-white/15 text-white ring-1 ring-white/30",
+    chip: "bg-white/20 text-white",
+  },
+  lime: {
+    tile: "bg-gradient-to-br from-lime-600 to-lime-500 text-white",
+    border: "border-lime-400/60",
+    icon: "bg-white/15 text-white ring-1 ring-white/30",
+    chip: "bg-white/20 text-white",
+  },
+  sky: {
+    tile: "bg-gradient-to-br from-sky-600 to-sky-500 text-white",
+    border: "border-sky-400/60",
+    icon: "bg-white/15 text-white ring-1 ring-white/30",
+    chip: "bg-white/20 text-white",
+  },
+  slate: {
+    tile: "bg-gradient-to-br from-slate-900 to-slate-700 text-white",
+    border: "border-slate-700/60",
+    icon: "bg-white/10 text-white ring-1 ring-white/15",
+    chip: "bg-white/15 text-white",
+  },
+  amber: {
+    tile: "bg-gradient-to-br from-amber-500 to-orange-500 text-white",
+    border: "border-amber-300/60",
+    icon: "bg-white/15 text-white ring-1 ring-white/30",
+    chip: "bg-white/20 text-white",
+  },
+  rose: {
+    tile: "bg-gradient-to-br from-rose-600 to-rose-500 text-white",
+    border: "border-rose-400/60",
+    icon: "bg-white/15 text-white ring-1 ring-white/30",
+    chip: "bg-white/20 text-white",
+  },
+};
+
 type SummaryCardProps = {
   title: string;
   value: string;
-  icon: React.ReactNode;
-  bgClass: string;
+  icon: LucideIcon;
+  accent: Accent;
+  hint?: string;
 };
 
-function SummaryCard({ title, value, icon, bgClass }: SummaryCardProps) {
+function SummaryCard({ title, value, icon: Icon, accent, hint }: SummaryCardProps) {
+  const styles = ACCENT_STYLES[accent];
   return (
-    <div className="h-full">
-      <div
-        className={`flex h-full items-center justify-between rounded-lg border-0 p-3 text-white shadow-sm ${bgClass}`}
-      >
-        <div>
-          <h6 className="mb-1 text-sm font-semibold">{title}</h6>
-          <h4 className="text-2xl font-bold">{value}</h4>
+    <div
+      className={cn(
+        "kpi-tile group h-full transition-all duration-300 hover:-translate-y-1 hover:shadow-emerald-glow-lg",
+        styles.tile,
+        styles.border,
+      )}
+    >
+      <div className="relative z-[1] flex h-full items-center justify-between gap-3">
+        <div className="min-w-0 space-y-1">
+          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/85">
+            {title}
+          </p>
+          <p className="font-display text-[26px] font-extrabold leading-tight tracking-tight">
+            {value}
+          </p>
+          {hint && (
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                styles.chip,
+              )}
+            >
+              {hint}
+            </span>
+          )}
         </div>
-        <div className="opacity-90">{icon}</div>
+        <span
+          className={cn(
+            "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6",
+            styles.icon,
+          )}
+        >
+          <Icon className="h-6 w-6" />
+        </span>
       </div>
+    </div>
+  );
+}
+
+function MetricLine({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-white/10 py-2 last:border-b-0">
+      <span className="text-sm text-white/80">{label}</span>
+      <span className="font-display text-lg font-extrabold tracking-tight">
+        {value}
+      </span>
     </div>
   );
 }
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
-  const firstName = user?.name?.split(" ")[0] ?? "Cristy";
+  const firstName = user?.name?.split(" ")[0] ?? "Chef";
   const data = SUMMARY_DATA;
 
   return (
-    <div className="p-3">
-      {/* Welcome Message */}
-      <div className="mb-3">
-        <div className="flex items-start gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3 text-slate-500 shadow-sm">
-          <Info className="mt-0.5 h-5 w-5 text-blue-600" />
-          <p className="m-0">
-            Welcome back, <strong>{firstName}</strong>! Here&rsquo;s your
-            business summary for today.
-          </p>
+    <div className="space-y-6">
+      {/* Welcome / Page header */}
+      <div className="relative overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-soft">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 bg-brand-radial opacity-90"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-emerald-300/30 blur-3xl"
+        />
+        <div className="relative flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
+          <div className="flex items-start gap-4">
+            <span className="brand-gradient-vivid flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-emerald-glow ring-1 ring-white/40">
+              <Gauge className="h-7 w-7" />
+            </span>
+            <div className="min-w-0 space-y-1">
+              <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-700">
+                <Sparkles className="h-3 w-3" /> Dashboard
+              </p>
+              <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                Welcome back, {firstName}
+              </h1>
+              <p className="max-w-2xl text-sm text-muted-foreground">
+                Here&rsquo;s a snapshot of how the shop is performing today and
+                this month — fresh and crispy.
+              </p>
+            </div>
+          </div>
+          <div className="hidden items-center gap-2 self-start rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-sm backdrop-blur sm:inline-flex">
+            <span className="pulse-dot" />
+            Live data feed
+          </div>
         </div>
       </div>
 
-      {/* Page Title */}
-      <div className="mb-2">
-        <h4 className="m-0 flex items-center gap-2 text-2xl font-bold text-slate-900">
-          <Gauge className="h-6 w-6" /> Dashboard Overview
-        </h4>
-      </div>
-
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <SummaryCard
-          title="Total Customers"
-          value={String(data.totalCustomers)}
-          icon={<Users className="h-12 w-12" />}
-          bgClass="bg-blue-600"
-        />
-        <SummaryCard
-          title="Total Suppliers"
-          value={String(data.totalSuppliers)}
-          icon={<Truck className="h-12 w-12" />}
-          bgClass="bg-slate-500"
-        />
-        <SummaryCard
-          title="Total Sales"
-          value={peso(data.totalSales)}
-          icon={<ShoppingCart className="h-12 w-12" />}
-          bgClass="bg-emerald-600"
-        />
-        <SummaryCard
-          title="Total Deliveries"
-          value={peso(data.totalDeliveries)}
-          icon={<Package className="h-12 w-12" />}
-          bgClass="bg-cyan-600"
-        />
-        <SummaryCard
-          title="Total Payments"
-          value={peso(data.totalPayments)}
-          icon={<Coins className="h-12 w-12" />}
-          bgClass="bg-slate-900"
-        />
-        <SummaryCard
-          title="Outstanding Receivables"
-          value={peso(data.receivables)}
-          icon={<AlertTriangle className="h-12 w-12" />}
-          bgClass="bg-red-600"
-        />
-      </div>
-
-      {/* Today & Monthly */}
-      <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
-        {/* Today */}
-        <div className="rounded-lg border-0 bg-slate-900 p-3 text-white shadow-sm">
-          <h6 className="mb-3 flex items-center gap-2 text-base font-semibold">
-            <Calendar className="h-5 w-5" /> Today
-          </h6>
-          <p className="mb-1">
-            Sales: <strong>{peso(data.today.sales)}</strong>
-          </p>
-          <p className="mb-1">
-            Deliveries: <strong>{peso(data.today.deliveries)}</strong>
-          </p>
-          <p className="m-0">
-            Payments: <strong>{peso(data.today.payments)}</strong>
+      {/* KPI cards */}
+      <section aria-label="Business summary">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-display text-lg font-bold tracking-tight text-slate-900">
+            Business overview
+          </h2>
+          <p className="text-xs font-medium text-muted-foreground">
+            Updated just now
           </p>
         </div>
-
-        {/* This Month */}
-        <div className="rounded-lg border-0 bg-cyan-600 p-3 text-white shadow-sm">
-          <h6 className="mb-3 flex items-center gap-2 text-base font-semibold">
-            <CalendarDays className="h-5 w-5" /> This Month
-          </h6>
-          <p className="mb-1">
-            Sales: <strong>{peso(data.thisMonth.sales)}</strong>
-          </p>
-          <p className="mb-1">
-            Deliveries: <strong>{peso(data.thisMonth.deliveries)}</strong>
-          </p>
-          <p className="m-0">
-            Payments: <strong>{peso(data.thisMonth.payments)}</strong>
-          </p>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
+          <SummaryCard
+            title="Total Customers"
+            value={String(data.totalCustomers)}
+            icon={Users}
+            accent="teal"
+            hint="All time"
+          />
+          <SummaryCard
+            title="Total Suppliers"
+            value={String(data.totalSuppliers)}
+            icon={Truck}
+            accent="lime"
+            hint="Active partners"
+          />
+          <SummaryCard
+            title="Total Sales"
+            value={peso(data.totalSales)}
+            icon={ShoppingCart}
+            accent="emerald"
+            hint="Lifetime revenue"
+          />
+          <SummaryCard
+            title="Total Deliveries"
+            value={peso(data.totalDeliveries)}
+            icon={Package}
+            accent="sky"
+            hint="Lifetime"
+          />
+          <SummaryCard
+            title="Total Payments"
+            value={peso(data.totalPayments)}
+            icon={Coins}
+            accent="slate"
+            hint="Collected"
+          />
+          <SummaryCard
+            title="Outstanding Receivables"
+            value={peso(data.receivables)}
+            icon={AlertTriangle}
+            accent="amber"
+            hint="Needs attention"
+          />
         </div>
-      </div>
+      </section>
 
-      {/* Decorative unused icon to keep imports tidy when refactoring */}
+      {/* Today & Monthly panels */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="kpi-tile bg-gradient-to-br from-emerald-900 via-emerald-700 to-emerald-600 text-white">
+          <div className="relative z-[1]">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-base font-bold">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
+                  <Calendar className="h-4 w-4" />
+                </span>
+                Today
+              </h3>
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                Live
+              </span>
+            </div>
+            <MetricLine label="Sales" value={peso(data.today.sales)} />
+            <MetricLine label="Deliveries" value={peso(data.today.deliveries)} />
+            <MetricLine label="Payments" value={peso(data.today.payments)} />
+          </div>
+        </div>
+        <div className="kpi-tile bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-500 text-white">
+          <div className="relative z-[1]">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-base font-bold">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
+                  <CalendarDays className="h-4 w-4" />
+                </span>
+                This Month
+              </h3>
+              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider">
+                MTD
+              </span>
+            </div>
+            <MetricLine label="Sales" value={peso(data.thisMonth.sales)} />
+            <MetricLine
+              label="Deliveries"
+              value={peso(data.thisMonth.deliveries)}
+            />
+            <MetricLine label="Payments" value={peso(data.thisMonth.payments)} />
+          </div>
+        </div>
+      </section>
+
+      {/* Sr-only header reference for SEO */}
       <span className="sr-only">
-        <CircleDollarSign className="hidden" />
+        <PageHeader title="Dashboard" />
       </span>
     </div>
   );
