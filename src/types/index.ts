@@ -266,6 +266,26 @@ export type SerializedCustomerPaymentSummary = {
   totalPacks: number;
 };
 
+export type SerializedStockMovementRow = {
+  productId: string;
+  productName: string;
+  category: string;
+  inPcs: number;
+  inBags: number;
+  inKilos: number;
+  outQty: number;
+  currentStock: number;
+  price: number;
+  lastUpdated: string;
+  createdAt: string;
+};
+
+export type StockMovementFilter = {
+  search?: string;
+  startDate?: string;
+  endDate?: string;
+};
+
 export type SerializedSettings = {
   businessName: string;
   address: string;
