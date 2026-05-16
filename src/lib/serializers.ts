@@ -2,6 +2,7 @@ import type { CategoryDoc } from "@/models/Category";
 import type { CustomerDoc } from "@/models/Customer";
 import type { InventoryLogDoc } from "@/models/InventoryLog";
 import type { OrderDoc, OrderItemDoc } from "@/models/Order";
+import type { DeliveryDoc } from "@/models/Delivery";
 import type { ProductDoc } from "@/models/Product";
 import type {
   PurchaseBatchDoc,
@@ -13,6 +14,7 @@ import type { UserDoc } from "@/models/User";
 import type {
   SerializedCategory,
   SerializedCustomer,
+  SerializedDelivery,
   SerializedInventoryLog,
   SerializedOrder,
   SerializedOrderItem,
@@ -175,6 +177,24 @@ export function serializePurchaseBatch(
     totalItems: doc.totalItems,
     totalAmount: doc.totalAmount,
     notes: doc.notes ?? "",
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+export function serializeDelivery(doc: DeliveryDoc): SerializedDelivery {
+  return {
+    id: id(doc._id),
+    supplierId: doc.supplier ? id(doc.supplier) : null,
+    supplierName: doc.supplierName,
+    deliveryCode: doc.deliveryCode ?? "",
+    receiptNumber: doc.receiptNumber ?? "",
+    totalBags: doc.totalBags,
+    totalKilos: doc.totalKilos,
+    totalPieces: doc.totalPieces,
+    totalAmount: doc.totalAmount,
+    deliveryDate: doc.deliveryDate.toISOString(),
+    remarks: doc.remarks ?? "",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
