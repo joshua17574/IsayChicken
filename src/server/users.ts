@@ -4,9 +4,10 @@ import bcrypt from "bcryptjs";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-import { getCurrentUser } from "@/lib/auth";
+import { getCurrentUser, requirePermission } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { BCRYPT_ROUNDS, assertPasswordPolicy, validatePasswordPolicy } from "@/lib/password-policy";
+import { PERMISSIONS } from "@/lib/permissions";
 import { ROLES } from "@/lib/constants";
 import { serializeUser } from "@/lib/serializers";
 import AuditLog, { type AuditAction } from "@/models/AuditLog";
@@ -53,10 +54,8 @@ const changePasswordSchema = z.object({
 export type UserCreateInput = z.input<typeof createSchema>;
 export type UserUpdateInput = z.input<typeof updateSchema>;
 
-async function requireAdmin() {
-  const user = await getCurrentUser();
-  if (!user || user.role !== "admin") throw new Error("Forbidden");
-  return user;
+async function requireManageUsers() {
+  return requirePermission(PERMISSIONS.MANAGE_USERS);
 }
 
 async function writeAuditLog({ action, actor, target, metadata = {} }: { action: AuditAction; actor: Awaited<ReturnType<typeof getCurrentUser>>; target?: { _id?: unknown; email?: string | null } | null; metadata?: Record<string, unknown> }) {
@@ -74,7 +73,7 @@ async function assertNotLastActiveAdmin(id: string, nextRole: string, nextActive
 }
 
 export async function listUsers(): Promise<SerializedUser[]> {
-  await requireAdmin();
+  await requireManageUsers();
   await dbConnect();
   const docs = await User.find().sort({ createdAt: -1 }).lean();
   return docs.map((d) => serializeUser(d as never));
@@ -99,7 +98,7 @@ export type ListUsersPagedResult = {
 export async function listUsersPaged(
   input: ListUsersPagedInput = {},
 ): Promise<ListUsersPagedResult> {
-  await requireAdmin();
+  await requireManageUsers();
   await dbConnect();
   const limit = Math.max(1, Math.min(200, Math.floor(input.limit ?? 10)));
   const page = Math.max(1, Math.floor(input.page ?? 1));
@@ -125,7 +124,7 @@ export async function listUsersPaged(
 }
 
 export async function createUser(input: UserCreateInput): Promise<SerializedUser> {
-  const actor = await requireAdmin();
+  const actor = await requireManageUsers();
   const data = createSchema.parse(input);
   await dbConnect();
   const email = data.email.toLowerCase();
@@ -139,7 +138,7 @@ export async function createUser(input: UserCreateInput): Promise<SerializedUser
 }
 
 export async function updateUser(id: string, input: UserUpdateInput) {
-  const actor = await requireAdmin();
+  const actor = await requireManageUsers();
   const data = updateSchema.parse(input);
   await dbConnect();
   await assertNotLastActiveAdmin(id, data.role, data.active);
@@ -169,7 +168,7 @@ export async function updateUser(id: string, input: UserUpdateInput) {
 }
 
 export async function deactivateUser(id: string) {
-  const actor = await requireAdmin();
+  const actor = await requireManageUsers();
   await dbConnect();
   await assertNotLastActiveAdmin(id, "cashier", false);
   const doc = await User.findByIdAndUpdate(id, { active: false }, { new: true });
@@ -179,7 +178,7 @@ export async function deactivateUser(id: string) {
 }
 
 export async function activateUser(id: string) {
-  const actor = await requireAdmin();
+  const actor = await requireManageUsers();
   await dbConnect();
   const doc = await User.findByIdAndUpdate(id, { active: true, failedLoginAttempts: 0, lockedUntil: null }, { new: true });
   if (!doc) throw new Error("User not found");
@@ -188,7 +187,7 @@ export async function activateUser(id: string) {
 }
 
 export async function resetUserPassword(id: string, input: z.infer<typeof resetPasswordSchema>): Promise<SerializedUser> {
-  const actor = await requireAdmin();
+  const actor = await requireManageUsers();
   const data = resetPasswordSchema.parse(input);
   await dbConnect();
   const doc = await User.findById(id);

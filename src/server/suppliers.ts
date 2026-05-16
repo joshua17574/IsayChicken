@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeSupplier } from "@/lib/serializers";
+import Delivery from "@/models/Delivery";
 import Supplier from "@/models/Supplier";
 import type { SerializedSupplier } from "@/types";
 
@@ -100,6 +101,10 @@ export async function updateSupplier(id: string, input: SupplierFormInput) {
 export async function deleteSupplier(id: string): Promise<void> {
   await requireUser(["admin", "manager"]);
   await dbConnect();
+  const deliveries = await Delivery.countDocuments({ supplier: id });
+  if (deliveries > 0) {
+    throw new Error("Supplier is used by historical records and cannot be deleted");
+  }
   await Supplier.findByIdAndDelete(id);
   revalidatePath("/suppliers");
 }

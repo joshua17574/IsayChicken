@@ -68,6 +68,10 @@ const SaleSchema = new Schema<SaleDoc>(
   { timestamps: true },
 );
 
+SaleSchema.index({ saleDate: -1, createdAt: -1 });
+SaleSchema.index({ customerId: 1, saleDate: -1 });
+SaleSchema.index({ source: 1, saleDate: -1 });
+
 const Sale: Model<SaleDoc> =
   (models.Sale as Model<SaleDoc>) || model<SaleDoc>("Sale", SaleSchema);
 

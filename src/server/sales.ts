@@ -1,14 +1,18 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { PipelineStage } from "mongoose";
-import { Types } from "mongoose";
+import mongoose, { Types, type PipelineStage } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeSale } from "@/lib/serializers";
+import Counter from "@/models/Counter";
+import Customer from "@/models/Customer";
+import InventoryLog from "@/models/InventoryLog";
+import Product from "@/models/Product";
 import Sale, { SALE_SOURCES, type SaleSource } from "@/models/Sale";
+import { buildTrustedSaleTotals } from "@/server/sale-calculations";
 import type {
   SerializedSale,
   SerializedSaleLine,
@@ -298,15 +302,33 @@ export async function getSale(id: string): Promise<SerializedSale | null> {
   return doc ? serializeSale(doc as never) : null;
 }
 
-async function nextReceiptNumber(): Promise<string> {
+async function latestReceiptNumberValue(): Promise<number> {
   const latest = await Sale.findOne({})
     .sort({ createdAt: -1 })
     .select({ receiptNumber: 1 })
     .lean();
   const lastRaw = latest?.receiptNumber?.toString() ?? "";
   const lastNumber = Number.parseInt(lastRaw.replace(/\D+/g, ""), 10);
-  const next = Number.isFinite(lastNumber) ? lastNumber + 1 : 1;
-  return String(next).padStart(7, "0");
+  return Number.isFinite(lastNumber) ? lastNumber : 0;
+}
+
+async function nextReceiptNumber(): Promise<string> {
+  const latest = await latestReceiptNumberValue();
+  const counter = await Counter.findOneAndUpdate(
+    { key: "saleReceiptNumber" },
+    [
+      {
+        $set: {
+          key: "saleReceiptNumber",
+          value: {
+            $add: [{ $max: [{ $ifNull: ["$value", 0] }, latest] }, 1],
+          },
+        },
+      },
+    ],
+    { upsert: true, new: true },
+  ).lean();
+  return String(counter?.value ?? latest + 1).padStart(7, "0");
 }
 
 export async function createSale(
@@ -323,45 +345,117 @@ export async function createSale(
     data.customerId && Types.ObjectId.isValid(data.customerId)
       ? new Types.ObjectId(data.customerId)
       : null;
-  const items = data.items.map((item) => {
-    const quantity = Number(item.quantity) || 0;
-    const price = Number(item.price) || 0;
-    const lineTotal = Number(item.lineTotal) || quantity * price;
-    return {
-      productId:
-        item.productId && Types.ObjectId.isValid(item.productId)
-          ? new Types.ObjectId(item.productId)
-          : null,
-      productName: item.productName.trim(),
-      category: item.category ?? "",
-      quantity,
-      price,
-      lineTotal,
-      remarks: item.remarks ?? "",
-    };
+  const productIds = data.items.map((item) => {
+    if (!item.productId || !Types.ObjectId.isValid(item.productId)) {
+      throw new Error("Invalid product");
+    }
+    return new Types.ObjectId(item.productId);
   });
-  const subtotal = items.reduce((sum, item) => sum + item.lineTotal, 0);
-  const total = Math.max(0, subtotal - data.discount);
-  const receiptNumber = data.receiptNumber.trim() || (await nextReceiptNumber());
-  const doc = await Sale.create({
-    receiptNumber,
-    saleDate,
-    customerId,
-    customerName: data.customerName.trim(),
-    source: data.source,
-    items,
-    subtotal,
+  const productDocs = await Product.find({ _id: { $in: productIds } }).lean();
+  const totals = buildTrustedSaleTotals({
+    items: data.items,
+    products: productDocs.map((product) => ({
+      id: String(product._id),
+      name: product.name,
+      category: product.category,
+      price: product.price,
+      stock: product.stock,
+      available: product.available,
+    })),
     discount: data.discount,
-    total,
-    cashierId: user.id ? new Types.ObjectId(user.id) : null,
-    cashierName: user.name,
-    notes: data.notes ?? "",
   });
+  const receiptNumber = data.receiptNumber.trim() || (await nextReceiptNumber());
+
+  const session = await mongoose.startSession();
+  let saleObject: unknown = null;
+  try {
+    await session.withTransaction(async () => {
+      const [doc] = await Sale.create(
+        [
+          {
+            receiptNumber,
+            saleDate,
+            customerId,
+            customerName: data.customerName.trim(),
+            source: data.source,
+            items: totals.items.map((item) => ({
+              ...item,
+              productId: new Types.ObjectId(item.productId),
+            })),
+            subtotal: totals.subtotal,
+            discount: totals.discount,
+            total: totals.total,
+            cashierId: user.id ? new Types.ObjectId(user.id) : null,
+            cashierName: user.name,
+            notes: data.notes ?? "",
+          },
+        ],
+        { session },
+      );
+
+      for (const item of totals.items) {
+        const product = await Product.findOneAndUpdate(
+          {
+            _id: new Types.ObjectId(item.productId),
+            available: true,
+            stock: { $gte: item.quantity },
+          },
+          [
+            {
+              $set: {
+                stock: { $subtract: ["$stock", item.quantity] },
+                available: {
+                  $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
+                },
+              },
+            },
+          ],
+          { new: false, session },
+        );
+        if (!product) throw new Error(`${item.productName} has insufficient stock`);
+        const previousStock = product.stock;
+        const newStock = previousStock - item.quantity;
+        await InventoryLog.create(
+          [
+            {
+              productId: product._id,
+              productName: product.name,
+              action: "sale",
+              quantity: -item.quantity,
+              previousStock,
+              newStock,
+              reason: `Sale receipt ${receiptNumber}`,
+              userId: user.id || null,
+              userName: user.name,
+            },
+          ],
+          { session },
+        );
+      }
+
+      if (customerId) {
+        await Customer.findByIdAndUpdate(
+          customerId,
+          { $inc: { totalOrders: 1, totalSpent: totals.total } },
+          { session },
+        );
+      }
+
+      saleObject = doc.toObject();
+    });
+  } finally {
+    await session.endSession();
+  }
+  if (!saleObject) throw new Error("Sale was not created");
+
   revalidatePath("/sales");
   revalidatePath("/sales/grocery");
   revalidatePath("/sales/history");
   revalidatePath("/sales/per-item");
-  return serializeSale(doc.toObject() as never);
+  revalidatePath("/inventory");
+  revalidatePath("/products");
+  revalidatePath("/customers");
+  return serializeSale(saleObject as never);
 }
 
 export async function deleteSale(id: string): Promise<void> {

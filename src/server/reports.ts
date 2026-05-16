@@ -12,50 +12,96 @@ export async function getSalesSummary(range: DateRange) {
   // Restricted to admin and manager only -- cashier and kitchen must not see revenue/profit data
   await requirePermission(PERMISSIONS.VIEW_REPORTS);
   await dbConnect();
-  const orders = await Order.find({
-    createdAt: { $gte: range.from, $lte: range.to },
-    status: { $ne: "cancelled" },
-  }).lean();
+  const [summary] = await Order.aggregate<{
+    totals: { totalRevenue: number; totalCost: number; totalOrders: number }[];
+    byPayment: { _id: string; total: number }[];
+    byOrderType: { _id: string; total: number }[];
+    bestSellers: { name: string; qty: number; revenue: number }[];
+  }>([
+    {
+      $match: {
+        createdAt: { $gte: range.from, $lte: range.to },
+        status: { $ne: "cancelled" },
+      },
+    },
+    {
+      $facet: {
+        totals: [
+          {
+            $project: {
+              total: 1,
+              itemCost: {
+                $sum: {
+                  $map: {
+                    input: "$items",
+                    as: "item",
+                    in: {
+                      $multiply: [
+                        { $ifNull: ["$$item.cost", 0] },
+                        { $ifNull: ["$$item.quantity", 0] },
+                      ],
+                    },
+                  },
+                },
+              },
+            },
+          },
+          {
+            $group: {
+              _id: null,
+              totalRevenue: { $sum: "$total" },
+              totalCost: { $sum: "$itemCost" },
+              totalOrders: { $sum: 1 },
+            },
+          },
+        ],
+        byPayment: [
+          {
+            $group: {
+              _id: { $ifNull: ["$paymentMethod", "unpaid"] },
+              total: { $sum: "$total" },
+            },
+          },
+        ],
+        byOrderType: [
+          {
+            $group: {
+              _id: { $ifNull: ["$orderType", "dine-in"] },
+              total: { $sum: "$total" },
+            },
+          },
+        ],
+        bestSellers: [
+          { $unwind: "$items" },
+          {
+            $group: {
+              _id: "$items.productId",
+              name: { $first: "$items.name" },
+              qty: { $sum: "$items.quantity" },
+              revenue: { $sum: "$items.subtotal" },
+            },
+          },
+          { $sort: { qty: -1 } },
+          { $limit: 10 },
+          { $project: { _id: 0, name: 1, qty: 1, revenue: 1 } },
+        ],
+      },
+    },
+  ]);
 
-  const totalRevenue = orders.reduce((s, o) => s + (o.total ?? 0), 0);
-  const totalCost = orders.reduce(
-    (s, o) =>
-      s +
-      (o.items?.reduce(
-        (cs, it) => cs + (it.cost ?? 0) * (it.quantity ?? 0),
-        0,
-      ) ?? 0),
-    0,
-  );
+  const totals = summary?.totals[0];
+  const totalRevenue = totals?.totalRevenue ?? 0;
+  const totalCost = totals?.totalCost ?? 0;
   const profit = totalRevenue - totalCost;
-  const totalOrders = orders.length;
+  const totalOrders = totals?.totalOrders ?? 0;
   const averageOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
 
-  const byPayment: Record<string, number> = {};
-  const byOrderType: Record<string, number> = {};
-  const productCounter: Record<string, { name: string; qty: number; revenue: number }> = {};
-
-  for (const o of orders) {
-    const method = o.paymentMethod ?? "unpaid";
-    byPayment[method] = (byPayment[method] ?? 0) + (o.total ?? 0);
-    const t = o.orderType ?? "dine-in";
-    byOrderType[t] = (byOrderType[t] ?? 0) + (o.total ?? 0);
-    for (const it of o.items ?? []) {
-      const key = String(it.productId);
-      const cur = productCounter[key] ?? {
-        name: it.name,
-        qty: 0,
-        revenue: 0,
-      };
-      cur.qty += it.quantity;
-      cur.revenue += it.subtotal;
-      productCounter[key] = cur;
-    }
-  }
-
-  const bestSellers = Object.values(productCounter)
-    .sort((a, b) => b.qty - a.qty)
-    .slice(0, 10);
+  const byPayment = Object.fromEntries(
+    (summary?.byPayment ?? []).map((row) => [row._id, row.total]),
+  );
+  const byOrderType = Object.fromEntries(
+    (summary?.byOrderType ?? []).map((row) => [row._id, row.total]),
+  );
 
   return {
     totalRevenue,
@@ -65,7 +111,7 @@ export async function getSalesSummary(range: DateRange) {
     averageOrderValue,
     byPayment,
     byOrderType,
-    bestSellers,
+    bestSellers: summary?.bestSellers ?? [],
   };
 }
 
@@ -73,21 +119,28 @@ export async function getSalesByDay(range: DateRange) {
   // Restricted to admin and manager only
   await requirePermission(PERMISSIONS.VIEW_REPORTS);
   await dbConnect();
-  const orders = await Order.find({
-    createdAt: { $gte: range.from, $lte: range.to },
-    status: { $ne: "cancelled" },
-  })
-    .select("createdAt total")
-    .lean();
-  const buckets = new Map<string, number>();
-  for (const o of orders) {
-    const d = new Date(o.createdAt);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-    buckets.set(key, (buckets.get(key) ?? 0) + (o.total ?? 0));
-  }
-  return Array.from(buckets.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([date, total]) => ({ date, total }));
+  const rows = await Order.aggregate<{ _id: string; total: number }>([
+    {
+      $match: {
+        createdAt: { $gte: range.from, $lte: range.to },
+        status: { $ne: "cancelled" },
+      },
+    },
+    {
+      $group: {
+        _id: {
+          $dateToString: {
+            format: "%Y-%m-%d",
+            date: "$createdAt",
+            timezone: "Asia/Manila",
+          },
+        },
+        total: { $sum: "$total" },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+  return rows.map((row) => ({ date: row._id, total: row.total }));
 }
 
 export async function todayQuickStats() {
