@@ -66,6 +66,44 @@ export function buildLoginAttemptKey(email: string, req: unknown): string {
   return `${email.trim().toLowerCase()}:${getLoginClientIp(req)}`;
 }
 
+export function createLoginRateLimiter({
+  windowMs = DEFAULT_LOGIN_WINDOW_MS,
+  maxAttempts = DEFAULT_MAX_LOGIN_ATTEMPTS,
+  now = () => Date.now(),
+}: {
+  windowMs?: number;
+  maxAttempts?: number;
+  now?: () => number;
+} = {}) {
+  const attempts = new Map<string, { count: number; resetAt: number }>();
+
+  function check(key: string): LoginRateLimitResult {
+    const currentTime = now();
+    const existing = attempts.get(key);
+    const entry =
+      !existing || existing.resetAt <= currentTime
+        ? { count: 1, resetAt: currentTime + windowMs }
+        : { count: existing.count + 1, resetAt: existing.resetAt };
+    attempts.set(key, entry);
+
+    return {
+      limited: entry.count > maxAttempts,
+      remaining: Math.max(0, maxAttempts - entry.count),
+      resetAt: entry.resetAt,
+    };
+  }
+
+  function clear(key: string) {
+    attempts.delete(key);
+  }
+
+  function reset() {
+    attempts.clear();
+  }
+
+  return { check, clear, reset };
+}
+
 export function createMongoLoginRateLimiter({
   windowMs = DEFAULT_LOGIN_WINDOW_MS,
   maxAttempts = DEFAULT_MAX_LOGIN_ATTEMPTS,

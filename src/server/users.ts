@@ -50,8 +50,8 @@ const changePasswordSchema = z.object({
   newPassword: passwordSchema,
 });
 
-export type UserCreateInput = z.infer<typeof createSchema>;
-export type UserUpdateInput = z.infer<typeof updateSchema>;
+export type UserCreateInput = z.input<typeof createSchema>;
+export type UserUpdateInput = z.input<typeof updateSchema>;
 
 async function requireAdmin() {
   const user = await getCurrentUser();
