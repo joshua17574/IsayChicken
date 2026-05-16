@@ -78,7 +78,8 @@ function DbNotConfigured() {
                   <>
                     Restart the dev server and sign in with{" "}
                     <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">admin@isaychicken.com</code> /{" "}
-                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">admin123</code>.
+                    the password printed by{" "}
+                    <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-xs">npm run seed</code>.
                   </>,
                 ].map((step, i) => (
                   <li key={i} className="flex items-start gap-3">

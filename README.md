@@ -3,7 +3,7 @@
 
 # Isay Fried Chicken — POS System
 
-A modern, fast, and production-ready Point of Sale (POS) system for **Isay Fried Chicken**.
+A modern, fast, and security-conscious Point of Sale (POS) system for **Isay Fried Chicken**.
 Built with Next.js App Router, TypeScript, NextAuth.js, MongoDB/Mongoose, Tailwind CSS, and shadcn/ui.
 
 ## Features
@@ -20,6 +20,12 @@ Built with Next.js App Router, TypeScript, NextAuth.js, MongoDB/Mongoose, Tailwi
 - **Employees (admin only)** — view, add, edit role, deactivate users.
 - **Receipt** — branded, print-friendly 80mm-style receipt with business info, items, totals, payment, and thank-you message.
 - **Settings (admin)** — business info, tax %, currency, low-stock default, receipt footer, payment method toggles.
+
+## Screenshots
+
+![POS dashboard preview](docs/screenshots/pos-dashboard.svg)
+
+![Kitchen and orders preview](docs/screenshots/kitchen-orders.svg)
 
 ## Tech stack
 
@@ -42,7 +48,7 @@ npm install
 cp .env.example .env.local
 # edit .env.local and set MONGODB_URI + NEXTAUTH_SECRET
 
-# 3. Seed the database (creates admin + sample products + categories + settings)
+# 3. Seed the database (prints generated one-time passwords)
 npm run seed
 
 # 4. Run the dev server
@@ -51,29 +57,32 @@ npm run dev
 
 Open <http://localhost:3000>. You'll be redirected to the login page.
 
-### Default seed accounts
+### Seed accounts
 
-| Role | Email | Password |
+The seed script creates local bootstrap users with generated passwords unless you explicitly set `SEED_*_PASSWORD` values.
+Generated passwords are printed once by `npm run seed`; store them when they appear.
+In production, the seed script fails fast unless every seeded user has an explicit password env var.
+
+| Role | Default email | Password source |
 | --- | --- | --- |
-| Admin | `admin@isaychicken.com` | `admin123` |
-| Manager | `manager@isaychicken.com` | `password123` |
-| Cashier | `cashier@isaychicken.com` | `password123` |
-| Kitchen | `kitchen@isaychicken.com` | `password123` |
+| Admin | `admin@isaychicken.com` | Generated locally or `SEED_ADMIN_PASSWORD` |
+| Manager | `manager@isaychicken.com` | Generated locally or `SEED_MANAGER_PASSWORD` |
+| Cashier | `cashier@isaychicken.com` | Generated locally or `SEED_CASHIER_PASSWORD` |
+| Kitchen | `kitchen@isaychicken.com` | Generated locally or `SEED_KITCHEN_PASSWORD` |
 
-These can be customised via `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, and `SEED_ADMIN_NAME` env vars.
+Names and emails can be customized with matching `SEED_*_NAME` and `SEED_*_EMAIL` env vars.
 
 ## Security notes
 
 > [!WARNING]
-> **The seed accounts above use default passwords meant only for local development.**
 > Before deploying:
 >
-> 1. Override `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` env vars (or skip seeding entirely).
-> 2. Immediately rotate the manager / cashier / kitchen passwords from the **Employees** page.
+> 1. Set explicit `SEED_*_PASSWORD` values or skip seeding entirely.
+> 2. Immediately rotate or deactivate bootstrap accounts from the **Employees** page.
 > 3. Generate a strong `NEXTAUTH_SECRET` (e.g. `openssl rand -base64 32`) — never reuse the value from `.env.example`.
 > 4. Restrict access to the seed script in production builds.
 
-Planned hardening (see *Roadmap* below): per-IP login rate limiting and a forced password rotation flow for seeded accounts.
+Implemented hardening includes generated seed passwords, production seed fail-fast behavior, bcrypt hashing with 12 rounds, JWT sessions, role-based route protection, and per-email/per-IP login throttling.
 
 ## Environment variables
 
@@ -86,6 +95,9 @@ See [`.env.example`](.env.example). Required:
 Optional:
 
 - `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` — overrides for the seeded admin account
+- `SEED_MANAGER_EMAIL`, `SEED_MANAGER_PASSWORD`, `SEED_MANAGER_NAME` — overrides for the seeded manager account
+- `SEED_CASHIER_EMAIL`, `SEED_CASHIER_PASSWORD`, `SEED_CASHIER_NAME` — overrides for the seeded cashier account
+- `SEED_KITCHEN_EMAIL`, `SEED_KITCHEN_PASSWORD`, `SEED_KITCHEN_NAME` — overrides for the seeded kitchen account
 
 ## Project structure
 
@@ -127,7 +139,7 @@ src/
 │   └── utils.ts               # Formatting helpers
 ├── models/                    # Mongoose schemas
 ├── server/                    # Server actions (CRUD, inventory, analytics)
-├── proxy.ts                   # Auth route protection
+├── proxy.ts                   # Auth route protection (Next.js 16 Proxy convention)
 └── types/                     # Shared TS types
 scripts/seed.ts                # Seed script for products, users, settings
 ```
@@ -162,6 +174,7 @@ npm run test:coverage   # Generate coverage report (HTML + lcov)
 ```
 
 Tests live next to the code they cover, under `src/**/__tests__/*.test.ts`.
+Coverage includes money/stock validation and authentication rate-limiting logic.
 
 ## CI
 
@@ -179,13 +192,12 @@ Dependabot is configured (`.github/dependabot.yml`) to open grouped weekly PRs f
 
 Tracked follow-ups for production hardening:
 
-- [ ] Per-IP login rate limiting on the NextAuth credentials route
 - [ ] Forced password rotation on first login for seeded accounts
 - [ ] Audit log for admin actions (employee changes, settings edits, refunds)
 - [ ] E2E smoke tests with Playwright (login → place order → kitchen → complete)
 - [ ] Multi-branch / multi-store support
 - [ ] Receipt thermal printer integration (currently HTML print only)
-- [ ] Live demo deployment + README screenshots
+- [ ] Live demo deployment
 
 ## License
 

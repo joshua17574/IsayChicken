@@ -75,7 +75,7 @@ export function LoginForm() {
 
   function fillDemo() {
     setEmail("admin@isaychicken.com");
-    setPassword("admin123");
+    setPassword("");
   }
 
   return (
@@ -325,10 +325,10 @@ export function LoginForm() {
                   </span>
                   <span>
                     <span className="block font-semibold text-slate-900">
-                      Use demo admin
+                      Use seeded admin
                     </span>
                     <span className="block text-muted-foreground">
-                      admin@isaychicken.com · admin123
+                      Password is printed by npm run seed
                     </span>
                   </span>
                 </span>
