@@ -8,6 +8,7 @@ import type {
   PurchaseBatchDoc,
   PurchaseItemDoc,
 } from "@/models/PurchaseBatch";
+import type { CustomerPaymentDoc } from "@/models/CustomerPayment";
 import type { SaleDoc, SaleItemDoc } from "@/models/Sale";
 import type { SettingsDoc } from "@/models/Settings";
 import type { SliceRecordDoc } from "@/models/SliceRecord";
@@ -17,6 +18,7 @@ import type { UserDoc } from "@/models/User";
 import type {
   SerializedCategory,
   SerializedCustomer,
+  SerializedCustomerPayment,
   SerializedDelivery,
   SerializedInventoryLog,
   SerializedOrder,
@@ -274,6 +276,25 @@ export function serializeSale(doc: SaleDoc): SerializedSale {
     cashierId: doc.cashierId ? id(doc.cashierId) : null,
     cashierName: doc.cashierName ?? "",
     notes: doc.notes ?? "",
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+export function serializeCustomerPayment(
+  doc: CustomerPaymentDoc,
+): SerializedCustomerPayment {
+  return {
+    id: id(doc._id),
+    customerId: doc.customerId ? id(doc.customerId) : null,
+    customerName: doc.customerName ?? "",
+    paymentDate: doc.paymentDate.toISOString(),
+    amount: doc.amount,
+    referenceNo: doc.referenceNo ?? "",
+    receiptImageUrl: doc.receiptImageUrl ?? "",
+    remarks: doc.remarks ?? "",
+    cashierId: doc.cashierId ? id(doc.cashierId) : null,
+    cashierName: doc.cashierName ?? "",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };

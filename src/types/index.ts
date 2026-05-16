@@ -239,6 +239,33 @@ export type SerializedSaleLine = {
   remarks: string;
 };
 
+export type SerializedCustomerPayment = {
+  id: string;
+  customerId: string | null;
+  customerName: string;
+  paymentDate: string;
+  amount: number;
+  referenceNo: string;
+  receiptImageUrl: string;
+  remarks: string;
+  cashierId: string | null;
+  cashierName: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type CustomerPaymentSummaryType = "All" | "Outlet" | "Sale" | "Credit";
+
+export type SerializedCustomerPaymentSummary = {
+  customerId: string;
+  customerName: string;
+  customerType: CustomerType;
+  totalSales: number;
+  totalPaid: number;
+  balance: number;
+  totalPacks: number;
+};
+
 export type SerializedSettings = {
   businessName: string;
   address: string;
