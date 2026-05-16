@@ -9,6 +9,9 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    env: {
+      TRUST_PROXY_HEADERS: "true",
+    },
     globals: true,
     include: ["src/**/__tests__/**/*.test.ts", "src/**/*.test.ts"],
     coverage: {
