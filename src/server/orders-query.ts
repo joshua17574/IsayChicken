@@ -20,6 +20,7 @@ export async function listOrders(options: {
 }): Promise<SerializedOrder[]> {
   await requirePermission(PERMISSIONS.VIEW_ORDERS);
   await dbConnect();
+  const limit = Math.max(1, Math.min(200, Math.floor(options.limit ?? 100)));
   const filter: Record<string, unknown> = {};
   if (options.status && options.status !== "all") {
     filter.status = options.status;
@@ -32,11 +33,12 @@ export async function listOrders(options: {
       (filter.createdAt as Record<string, Date>).$lte = options.to;
   }
   if (options.customerId) {
+    if (!Types.ObjectId.isValid(options.customerId)) return [];
     filter.customerId = new Types.ObjectId(options.customerId);
   }
   const docs = await Order.find(filter)
     .sort({ createdAt: -1 })
-    .limit(options.limit ?? 100)
+    .limit(limit)
     .lean();
   return docs.map((d) => serializeOrder(d as never));
 }

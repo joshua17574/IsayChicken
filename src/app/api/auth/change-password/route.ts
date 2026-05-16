@@ -4,11 +4,18 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
+import {
+  BCRYPT_ROUNDS,
+  validatePasswordPolicy,
+} from "@/lib/password-policy";
 import User from "@/models/User";
 
 const changePasswordSchema = z.object({
   currentPassword: z.string().min(1),
-  newPassword: z.string().min(8),
+  newPassword: z.string().superRefine((password, ctx) => {
+    const error = validatePasswordPolicy(password);
+    if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+  }),
 });
 
 export async function POST(request: Request) {
@@ -37,7 +44,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Current password is incorrect" }, { status: 400 });
   }
 
-  user.passwordHash = await bcrypt.hash(parsed.data.newPassword, 12);
+  user.passwordHash = await bcrypt.hash(parsed.data.newPassword, BCRYPT_ROUNDS);
+  user.forcePasswordChange = false;
   user.passwordChangeRequired = false;
   user.passwordChangedAt = new Date();
   user.failedLoginAttempts = 0;

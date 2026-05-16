@@ -32,6 +32,9 @@ const ProductSchema = new Schema<ProductDoc>(
   { timestamps: true },
 );
 
+ProductSchema.index({ category: 1, name: 1 });
+ProductSchema.index({ available: 1, stock: 1 });
+
 const Product: Model<ProductDoc> =
   (models.Product as Model<ProductDoc>) ||
   model<ProductDoc>("Product", ProductSchema);

@@ -12,9 +12,21 @@ import { endOfDay, startOfDay } from "@/lib/utils";
 
 export const dynamic = "force-dynamic";
 
+const MAX_EXPORT_DAYS = 366;
+const MAX_EXPORT_ROWS = 10000;
+const FORMULA_PREFIX = /^[=+\-@]/;
+
+function parseDateParam(value: string | null, fallback: Date, boundary: "start" | "end") {
+  if (!value) return fallback;
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return null;
+  return boundary === "start" ? startOfDay(date) : endOfDay(date);
+}
+
 function csvEscape(value: unknown): string {
   if (value === null || value === undefined) return "";
-  const str = String(value);
+  const raw = String(value);
+  const str = FORMULA_PREFIX.test(raw) ? `'${raw}` : raw;
   if (/[",\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -31,15 +43,31 @@ export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
   const fromParam = searchParams.get("from");
   const toParam = searchParams.get("to");
-  const from = fromParam ? new Date(fromParam) : startOfDay();
-  const to = toParam ? new Date(toParam) : endOfDay();
+  const from = parseDateParam(fromParam, startOfDay(), "start");
+  const to = parseDateParam(toParam, endOfDay(), "end");
+  if (!from || !to || from > to) {
+    return NextResponse.json({ error: "Invalid date range" }, { status: 400 });
+  }
+  const days = Math.ceil((to.getTime() - from.getTime()) / 86_400_000);
+  if (days > MAX_EXPORT_DAYS) {
+    return NextResponse.json(
+      { error: `Date range must be ${MAX_EXPORT_DAYS} days or less` },
+      { status: 400 },
+    );
+  }
 
   await dbConnect();
   const orders = await Order.find({
     createdAt: { $gte: from, $lte: to },
   })
+    .select(
+      "orderNumber createdAt customerName orderType status paymentMethod cashierName items subtotal discount tax total",
+    )
     .sort({ createdAt: -1 })
+    .limit(MAX_EXPORT_ROWS + 1)
     .lean();
+  const truncated = orders.length > MAX_EXPORT_ROWS;
+  const exportOrders = truncated ? orders.slice(0, MAX_EXPORT_ROWS) : orders;
 
   const headers = [
     "Order #",
@@ -56,7 +84,7 @@ export async function GET(req: NextRequest) {
     "Total",
   ];
   const lines: string[] = [headers.map(csvEscape).join(",")];
-  for (const o of orders) {
+  for (const o of exportOrders) {
     const itemsSummary = (o.items ?? [])
       .map((it) => `${it.quantity}x ${it.name}`)
       .join("; ");
@@ -91,6 +119,7 @@ export async function GET(req: NextRequest) {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
       "Content-Disposition": `attachment; filename="${filename}"`,
+      "X-Export-Truncated": truncated ? "true" : "false",
     },
   });
 }

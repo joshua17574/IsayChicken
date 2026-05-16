@@ -35,6 +35,9 @@ const CustomerPaymentSchema = new Schema<CustomerPaymentDoc>(
   { timestamps: true },
 );
 
+CustomerPaymentSchema.index({ customerId: 1, paymentDate: -1 });
+CustomerPaymentSchema.index({ cashierId: 1, paymentDate: -1 });
+
 const CustomerPayment: Model<CustomerPaymentDoc> =
   (models.CustomerPayment as Model<CustomerPaymentDoc>) ||
   model<CustomerPaymentDoc>("CustomerPayment", CustomerPaymentSchema);

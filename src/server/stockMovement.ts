@@ -13,6 +13,7 @@ import type {
 
 const STOCK_IN_ACTIONS = ["stock-in", "return"] as const;
 const STOCK_OUT_ACTIONS = ["stock-out", "sale", "waste"] as const;
+const MAX_STOCK_MOVEMENT_PRODUCTS = 1000;
 
 function parseDateRange(
   startDate?: string,
@@ -119,7 +120,10 @@ async function listStockMovements(
   await requireUser(["admin", "manager"]);
   await dbConnect();
   const productWhere = buildProductMatch(filter, categoryWhere);
-  const products = await Product.find(productWhere).sort({ name: 1 }).lean();
+  const products = await Product.find(productWhere)
+    .sort({ name: 1 })
+    .limit(MAX_STOCK_MOVEMENT_PRODUCTS)
+    .lean();
   const productIds = products.map((p) => String(p._id));
   const aggs = await aggregateLogs(productIds, filter);
 

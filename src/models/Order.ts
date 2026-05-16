@@ -120,6 +120,10 @@ const OrderSchema = new Schema<OrderDoc>(
   { timestamps: true },
 );
 
+OrderSchema.index({ createdAt: -1, status: 1 });
+OrderSchema.index({ customerId: 1, createdAt: -1 });
+OrderSchema.index({ paymentMethod: 1, createdAt: -1 });
+
 const Order: Model<OrderDoc> =
   (models.Order as Model<OrderDoc>) || model<OrderDoc>("Order", OrderSchema);
 

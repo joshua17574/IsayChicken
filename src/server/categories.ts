@@ -7,6 +7,7 @@ import { requireUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeCategory } from "@/lib/serializers";
 import Category from "@/models/Category";
+import Product from "@/models/Product";
 import type { SerializedCategory } from "@/types";
 
 const schema = z.object({
@@ -101,6 +102,12 @@ export async function updateCategory(id: string, input: CategoryFormInput) {
 export async function deleteCategory(id: string): Promise<void> {
   await requireUser(["admin", "manager"]);
   await dbConnect();
+  const category = await Category.findById(id).lean();
+  if (!category) return;
+  const products = await Product.countDocuments({ category: category.name });
+  if (products > 0) {
+    throw new Error("Category is used by products and cannot be deleted");
+  }
   await Category.findByIdAndDelete(id);
   revalidatePath("/categories");
   revalidatePath("/products");

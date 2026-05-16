@@ -6,7 +6,10 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeCustomer } from "@/lib/serializers";
+import CustomerPayment from "@/models/CustomerPayment";
 import Customer, { CUSTOMER_TYPES } from "@/models/Customer";
+import Order from "@/models/Order";
+import Sale from "@/models/Sale";
 import type { SerializedCustomer } from "@/types";
 
 const schema = z.object({
@@ -113,6 +116,14 @@ export async function updateCustomer(id: string, input: CustomerFormInput) {
 export async function deleteCustomer(id: string): Promise<void> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
+  const [orders, sales, payments] = await Promise.all([
+    Order.countDocuments({ customerId: id }),
+    Sale.countDocuments({ customerId: id }),
+    CustomerPayment.countDocuments({ customerId: id }),
+  ]);
+  if (orders + sales + payments > 0) {
+    throw new Error("Customer is used by historical records and cannot be deleted");
+  }
   await Customer.findByIdAndDelete(id);
   revalidatePath("/customers");
 }
