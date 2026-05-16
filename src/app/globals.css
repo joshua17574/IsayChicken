@@ -280,7 +280,9 @@
     visibility: hidden;
   }
   .receipt,
-  .receipt * {
+  .receipt *,
+  .printable,
+  .printable * {
     visibility: visible;
   }
   .receipt {
@@ -290,6 +292,16 @@
     width: 80mm;
     padding: 8mm;
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, "Courier New", monospace;
+  }
+  .printable {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    padding: 12mm;
+    background: #ffffff;
+    box-shadow: none;
+    border: none;
   }
   .no-print {
     display: none !important;
