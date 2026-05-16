@@ -151,6 +151,50 @@ export type SerializedDelivery = {
   updatedAt: string;
 };
 
+export type SerializedSliceRecord = {
+  id: string;
+  mainProductId: string | null;
+  mainProductName: string;
+  slicedProductId: string | null;
+  slicedProductName: string;
+  quantityToSlice: number;
+  actualSlicedPcs: number;
+  standardPacking: number;
+  actualPacks: number;
+  variance: number;
+  kilos: number;
+  bags: number;
+  butal: number;
+  slicingDate: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type SerializedSliceDailySummary = {
+  date: string;
+  slicedProductId: string | null;
+  slicedProductName: string;
+  totalQuantityToSlice: number;
+  totalActualSlicedPcs: number;
+  totalActualPacks: number;
+  totalVariance: number;
+  totalKilos: number;
+  totalBags: number;
+};
+
+export type SerializedStandardPack = {
+  id: string;
+  wholeChickenId: string | null;
+  wholeChickenName: string;
+  productId: string | null;
+  productName: string;
+  standardPacking: number;
+  standardSlice: number;
+  chickenSizeType: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type SerializedSettings = {
   businessName: string;
   address: string;
