@@ -169,8 +169,13 @@ export const getCurrentUser = cache(async function getCurrentUser() {
   const u = session.user as Session["user"] & { id?: string; role?: Role };
   if (!u.id) return null;
 
-  await dbConnect();
-  const user = await User.findById(u.id).lean();
+  let user;
+  try {
+    await dbConnect();
+    user = await User.findById(u.id).lean();
+  } catch {
+    return null;
+  }
   if (!user || !user.active) return null;
   if (user.lockedUntil && new Date(user.lockedUntil).getTime() > Date.now()) return null;
 
