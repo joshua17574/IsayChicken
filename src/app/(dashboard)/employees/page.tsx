@@ -27,16 +27,25 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { DeactivateUserButton } from "@/components/employees/deactivate-user-button";
 import { UserForm } from "@/components/employees/user-form";
+import { UsersFilters } from "@/components/employees/users-filters";
+import { UsersPagination } from "@/components/employees/users-pagination";
 import { getCurrentUser } from "@/lib/auth";
-import { ROLE_LABELS } from "@/lib/constants";
+import { ROLES, ROLE_LABELS } from "@/lib/constants";
 import { isDbConfigured } from "@/lib/mongodb";
 import { formatShortDate } from "@/lib/utils";
-import { listUsers } from "@/server/users";
+import { listUsers, listUsersPaged } from "@/server/users";
 
 export const dynamic = "force-dynamic";
 
-export default async function EmployeesPage() {
+const ALLOWED_LIMITS = new Set([10, 25, 50, 100]);
+
+export default async function EmployeesPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const me = await getCurrentUser();
   if (!me) redirect("/login");
   if (me.role !== "admin") redirect("/dashboard");
@@ -47,14 +56,29 @@ export default async function EmployeesPage() {
       </div>
     );
   }
-  const users = await listUsers();
+
+  const params = await searchParams;
+  const roleParam = (params.role ?? "").trim();
+  const role = (ROLES as readonly string[]).includes(roleParam) ? roleParam : "";
+  const parsedLimit = Number(params.limit ?? "10");
+  const limit = ALLOWED_LIMITS.has(parsedLimit) ? parsedLimit : 10;
+  const parsedPage = Number(params.page ?? "1");
+  const page =
+    Number.isFinite(parsedPage) && parsedPage > 0 ? Math.floor(parsedPage) : 1;
+
+  const [allUsers, pageResult] = await Promise.all([
+    listUsers(),
+    listUsersPaged({ role, page, limit }),
+  ]);
   const totals = {
-    all: users.length,
-    active: users.filter((u) => u.active).length,
-    admins: users.filter((u) => u.role === "admin").length,
-    cashiers: users.filter((u) => u.role === "cashier").length,
-    kitchen: users.filter((u) => u.role === "kitchen").length,
+    all: allUsers.length,
+    active: allUsers.filter((u) => u.active).length,
+    admins: allUsers.filter((u) => u.role === "admin").length,
+    cashiers: allUsers.filter((u) => u.role === "cashier").length,
+    kitchen: allUsers.filter((u) => u.role === "kitchen").length,
   };
+  const users = pageResult.items;
+  const startIndex = (pageResult.page - 1) * pageResult.limit;
   return (
     <div className="space-y-6">
       <PageHeader
@@ -99,29 +123,52 @@ export default async function EmployeesPage() {
           tone="bg-orange-50 text-orange-700"
         />
       </div>
+      <UsersFilters role={role} limit={limit} />
+
       <Card>
         <CardContent className="p-0">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+            <h3 className="text-sm font-semibold text-slate-900">All User Info</h3>
+            <div className="flex items-center gap-3">
+              <span className="text-xs text-muted-foreground">
+                {pageResult.total} {pageResult.total === 1 ? "user" : "users"}
+                {role ? ` · ${ROLE_LABELS[role as Role]}` : ""}
+              </span>
+              <UserForm
+                trigger={
+                  <Button size="sm">
+                    <Plus className="h-4 w-4" /> Add New
+                  </Button>
+                }
+              />
+            </div>
+          </div>
           {users.length === 0 ? (
             <EmptyState
               icon={Users}
-              title="No users yet"
-              description="Add a user to get started."
+              title={role ? "No users match this filter" : "No users yet"}
+              description={
+                role
+                  ? "Try clearing the position filter or pick a different role."
+                  : "Add a user to get started."
+              }
               className="m-6"
             />
           ) : (
           <Table>
             <TableHeader>
               <TableRow>
+                <TableHead className="w-16">#</TableHead>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
-                <TableHead>Created</TableHead>
+                <TableHead>Joined</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {users.map((u) => {
+              {users.map((u, idx) => {
                 const RoleIcon = ROLE_ICON[u.role];
                 const initials = u.name
                   .split(" ")
@@ -132,6 +179,9 @@ export default async function EmployeesPage() {
                   .toUpperCase();
                 return (
                   <TableRow key={u.id} className="transition-colors hover:bg-brand-50/40">
+                    <TableCell className="text-xs text-muted-foreground">
+                      {startIndex + idx + 1}
+                    </TableCell>
                     <TableCell className="font-medium">
                       <div className="flex items-center gap-2.5">
                         <span
@@ -174,14 +224,23 @@ export default async function EmployeesPage() {
                       {formatShortDate(u.createdAt)}
                     </TableCell>
                     <TableCell>
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-end gap-1">
                         <UserForm
                           user={u}
                           trigger={
-                            <Button variant="ghost" size="sm">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              title="Edit user"
+                            >
                               <Pencil className="h-4 w-4" />
                             </Button>
                           }
+                        />
+                        <DeactivateUserButton
+                          userId={u.id}
+                          userName={u.name}
+                          disabled={!u.active || u.id === me.id}
                         />
                       </div>
                     </TableCell>
@@ -193,6 +252,8 @@ export default async function EmployeesPage() {
           )}
         </CardContent>
       </Card>
+
+      <UsersPagination page={pageResult.page} totalPages={pageResult.totalPages} />
     </div>
   );
 }

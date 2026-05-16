@@ -80,6 +80,50 @@ export async function listUsers(): Promise<SerializedUser[]> {
   return docs.map((d) => serializeUser(d as never));
 }
 
+const USERS_ROLE_VALUES = new Set<string>(ROLES);
+
+export type ListUsersPagedInput = {
+  role?: string;
+  page?: number;
+  limit?: number;
+};
+
+export type ListUsersPagedResult = {
+  items: SerializedUser[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
+export async function listUsersPaged(
+  input: ListUsersPagedInput = {},
+): Promise<ListUsersPagedResult> {
+  await requireAdmin();
+  await dbConnect();
+  const limit = Math.max(1, Math.min(200, Math.floor(input.limit ?? 10)));
+  const page = Math.max(1, Math.floor(input.page ?? 1));
+  const query: Record<string, unknown> = {};
+  if (input.role && USERS_ROLE_VALUES.has(input.role)) {
+    query.role = input.role;
+  }
+  const total = await User.countDocuments(query);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const safePage = Math.min(page, totalPages);
+  const docs = await User.find(query)
+    .sort({ createdAt: -1 })
+    .skip((safePage - 1) * limit)
+    .limit(limit)
+    .lean();
+  return {
+    items: docs.map((d) => serializeUser(d as never)),
+    total,
+    page: safePage,
+    limit,
+    totalPages,
+  };
+}
+
 export async function createUser(input: UserCreateInput): Promise<SerializedUser> {
   const actor = await requireAdmin();
   const data = createSchema.parse(input);
