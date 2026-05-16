@@ -2,261 +2,338 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
-  BarChart3,
-  Boxes,
-  ChefHat,
+  ArrowLeftRight,
+  Banknote,
+  Building2,
+  ChevronDown,
   ClipboardList,
-  Drumstick,
+  Clock,
+  DollarSign,
+  History,
   LayoutDashboard,
+  ListChecks,
   Package,
-  Settings,
+  PackageOpen,
+  PlusCircle,
+  Receipt,
+  Scissors,
+  ShoppingBag,
+  ShoppingBasket,
   ShoppingCart,
-  Sparkles,
+  Tags,
+  Truck,
+  UserCheck,
   Users,
-  UserCog,
+  Wallet,
+  type LucideIcon,
 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
-import type { Role } from "@/lib/constants";
 
-type NavItem = {
+type NavLink = {
   href: string;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
-  roles: Role[];
-  badge?: string;
+  icon: LucideIcon;
 };
 
-type NavGroup = {
-  title: string;
-  items: NavItem[];
+type NavGroup = NavLink & {
+  children: NavLink[];
 };
 
-const navGroups: NavGroup[] = [
+type NavItem = NavLink | NavGroup;
+
+function isGroup(item: NavItem): item is NavGroup {
+  return Array.isArray((item as NavGroup).children);
+}
+
+const navItems: NavItem[] = [
   {
-    title: "Main",
-    items: [
-      {
-        href: "/dashboard",
-        label: "Dashboard",
-        icon: LayoutDashboard,
-        roles: ["admin", "manager", "cashier", "kitchen"],
-      },
-      {
-        href: "/pos",
-        label: "POS",
-        icon: ShoppingCart,
-        roles: ["admin", "manager", "cashier"],
-      },
-    ],
+    href: "/dashboard",
+    label: "Dashboard",
+    icon: LayoutDashboard,
   },
   {
-    title: "Operations",
-    items: [
-      {
-        href: "/orders",
-        label: "Orders",
-        icon: ClipboardList,
-        roles: ["admin", "manager", "cashier", "kitchen"],
-      },
-      {
-        href: "/kitchen",
-        label: "Kitchen",
-        icon: ChefHat,
-        roles: ["admin", "manager", "kitchen"],
-      },
-    ],
+    href: "/customers",
+    label: "Customer",
+    icon: Users,
   },
   {
-    title: "Management",
-    items: [
+    href: "/suppliers",
+    label: "Supplier",
+    icon: UserCheck,
+  },
+  {
+    href: "/categories",
+    label: "Category",
+    icon: Tags,
+  },
+  {
+    href: "#productsGroup",
+    label: "Products",
+    icon: Package,
+    children: [
       {
         href: "/products",
-        label: "Products",
+        label: "Whole Chicken",
         icon: Package,
-        roles: ["admin", "manager"],
       },
       {
-        href: "/inventory",
-        label: "Inventory",
-        icon: Boxes,
-        roles: ["admin", "manager"],
-      },
-      {
-        href: "/customers",
-        label: "Customers",
-        icon: Users,
-        roles: ["admin", "manager", "cashier"],
-      },
-      {
-        href: "/reports",
-        label: "Reports",
-        icon: BarChart3,
-        roles: ["admin", "manager"],
+        href: "/products/bodega",
+        label: "Bodega Products",
+        icon: ShoppingBasket,
       },
     ],
   },
   {
-    title: "System",
-    items: [
+    href: "/purchases",
+    label: "Purchase Item",
+    icon: ShoppingBag,
+  },
+  {
+    href: "/deliveries",
+    label: "Deliveries",
+    icon: Truck,
+  },
+  {
+    href: "#slicingGroup",
+    label: "Slicing",
+    icon: Scissors,
+    children: [
       {
-        href: "/employees",
-        label: "Employees",
-        icon: UserCog,
-        roles: ["admin"],
+        href: "/slicing/history",
+        label: "Slice History",
+        icon: History,
       },
       {
-        href: "/settings",
-        label: "Settings",
-        icon: Settings,
-        roles: ["admin"],
+        href: "/slicing/daily-summary",
+        label: "Slice Daily Summary",
+        icon: History,
+      },
+      {
+        href: "/slicing/standard-packs",
+        label: "Standard PCS & Packs",
+        icon: PackageOpen,
       },
     ],
+  },
+  {
+    href: "#salesGroup",
+    label: "Sales",
+    icon: ShoppingCart,
+    children: [
+      {
+        href: "/sales",
+        label: "Sales",
+        icon: Receipt,
+      },
+      {
+        href: "/sales/grocery",
+        label: "Sale Grocery",
+        icon: ShoppingBasket,
+      },
+      {
+        href: "/sales/history",
+        label: "Sales History",
+        icon: History,
+      },
+      {
+        href: "/sales/per-item",
+        label: "Sale Per Item",
+        icon: ListChecks,
+      },
+    ],
+  },
+  {
+    href: "#paymentsGroup",
+    label: "Payments",
+    icon: Wallet,
+    children: [
+      {
+        href: "/payments",
+        label: "Payment History",
+        icon: ClipboardList,
+      },
+      {
+        href: "/payments/new",
+        label: "Add Payment",
+        icon: PlusCircle,
+      },
+    ],
+  },
+  {
+    href: "#inventoryGroup",
+    label: "Inventory",
+    icon: PackageOpen,
+    children: [
+      {
+        href: "/inventory",
+        label: "Whole Chicken Movement",
+        icon: ArrowLeftRight,
+      },
+      {
+        href: "/inventory/bodega",
+        label: "Bodega Stock Movement",
+        icon: ArrowLeftRight,
+      },
+    ],
+  },
+  {
+    href: "/expenses",
+    label: "Expenses Bodega",
+    icon: Banknote,
+  },
+  {
+    href: "#profitGroup",
+    label: "Profit",
+    icon: DollarSign,
+    children: [
+      {
+        href: "/profit/bodega",
+        label: "Bodega Profit",
+        icon: Building2,
+      },
+      {
+        href: "/profit/products",
+        label: "Products Profit",
+        icon: PackageOpen,
+      },
+    ],
+  },
+  {
+    href: "/employees",
+    label: "Users",
+    icon: Users,
   },
 ];
 
-export function Sidebar({
-  role,
-  onNavigate,
-  collapsed = false,
-}: {
-  role: Role;
-  onNavigate?: () => void;
-  collapsed?: boolean;
-}) {
+function findActiveGroupKey(pathname: string): string | null {
+  for (const item of navItems) {
+    if (!isGroup(item)) continue;
+    const match = item.children.some(
+      (child) =>
+        pathname === child.href || pathname.startsWith(`${child.href}/`),
+    );
+    if (match) return item.href;
+  }
+  return null;
+}
+
+export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const initialOpen = findActiveGroupKey(pathname);
+  const [openGroup, setOpenGroup] = useState<string | null>(initialOpen);
+
+  useEffect(() => {
+    const next = findActiveGroupKey(pathname);
+    if (next) setOpenGroup(next);
+  }, [pathname]);
+
+  function handleToggle(key: string) {
+    setOpenGroup((prev) => (prev === key ? null : key));
+  }
 
   return (
     <aside
-      className={cn(
-        "relative flex h-full flex-col overflow-hidden border-r border-slate-200/80 bg-white/95 backdrop-blur-md transition-[width] duration-300",
-        collapsed ? "w-[76px]" : "w-64",
-      )}
+      className="relative flex h-full w-full flex-col overflow-y-auto p-3 text-white"
+      style={{
+        background: "linear-gradient(135deg, #FF0000, #FFD700)",
+      }}
     >
-      {/* Decorative wash */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -left-20 -top-20 h-56 w-56 rounded-full bg-brand-100/40 blur-3xl"
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -right-20 bottom-0 h-56 w-56 rounded-full bg-amber-100/40 blur-3xl"
-      />
+      <ul className="flex flex-col gap-1">
+        {navItems.map((item) => {
+          const Icon = item.icon;
 
-      {/* Brand */}
-      <Link
-        href="/dashboard"
-        className={cn(
-          "relative z-10 flex h-16 items-center gap-3 border-b border-slate-200/80 px-4 transition-colors hover:bg-slate-50/60",
-          collapsed && "justify-center px-0",
-        )}
-      >
-        <div className="brand-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white shadow-brand-glow ring-1 ring-white/30">
-          <Drumstick className="h-5 w-5" />
-        </div>
-        {!collapsed && (
-          <div className="min-w-0">
-            <p className="truncate text-sm font-extrabold leading-tight tracking-tight text-slate-900">
-              Isay Fried Chicken
-            </p>
-            <p className="text-[10px] font-semibold uppercase tracking-[0.18em] text-brand-700">
-              POS · Dashboard
-            </p>
-          </div>
-        )}
-      </Link>
+          if (!isGroup(item)) {
+            const active =
+              pathname === item.href || pathname.startsWith(`${item.href}/`);
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  onClick={onNavigate}
+                  className={cn(
+                    "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[15px] font-medium transition-all",
+                    active
+                      ? "bg-white/30 font-bold text-white"
+                      : "text-slate-900 hover:bg-white/40",
+                  )}
+                >
+                  <Icon className="h-5 w-5" />
+                  <span className="truncate">{item.label}</span>
+                </Link>
+              </li>
+            );
+          }
 
-      <nav className="scrollbar-thin relative z-10 flex-1 space-y-5 overflow-y-auto px-3 py-4">
-        {navGroups.map((group) => {
-          const items = group.items.filter(
-            (item) => role === "admin" || item.roles.includes(role),
+          const expanded = openGroup === item.href;
+          const groupActive = item.children.some(
+            (child) =>
+              pathname === child.href ||
+              pathname.startsWith(`${child.href}/`),
           );
-          if (items.length === 0) return null;
+
           return (
-            <div key={group.title} className="space-y-1">
-              {!collapsed && (
-                <p className="px-3 pb-1 text-[10px] font-semibold uppercase tracking-[0.18em] text-slate-400">
-                  {group.title}
-                </p>
+            <li key={item.href}>
+              <button
+                type="button"
+                aria-expanded={expanded}
+                onClick={() => handleToggle(item.href)}
+                className={cn(
+                  "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[15px] font-medium transition-all",
+                  groupActive
+                    ? "bg-white/25 text-slate-900"
+                    : "text-slate-900 hover:bg-white/40",
+                )}
+              >
+                <Icon className="h-5 w-5" />
+                <span className="flex-1 truncate">{item.label}</span>
+                <ChevronDown
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-transform duration-200",
+                    expanded ? "rotate-180" : "rotate-0",
+                  )}
+                />
+              </button>
+              {expanded && (
+                <ul className="ms-3 mt-1 list-none space-y-1 ps-3">
+                  {item.children.map((child) => {
+                    const ChildIcon = child.icon;
+                    const childActive =
+                      pathname === child.href ||
+                      pathname.startsWith(`${child.href}/`);
+                    return (
+                      <li key={child.href}>
+                        <Link
+                          href={child.href}
+                          onClick={onNavigate}
+                          className={cn(
+                            "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-all",
+                            childActive
+                              ? "bg-white/30 font-bold text-white"
+                              : "text-slate-900 hover:bg-white/40",
+                          )}
+                        >
+                          <ChildIcon className="h-4 w-4" />
+                          <span className="truncate">{child.label}</span>
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
-              {items.map((item) => {
-                const Icon = item.icon;
-                const active =
-                  pathname === item.href ||
-                  pathname.startsWith(`${item.href}/`);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={onNavigate}
-                    title={collapsed ? item.label : undefined}
-                    className={cn(
-                      "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200",
-                      active
-                        ? "bg-gradient-to-r from-brand-600 to-brand-500 text-white shadow-brand-glow"
-                        : "text-slate-700 hover:bg-brand-50 hover:text-brand-700",
-                      collapsed && "justify-center px-0",
-                    )}
-                  >
-                    {active && !collapsed && (
-                      <span
-                        aria-hidden
-                        className="absolute -left-3 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-amber-300 shadow-[0_0_12px_2px_rgba(252,211,77,0.55)]"
-                      />
-                    )}
-                    <span
-                      className={cn(
-                        "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
-                        active
-                          ? "bg-white/15 text-white ring-1 ring-white/25"
-                          : "bg-slate-50 text-slate-500 ring-1 ring-slate-100 group-hover:bg-brand-100 group-hover:text-brand-700 group-hover:ring-brand-200",
-                      )}
-                    >
-                      <Icon className="h-[18px] w-[18px]" />
-                    </span>
-                    {!collapsed && (
-                      <>
-                        <span className="truncate">{item.label}</span>
-                        {item.badge && (
-                          <span
-                            className={cn(
-                              "ml-auto rounded-full px-2 py-0.5 text-[10px] font-bold",
-                              active
-                                ? "bg-white/20 text-white"
-                                : "bg-brand-100 text-brand-700",
-                            )}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
+            </li>
           );
         })}
-      </nav>
+      </ul>
 
-      {!collapsed && (
-        <div className="relative z-10 m-3 overflow-hidden rounded-2xl border border-brand-100 bg-gradient-to-br from-brand-50 via-white to-amber-50 p-3 shadow-soft">
-          <div className="flex items-center gap-2 text-xs font-semibold text-brand-800">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-brand-700 shadow-sm">
-              <Sparkles className="h-3.5 w-3.5" />
-            </span>
-            Pro tip
-          </div>
-          <p className="mt-1.5 text-[11px] leading-relaxed text-slate-600">
-            Press{" "}
-            <kbd className="rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-slate-700 shadow-sm ring-1 ring-slate-200">
-              /
-            </kbd>{" "}
-            to focus search anywhere in the app.
-          </p>
-        </div>
-      )}
+      <div className="mt-auto" aria-hidden>
+        <span className="sr-only">
+          <Clock className="hidden" />
+          End of navigation
+        </span>
+      </div>
     </aside>
   );
 }
