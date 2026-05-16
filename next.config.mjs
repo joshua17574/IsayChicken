@@ -1,13 +1,18 @@
 import { dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-
+ 
 const projectRoot = dirname(fileURLToPath(import.meta.url));
-
+ 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   turbopack: {
     root: projectRoot,
   },
+  allowedDevOrigins: [
+    "section-summary-connector-app-tunnel-i88kqm3u.devinapps.com",
+    "localhost:3000",
+    "127.0.0.1:3000",
+  ],
   async headers() {
     return [
       {
@@ -25,5 +30,5 @@ const nextConfig = {
     ];
   },
 };
-
+ 
 export default nextConfig;
