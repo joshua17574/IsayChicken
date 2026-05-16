@@ -21,11 +21,6 @@ Built with Next.js App Router, TypeScript, NextAuth.js, MongoDB/Mongoose, Tailwi
 - **Receipt** — branded, print-friendly 80mm-style receipt with business info, items, totals, payment, and thank-you message.
 - **Settings (admin)** — business info, tax %, currency, low-stock default, receipt footer, payment method toggles.
 
-## Screenshots
-
-![POS dashboard preview](docs/screenshots/pos-dashboard.svg)
-
-![Kitchen and orders preview](docs/screenshots/kitchen-orders.svg)
 
 ## Tech stack
 
