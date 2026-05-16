@@ -286,6 +286,24 @@ export type StockMovementFilter = {
   endDate?: string;
 };
 
+export type SerializedExpenseBodega = {
+  id: string;
+  name: string;
+  expenseDate: string;
+  amount: number;
+  remarks: string;
+  cashierId: string | null;
+  cashierName: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ExpenseBodegaFilter = {
+  search?: string;
+  startDate?: string;
+  endDate?: string;
+};
+
 export type SerializedSettings = {
   businessName: string;
   address: string;
