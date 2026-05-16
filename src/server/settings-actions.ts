@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeSettings } from "@/lib/serializers";
 import Settings from "@/models/Settings";
@@ -35,6 +36,16 @@ export async function updateSettings(input: SettingsInput) {
   await dbConnect();
   let doc = await Settings.findOne();
   if (!doc) doc = await Settings.create({});
+  const before = {
+    businessName: doc.businessName,
+    address: doc.address,
+    phone: doc.phone,
+    currencySymbol: doc.currencySymbol,
+    taxPercent: doc.taxPercent,
+    lowStockDefault: doc.lowStockDefault,
+    receiptFooter: doc.receiptFooter,
+    paymentMethods: doc.paymentMethods,
+  };
   doc.businessName = data.businessName;
   doc.address = data.address;
   doc.phone = data.phone;
@@ -44,6 +55,14 @@ export async function updateSettings(input: SettingsInput) {
   doc.receiptFooter = data.receiptFooter;
   doc.paymentMethods = data.paymentMethods;
   await doc.save();
+  await logAudit({
+    action: "settings.update",
+    actor: user,
+    entity: "settings",
+    entityId: String(doc._id),
+    before,
+    after: data,
+  });
   revalidatePath("/settings");
   return serializeSettings(doc.toObject() as never);
 }

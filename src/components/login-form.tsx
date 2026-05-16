@@ -25,6 +25,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
+const DEMO_INITIALS = ["A", "K", "M"] as const;
+
 const FEATURES = [
   {
     icon: Flame,
@@ -173,12 +175,12 @@ export function LoginForm() {
           <div className="relative flex items-center justify-between gap-3 rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
             <div className="flex items-center gap-2">
               <div className="flex -space-x-2">
-                {[...Array(3)].map((_, i) => (
+                {DEMO_INITIALS.map((initial) => (
                   <span
-                    key={i}
+                    key={initial}
                     className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-emerald-200 to-teal-300 text-xs font-bold text-emerald-950 ring-2 ring-brand-700"
                   >
-                    {"AKM"[i]}
+                    {initial}
                   </span>
                 ))}
               </div>

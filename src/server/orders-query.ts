@@ -3,6 +3,7 @@
 import { Types } from "mongoose";
 
 import { requirePermission } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { PERMISSIONS } from "@/lib/permissions";
 import type { OrderStatus } from "@/lib/constants";
 import { dbConnect } from "@/lib/mongodb";
@@ -21,7 +22,8 @@ export async function listOrders(options: {
   await requirePermission(PERMISSIONS.VIEW_ORDERS);
   await dbConnect();
   const limit = Math.max(1, Math.min(200, Math.floor(options.limit ?? 100)));
-  const filter: Record<string, unknown> = {};
+  const branchId = await getActiveBranchId();
+  const filter: Record<string, unknown> = { branchId };
   if (options.status && options.status !== "all") {
     filter.status = options.status;
   }
@@ -46,13 +48,15 @@ export async function listOrders(options: {
 export async function getOrder(id: string): Promise<SerializedOrder | null> {
   await requirePermission(PERMISSIONS.VIEW_ORDERS);
   await dbConnect();
-  const doc = await Order.findById(id).lean();
+  const branchId = await getActiveBranchId();
+  const doc = await Order.findOne({ _id: id, branchId }).lean();
   return doc ? serializeOrder(doc as never) : null;
 }
 
 export async function todayOrderStats() {
   await requirePermission(PERMISSIONS.VIEW_ORDERS);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const from = startOfDay();
   const to = endOfDay();
   const [stats] = await Order.aggregate<{
@@ -60,7 +64,7 @@ export async function todayOrderStats() {
     totalOrders: number;
     pendingOrders: number;
   }>([
-    { $match: { createdAt: { $gte: from, $lte: to } } },
+    { $match: { branchId, createdAt: { $gte: from, $lte: to } } },
     {
       $group: {
         _id: null,

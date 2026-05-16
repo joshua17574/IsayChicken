@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 
 import { requirePermission } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
+import { getActiveBranchId } from "@/lib/branch";
 import { PERMISSIONS, ORDER_STATUS_TRANSITIONS } from "@/lib/permissions";
 import { ORDER_STATUSES, PAYMENT_METHODS, type OrderStatus } from "@/lib/constants";
 import { dbConnect } from "@/lib/mongodb";
@@ -22,7 +24,8 @@ export async function updateOrderStatus(
   if (!ORDER_STATUSES.includes(status)) throw new Error("Invalid status");
 
   await dbConnect();
-  const doc = await Order.findById(id);
+  const branchId = await getActiveBranchId();
+  const doc = await Order.findOne({ _id: id, branchId });
   if (!doc) throw new Error("Order not found");
 
   const currentStatus = doc.status as string;
@@ -38,6 +41,10 @@ export async function updateOrderStatus(
     }
   }
 
+  const before = {
+    status: doc.status,
+    paymentStatus: doc.paymentStatus,
+  };
   doc.status = status;
   if (
     status === "completed" &&
@@ -47,6 +54,14 @@ export async function updateOrderStatus(
     doc.paymentStatus = "paid";
   }
   await doc.save();
+  await logAudit({
+    action: "order.status_update",
+    actor: user,
+    entity: "order",
+    entityId: String(doc._id),
+    before,
+    after: { status: doc.status, paymentStatus: doc.paymentStatus },
+  });
   revalidatePath("/orders");
   revalidatePath("/kitchen");
   revalidatePath("/dashboard");
@@ -59,21 +74,42 @@ export async function markOrderPaid(
   amountReceived: number,
 ): Promise<SerializedOrder> {
   // Only admin, manager, cashier -- kitchen must not mark orders paid
-  await requirePermission(PERMISSIONS.MARK_PAID);
+  const user = await requirePermission(PERMISSIONS.MARK_PAID);
 
   await dbConnect();
-  const doc = await Order.findById(id);
+  const branchId = await getActiveBranchId();
+  const doc = await Order.findOne({ _id: id, branchId });
   if (!doc) throw new Error("Order not found");
+  const before = {
+    paymentMethod: doc.paymentMethod,
+    amountReceived: doc.amountReceived,
+    change: doc.change,
+    paymentStatus: doc.paymentStatus,
+  };
   doc.paymentMethod = method;
   doc.amountReceived = amountReceived;
   doc.change = Math.max(0, +(amountReceived - doc.total).toFixed(2));
   doc.paymentStatus = amountReceived >= doc.total ? "paid" : "unpaid";
   await doc.save();
+  await logAudit({
+    action: "order.payment_update",
+    actor: user,
+    entity: "order",
+    entityId: String(doc._id),
+    before,
+    after: {
+      paymentMethod: doc.paymentMethod,
+      amountReceived: doc.amountReceived,
+      change: doc.change,
+      paymentStatus: doc.paymentStatus,
+    },
+  });
   if (doc.paymentStatus === "paid") {
     await Payment.create({
       orderId: doc._id,
       method,
       amount: amountReceived,
+      branchId,
     });
   }
   revalidatePath("/orders");

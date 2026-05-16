@@ -48,6 +48,7 @@ export interface OrderDoc {
   cashierId?: Types.ObjectId | null;
   cashierName?: string;
   notes?: string;
+  branchId: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -116,13 +117,14 @@ const OrderSchema = new Schema<OrderDoc>(
     cashierId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     cashierName: { type: String, default: "" },
     notes: { type: String, default: "" },
+    branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },
 );
 
-OrderSchema.index({ createdAt: -1, status: 1 });
-OrderSchema.index({ customerId: 1, createdAt: -1 });
-OrderSchema.index({ paymentMethod: 1, createdAt: -1 });
+OrderSchema.index({ branchId: 1, createdAt: -1, status: 1 });
+OrderSchema.index({ branchId: 1, customerId: 1, createdAt: -1 });
+OrderSchema.index({ branchId: 1, paymentMethod: 1, createdAt: -1 });
 
 const Order: Model<OrderDoc> =
   (models.Order as Model<OrderDoc>) || model<OrderDoc>("Order", OrderSchema);

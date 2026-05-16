@@ -6,12 +6,14 @@ declare module "next-auth" {
     user: DefaultSession["user"] & {
       id: string;
       role: Role;
+      forcePasswordChange?: boolean;
       passwordChangeRequired?: boolean;
     };
   }
 
   interface User {
     role?: Role;
+    forcePasswordChange?: boolean;
     passwordChangeRequired?: boolean;
   }
 }
@@ -20,6 +22,7 @@ declare module "next-auth/jwt" {
   interface JWT {
     uid?: string;
     role?: Role;
+    forcePasswordChange?: boolean;
     passwordChangeRequired?: boolean;
   }
 }

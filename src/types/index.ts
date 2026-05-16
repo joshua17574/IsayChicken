@@ -13,6 +13,7 @@ export type SerializedUser = {
   email: string;
   role: Role;
   active: boolean;
+  branchId: string;
   createdAt: string;
 };
 
@@ -35,6 +36,7 @@ export type SerializedProduct = {
   imageUrl?: string;
   available: boolean;
   description?: string;
+  branchId: string;
 };
 
 export type SerializedSupplier = {
@@ -99,6 +101,7 @@ export type SerializedOrder = {
   cashierId?: string | null;
   cashierName?: string;
   notes?: string;
+  branchId: string;
   createdAt: string;
   updatedAt: string;
 };
@@ -114,6 +117,7 @@ export type SerializedInventoryLog = {
   reason?: string;
   userId?: string | null;
   userName?: string;
+  branchId: string;
   createdAt: string;
 };
 

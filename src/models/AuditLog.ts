@@ -6,16 +6,32 @@ export type AuditAction =
   | "user.activate"
   | "user.deactivate"
   | "user.password_reset"
-  | "user.password_change";
+  | "user.password_change"
+  | "settings.update"
+  | "inventory.adjust"
+  | "inventory.stock_in"
+  | "product.create"
+  | "product.update"
+  | "product.delete"
+  | "order.create"
+  | "order.status_update"
+  | "order.payment_update"
+  | "order.refund";
 
 export interface AuditLogDoc {
   _id: string;
   action: AuditAction;
   actorId?: string | null;
   actorEmail?: string | null;
+  entity?: string | null;
+  entityId?: string | null;
   targetUserId?: string | null;
   targetUserEmail?: string | null;
+  before?: Record<string, unknown> | null;
+  after?: Record<string, unknown> | null;
+  ip?: string | null;
   metadata: Record<string, unknown>;
+  ts: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -25,14 +41,24 @@ const AuditLogSchema = new Schema<AuditLogDoc>(
     action: { type: String, required: true, index: true },
     actorId: { type: String, default: null, index: true },
     actorEmail: { type: String, default: null },
+    entity: { type: String, default: null, index: true },
+    entityId: { type: String, default: null, index: true },
     targetUserId: { type: String, default: null, index: true },
     targetUserEmail: { type: String, default: null },
+    before: { type: Schema.Types.Mixed, default: null },
+    after: { type: Schema.Types.Mixed, default: null },
+    ip: { type: String, default: null },
     metadata: { type: Schema.Types.Mixed, default: {} },
+    ts: { type: Date, default: Date.now, index: true },
   },
   { timestamps: true },
 );
 
+AuditLogSchema.index({ action: 1, ts: -1 });
+AuditLogSchema.index({ entity: 1, entityId: 1, ts: -1 });
+
 const AuditLog: Model<AuditLogDoc> =
-  (models.AuditLog as Model<AuditLogDoc>) || model<AuditLogDoc>("AuditLog", AuditLogSchema);
+  (models.AuditLog as Model<AuditLogDoc>) ||
+  model<AuditLogDoc>("AuditLog", AuditLogSchema);
 
 export default AuditLog;

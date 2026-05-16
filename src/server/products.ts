@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
+import { getActiveBranchId } from "@/lib/branch";
 import { dbConnect } from "@/lib/mongodb";
 import {
   sessionOptions,
@@ -48,7 +50,8 @@ export type ProductListResult = {
 export async function listProducts(): Promise<SerializedProduct[]> {
   await requireUser(["admin", "manager"]);
   await dbConnect();
-  const docs = await Product.find().sort({ category: 1, name: 1 }).lean();
+  const branchId = await getActiveBranchId();
+  const docs = await Product.find({ branchId }).sort({ category: 1, name: 1 }).lean();
   return docs.map((d) => serializeProduct(d as never));
 }
 
@@ -67,7 +70,8 @@ export async function listProductsPaged({
   await dbConnect();
   const safeLimit = Math.max(1, Math.min(500, Math.floor(limit) || 10));
   const safePage = Math.max(1, Math.floor(page) || 1);
-  const filter: Record<string, unknown> = {};
+  const branchId = await getActiveBranchId();
+  const filter: Record<string, unknown> = { branchId };
   if (category) filter.category = category;
   if (search) {
     const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -91,7 +95,8 @@ export async function listProductsPaged({
 export async function listProductCategoryNames(): Promise<string[]> {
   await requireUser(["admin", "manager"]);
   await dbConnect();
-  const names = await Product.distinct("category");
+  const branchId = await getActiveBranchId();
+  const names = await Product.distinct("category", { branchId });
   return (names as string[]).filter(Boolean).sort();
 }
 
@@ -104,10 +109,11 @@ export async function stockInProduct(input: {
 }): Promise<SerializedProduct> {
   const user = await requireUser(["admin", "manager"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const pcs = Math.max(0, Math.floor(Number(input.pcs) || 0));
   let saved: unknown = null;
   await withOptionalTransaction(async (session) => {
-    const product = await Product.findById(input.productId).session(session);
+    const product = await Product.findOne({ _id: input.productId, branchId }).session(session);
     if (!product) throw new Error("Product not found");
     if (pcs <= 0) {
       saved = product.toObject();
@@ -129,6 +135,7 @@ export async function stockInProduct(input: {
           reason: input.remarks ?? "Stock In",
           userId: user.id || null,
           userName: user.name,
+          branchId,
         },
       ],
       sessionOptions(session),
@@ -148,11 +155,12 @@ export async function addBodegaStock(input: {
 }): Promise<SerializedProduct> {
   const user = await requireUser(["admin", "manager"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const qty = Math.max(0, Math.floor(Number(input.quantity) || 0));
   if (qty <= 0) throw new Error("Quantity must be greater than zero");
   let saved: unknown = null;
   await withOptionalTransaction(async (session) => {
-    const product = await Product.findById(input.productId).session(session);
+    const product = await Product.findOne({ _id: input.productId, branchId }).session(session);
     if (!product) throw new Error("Product not found");
     const previousStock = product.stock;
     product.stock = previousStock + qty;
@@ -172,6 +180,7 @@ export async function addBodegaStock(input: {
             (input.dateIn ? `Bodega ${input.dateIn}` : "Bodega stock"),
           userId: user.id || null,
           userName: user.name,
+          branchId,
         },
       ],
       sessionOptions(session),
@@ -187,7 +196,8 @@ export async function addBodegaStock(input: {
 export async function listAvailableProducts(): Promise<SerializedProduct[]> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const docs = await Product.find({ available: true })
+  const branchId = await getActiveBranchId();
+  const docs = await Product.find({ available: true, branchId })
     .sort({ category: 1, name: 1 })
     .lean();
   return docs.map((d) => serializeProduct(d as never));
@@ -196,7 +206,8 @@ export async function listAvailableProducts(): Promise<SerializedProduct[]> {
 export async function getProduct(id: string): Promise<SerializedProduct | null> {
   await requireUser(["admin", "manager"]);
   await dbConnect();
-  const doc = await Product.findById(id).lean();
+  const branchId = await getActiveBranchId();
+  const doc = await Product.findOne({ _id: id, branchId }).lean();
   return doc ? serializeProduct(doc as never) : null;
 }
 
@@ -206,6 +217,7 @@ export async function createProduct(
   const user = await requireUser(["admin", "manager"]);
   const data = productSchema.parse(input);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   let created: unknown = null;
   await withOptionalTransaction(async (session) => {
     await Category.updateOne(
@@ -213,7 +225,15 @@ export async function createProduct(
       { $setOnInsert: { name: data.category, active: true } },
       { upsert: true, ...sessionOptions(session) },
     );
-    const [doc] = await Product.create([data], sessionOptions(session));
+    const [doc] = await Product.create([{ ...data, branchId }], sessionOptions(session));
+    if (!doc) throw new Error("Product was not created");
+    await logAudit({
+      action: "product.create",
+      actor: user,
+      entity: "product",
+      entityId: String(doc._id),
+      after: data,
+    });
     if (data.stock > 0) {
       await InventoryLog.create(
         [
@@ -227,6 +247,7 @@ export async function createProduct(
             reason: "Initial stock",
             userId: user.id || null,
             userName: user.name,
+            branchId,
           },
         ],
         sessionOptions(session),
@@ -246,11 +267,21 @@ export async function updateProduct(
   const user = await requireUser(["admin", "manager"]);
   const data = productSchema.parse(input);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   let saved: unknown = null;
   await withOptionalTransaction(async (session) => {
-    const existing = await Product.findById(id).session(session);
+    const existing = await Product.findOne({ _id: id, branchId }).session(session);
     if (!existing) throw new Error("Product not found");
 
+    const before = {
+      name: existing.name,
+      category: existing.category,
+      price: existing.price,
+      cost: existing.cost,
+      stock: existing.stock,
+      lowStockAlert: existing.lowStockAlert,
+      available: existing.available,
+    };
     const previousStock = existing.stock;
     existing.name = data.name;
     existing.category = data.category;
@@ -262,6 +293,14 @@ export async function updateProduct(
     existing.available = data.available;
     existing.description = data.description;
     await existing.save(sessionOptions(session));
+    await logAudit({
+      action: "product.update",
+      actor: user,
+      entity: "product",
+      entityId: String(existing._id),
+      before,
+      after: data,
+    });
 
     await Category.updateOne(
       { name: data.category },
@@ -282,6 +321,7 @@ export async function updateProduct(
             reason: "Manual update via product form",
             userId: user.id || null,
             userName: user.name,
+            branchId,
           },
         ],
         sessionOptions(session),
@@ -296,10 +336,11 @@ export async function updateProduct(
 }
 
 export async function deleteProduct(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
+  const user = await requireUser(["admin", "manager"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const [orders, sales, sliceRecords, standardPacks] = await Promise.all([
-    Order.countDocuments({ "items.productId": id }),
+    Order.countDocuments({ "items.productId": id, branchId }),
     Sale.countDocuments({ "items.productId": id }),
     SliceRecord.countDocuments({
       $or: [{ mainProduct: id }, { slicedProduct: id }],
@@ -311,7 +352,21 @@ export async function deleteProduct(id: string): Promise<void> {
   if (orders + sales + sliceRecords + standardPacks > 0) {
     throw new Error("Product is used by historical records and cannot be deleted");
   }
-  await Product.findByIdAndDelete(id);
+  const deleted = await Product.findOneAndDelete({ _id: id, branchId });
+  if (deleted) {
+    await logAudit({
+      action: "product.delete",
+      actor: user,
+      entity: "product",
+      entityId: String(deleted._id),
+      before: {
+        name: deleted.name,
+        category: deleted.category,
+        price: deleted.price,
+        stock: deleted.stock,
+      },
+    });
+  }
   revalidatePath("/products");
   revalidatePath("/inventory");
 }
@@ -324,13 +379,14 @@ export async function adjustStock(input: {
 }): Promise<SerializedProduct> {
   const user = await requireUser(["admin", "manager"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const quantity = Math.max(0, Math.floor(Number(input.quantity) || 0));
   if (input.action !== "adjustment" && quantity <= 0) {
     throw new Error("Quantity must be greater than zero");
   }
   let saved: unknown = null;
   await withOptionalTransaction(async (session) => {
-    const product = await Product.findById(input.productId).session(session);
+    const product = await Product.findOne({ _id: input.productId, branchId }).session(session);
     if (!product) throw new Error("Product not found");
     const previousStock = product.stock;
     let newStock = previousStock;
@@ -343,6 +399,15 @@ export async function adjustStock(input: {
     if (product.stock === 0) product.available = false;
     if (product.stock > 0 && !product.available) product.available = true;
     await product.save(sessionOptions(session));
+    await logAudit({
+      action: input.action === "stock-in" ? "inventory.stock_in" : "inventory.adjust",
+      actor: user,
+      entity: "product",
+      entityId: String(product._id),
+      before: { stock: previousStock },
+      after: { stock: newStock },
+      metadata: { action: input.action, quantity, reason: input.reason ?? "" },
+    });
     await InventoryLog.create(
       [
         {
@@ -356,6 +421,7 @@ export async function adjustStock(input: {
           reason: input.reason ?? "",
           userId: user.id || null,
           userName: user.name,
+          branchId,
         },
       ],
       sessionOptions(session),

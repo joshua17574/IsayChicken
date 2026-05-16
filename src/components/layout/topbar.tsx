@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
+import { BranchSwitcher, type BranchOption } from "@/components/layout/branch-switcher";
 import { Button } from "@/components/ui/button";
 import { ROLE_LABELS, type Role } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,8 @@ type LowStockItem = { id: string; name: string; stock: number };
 export function Topbar({
   user,
   notifications,
+  branches,
+  activeBranchId,
   onOpenMobileNav,
 }: {
   user: { id: string; name: string; email: string; role: Role };
@@ -32,6 +35,8 @@ export function Topbar({
     lowStock: LowStockItem[];
     pendingOrders: number;
   };
+  branches: BranchOption[];
+  activeBranchId: string;
   onOpenMobileNav?: () => void;
 }) {
   const [bellOpen, setBellOpen] = useState(false);
@@ -98,6 +103,7 @@ export function Topbar({
         </div>
 
         <div className="flex items-center gap-2">
+          <BranchSwitcher branches={branches} activeBranchId={activeBranchId} />
           {/* Notifications */}
           <div ref={bellRef} className="relative">
             <button

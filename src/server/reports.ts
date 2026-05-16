@@ -2,6 +2,7 @@
 
 import { dbConnect } from "@/lib/mongodb";
 import { requirePermission } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { PERMISSIONS } from "@/lib/permissions";
 import Order from "@/models/Order";
 import { endOfDay, startOfDay } from "@/lib/utils";
@@ -11,6 +12,7 @@ export type DateRange = { from: Date; to: Date };
 export async function getSalesSummary(range: DateRange) {
   // Restricted to admin and manager only -- cashier and kitchen must not see revenue/profit data
   await requirePermission(PERMISSIONS.VIEW_REPORTS);
+  const branchId = await getActiveBranchId();
   await dbConnect();
   const [summary] = await Order.aggregate<{
     totals: { totalRevenue: number; totalCost: number; totalOrders: number }[];
@@ -20,6 +22,7 @@ export async function getSalesSummary(range: DateRange) {
   }>([
     {
       $match: {
+        branchId,
         createdAt: { $gte: range.from, $lte: range.to },
         status: { $ne: "cancelled" },
       },
@@ -118,10 +121,12 @@ export async function getSalesSummary(range: DateRange) {
 export async function getSalesByDay(range: DateRange) {
   // Restricted to admin and manager only
   await requirePermission(PERMISSIONS.VIEW_REPORTS);
+  const branchId = await getActiveBranchId();
   await dbConnect();
   const rows = await Order.aggregate<{ _id: string; total: number }>([
     {
       $match: {
+        branchId,
         createdAt: { $gte: range.from, $lte: range.to },
         status: { $ne: "cancelled" },
       },
