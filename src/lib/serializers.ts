@@ -4,6 +4,7 @@ import type { InventoryLogDoc } from "@/models/InventoryLog";
 import type { OrderDoc, OrderItemDoc } from "@/models/Order";
 import type { ProductDoc } from "@/models/Product";
 import type { SettingsDoc } from "@/models/Settings";
+import type { SupplierDoc } from "@/models/Supplier";
 import type { UserDoc } from "@/models/User";
 import type {
   SerializedCategory,
@@ -13,6 +14,7 @@ import type {
   SerializedOrderItem,
   SerializedProduct,
   SerializedSettings,
+  SerializedSupplier,
   SerializedUser,
 } from "@/types";
 
@@ -55,6 +57,17 @@ export function serializeProduct(doc: ProductDoc): SerializedProduct {
     imageUrl: doc.imageUrl ?? "",
     available: doc.available,
     description: doc.description ?? "",
+  };
+}
+
+export function serializeSupplier(doc: SupplierDoc): SerializedSupplier {
+  return {
+    id: id(doc._id),
+    name: doc.name,
+    email: doc.email,
+    phone: doc.phone,
+    address: doc.address,
+    createdAt: doc.createdAt.toISOString(),
   };
 }
 
