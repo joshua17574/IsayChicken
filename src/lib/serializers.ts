@@ -3,6 +3,10 @@ import type { CustomerDoc } from "@/models/Customer";
 import type { InventoryLogDoc } from "@/models/InventoryLog";
 import type { OrderDoc, OrderItemDoc } from "@/models/Order";
 import type { ProductDoc } from "@/models/Product";
+import type {
+  PurchaseBatchDoc,
+  PurchaseItemDoc,
+} from "@/models/PurchaseBatch";
 import type { SettingsDoc } from "@/models/Settings";
 import type { SupplierDoc } from "@/models/Supplier";
 import type { UserDoc } from "@/models/User";
@@ -13,6 +17,8 @@ import type {
   SerializedOrder,
   SerializedOrderItem,
   SerializedProduct,
+  SerializedPurchaseBatch,
+  SerializedPurchaseItem,
   SerializedSettings,
   SerializedSupplier,
   SerializedUser,
@@ -145,6 +151,32 @@ export function serializeInventoryLog(
     userId: doc.userId ? id(doc.userId) : null,
     userName: doc.userName,
     createdAt: doc.createdAt.toISOString(),
+  };
+}
+
+export function serializePurchaseItem(
+  item: PurchaseItemDoc,
+): SerializedPurchaseItem {
+  return {
+    name: item.name,
+    quantity: item.quantity,
+    unitPrice: item.unitPrice,
+    subtotal: item.subtotal,
+  };
+}
+
+export function serializePurchaseBatch(
+  doc: PurchaseBatchDoc,
+): SerializedPurchaseBatch {
+  return {
+    id: id(doc._id),
+    date: doc.date.toISOString(),
+    items: doc.items.map(serializePurchaseItem),
+    totalItems: doc.totalItems,
+    totalAmount: doc.totalAmount,
+    notes: doc.notes ?? "",
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
   };
 }
 
