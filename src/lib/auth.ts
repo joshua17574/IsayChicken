@@ -3,6 +3,7 @@ import type { NextAuthOptions, Session } from "next-auth";
 import { getServerSession } from "next-auth";
 import CredentialsProvider from "next-auth/providers/credentials";
 import type { JWT } from "next-auth/jwt";
+import { cache } from "react";
 
 import {
   authLoginLimiter,
@@ -162,7 +163,7 @@ export const authOptions: NextAuthOptions = {
   secret: process.env.NEXTAUTH_SECRET,
 };
 
-export async function getCurrentUser() {
+export const getCurrentUser = cache(async function getCurrentUser() {
   const session = await getServerSession(authOptions);
   if (!session?.user) return null;
   const u = session.user as Session["user"] & { id?: string; role?: Role };
@@ -181,7 +182,7 @@ export async function getCurrentUser() {
     forcePasswordChange: Boolean(user.forcePasswordChange || user.passwordChangeRequired),
     passwordChangeRequired: Boolean(user.forcePasswordChange || user.passwordChangeRequired),
   };
-}
+});
 
 export function canAccess(
   role: Role | undefined | null,

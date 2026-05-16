@@ -1,15 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import { useState } from "react";
 import {
   AlertTriangle,
   ArrowRight,
   Calendar,
   CalendarDays,
   Coins,
-  Info,
-  Link2,
   Package,
   ShoppingCart,
   Truck,
@@ -17,14 +15,15 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+
+const BusinessOverviewDetailDialog = dynamic(
+  () =>
+    import("@/components/dashboard/business-overview-detail-dialog").then(
+      (mod) => mod.BusinessOverviewDetailDialog,
+    ),
+  { ssr: false },
+);
 
 export type BusinessOverviewData = {
   totalCustomers: number;
@@ -45,6 +44,16 @@ export type BusinessOverviewData = {
   };
 };
 
+export type SectionKey =
+  | "customers"
+  | "suppliers"
+  | "sales"
+  | "deliveries"
+  | "payments"
+  | "receivables";
+
+type Accent = "emerald" | "teal" | "lime" | "sky" | "slate" | "amber";
+
 const PHP_FORMATTER = new Intl.NumberFormat("en-PH", {
   style: "currency",
   currency: "PHP",
@@ -54,15 +63,6 @@ const PHP_FORMATTER = new Intl.NumberFormat("en-PH", {
 function peso(value: number): string {
   return PHP_FORMATTER.format(value);
 }
-
-type Accent =
-  | "emerald"
-  | "teal"
-  | "lime"
-  | "sky"
-  | "slate"
-  | "amber"
-  | "rose";
 
 const ACCENT_STYLES: Record<
   Accent,
@@ -104,362 +104,7 @@ const ACCENT_STYLES: Record<
     icon: "bg-white/15 text-white ring-1 ring-white/30",
     chip: "bg-white/20 text-white",
   },
-  rose: {
-    tile: "bg-gradient-to-br from-rose-600 to-rose-500 text-white",
-    border: "border-rose-400/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-    chip: "bg-white/20 text-white",
-  },
 };
-
-type SectionKey =
-  | "customers"
-  | "suppliers"
-  | "sales"
-  | "deliveries"
-  | "payments"
-  | "receivables";
-
-type Metric = { label: string; value: string; hint?: string };
-type Connection = {
-  href: string;
-  label: string;
-  description: string;
-};
-
-type SectionDetail = {
-  key: SectionKey;
-  title: string;
-  icon: LucideIcon;
-  accent: Accent;
-  heroValue: string;
-  heroHint: string;
-  summary: string;
-  whatItMeans: string;
-  metrics: Metric[];
-  formula?: string;
-  connections: Connection[];
-  primary: { href: string; label: string };
-};
-
-function buildSectionDetails(data: BusinessOverviewData): Record<SectionKey, SectionDetail> {
-  return {
-    customers: {
-      key: "customers",
-      title: "Total Customers",
-      icon: Users,
-      accent: "teal",
-      heroValue: String(data.totalCustomers),
-      heroHint: "All time · across every customer type",
-      summary:
-        "Every person or business that buys from Isay Fried Chicken — outlet, walk-in sale, and credit customers all roll up here.",
-      whatItMeans:
-        "This is the master list that powers every other money metric. Each sale, payment, and receivable is attributed to a customer in this list.",
-      metrics: [
-        {
-          label: "Lifetime revenue from customers",
-          value: peso(data.totalSales),
-          hint: "Total Sales linked to these customers",
-        },
-        {
-          label: "Collected from customers",
-          value: peso(data.totalPayments),
-          hint: "Total Payments received",
-        },
-        {
-          label: "Still owed by customers",
-          value: peso(data.receivables),
-          hint: "Outstanding Receivables",
-        },
-      ],
-      connections: [
-        {
-          href: "/sales/history",
-          label: "Sales History",
-          description:
-            "Every sale is attached to a customer. Drill into a customer to see what they bought.",
-        },
-        {
-          href: "/payments",
-          label: "Customer Payment Summary",
-          description:
-            "See each customer's sales, payments, and remaining balance side-by-side.",
-        },
-        {
-          href: "/sales",
-          label: "Sell Products",
-          description:
-            "Create a new sale for an existing customer — auto-updates their balance.",
-        },
-      ],
-      primary: { href: "/customers", label: "Open Customers" },
-    },
-    suppliers: {
-      key: "suppliers",
-      title: "Total Suppliers",
-      icon: Truck,
-      accent: "lime",
-      heroValue: String(data.totalSuppliers),
-      heroHint: "Active partners supplying chicken & inventory",
-      summary:
-        "Vendors that deliver raw stock to the shop. Suppliers are the source of every Delivery you record.",
-      whatItMeans:
-        "Suppliers feed the inventory pipeline. Without a supplier on file, you cannot record a delivery — and without deliveries, there is no stock to sell.",
-      metrics: [
-        {
-          label: "Lifetime spend on deliveries",
-          value: peso(data.totalDeliveries),
-          hint: "Total cost of goods received",
-        },
-        {
-          label: "Deliveries this month",
-          value: peso(data.thisMonth.deliveries),
-          hint: "Spend MTD",
-        },
-        {
-          label: "Deliveries today",
-          value: peso(data.today.deliveries),
-          hint: "Live · today",
-        },
-      ],
-      connections: [
-        {
-          href: "/deliveries",
-          label: "Deliveries List",
-          description:
-            "Every delivery references a supplier. View, filter, and add deliveries here.",
-        },
-        {
-          href: "/purchases",
-          label: "Purchases",
-          description:
-            "Purchase batches from suppliers that become available inventory.",
-        },
-        {
-          href: "/inventory",
-          label: "Inventory",
-          description:
-            "Stock supplied by these partners flows into inventory and eventually into Sales.",
-        },
-      ],
-      primary: { href: "/suppliers", label: "Open Suppliers" },
-    },
-    sales: {
-      key: "sales",
-      title: "Total Sales",
-      icon: ShoppingCart,
-      accent: "emerald",
-      heroValue: peso(data.totalSales),
-      heroHint: "Lifetime revenue across every sale recorded",
-      summary:
-        "The sum of every sale line item — bodega and grocery — net of discounts, across all customers and all time.",
-      whatItMeans:
-        "Sales are the top of the revenue funnel. Every payment collected and every receivable outstanding traces back to a sale recorded here.",
-      metrics: [
-        {
-          label: "Sales today",
-          value: peso(data.today.sales),
-          hint: "Live · today",
-        },
-        {
-          label: "Sales this month",
-          value: peso(data.thisMonth.sales),
-          hint: "Month-to-date",
-        },
-        {
-          label: "Collected so far",
-          value: peso(data.totalPayments),
-          hint: "Total Payments received",
-        },
-        {
-          label: "Still unpaid",
-          value: peso(data.receivables),
-          hint: "Outstanding Receivables",
-        },
-      ],
-      formula: "Total Sales − Total Payments = Outstanding Receivables",
-      connections: [
-        {
-          href: "/sales/history",
-          label: "Sales History",
-          description: "Browse, filter, and inspect every recorded sale.",
-        },
-        {
-          href: "/sales/per-item",
-          label: "Per-Item Sales",
-          description: "See which products and categories drive revenue.",
-        },
-        {
-          href: "/customers",
-          label: "Customers",
-          description: "Sales are attributed to customers in this list.",
-        },
-        {
-          href: "/payments",
-          label: "Payments & Balances",
-          description:
-            "Track how much of these sales has been collected vs. still owed.",
-        },
-      ],
-      primary: { href: "/sales", label: "Record a Sale" },
-    },
-    deliveries: {
-      key: "deliveries",
-      title: "Total Deliveries",
-      icon: Package,
-      accent: "sky",
-      heroValue: peso(data.totalDeliveries),
-      heroHint: "Lifetime spend on inventory received",
-      summary:
-        "The total cost of inventory received from suppliers — bags, kilos, and pieces of chicken delivered to the shop.",
-      whatItMeans:
-        "Deliveries are the cost side of the business. Subtract deliveries (and other expenses) from Sales to estimate gross margin.",
-      metrics: [
-        {
-          label: "Deliveries today",
-          value: peso(data.today.deliveries),
-          hint: "Live · today",
-        },
-        {
-          label: "Deliveries this month",
-          value: peso(data.thisMonth.deliveries),
-          hint: "Month-to-date",
-        },
-        {
-          label: "Lifetime sales (revenue)",
-          value: peso(data.totalSales),
-          hint: "What this inventory ultimately sold for",
-        },
-      ],
-      formula:
-        "Total Sales − Total Deliveries = Gross trading margin (before other costs)",
-      connections: [
-        {
-          href: "/suppliers",
-          label: "Suppliers",
-          description: "Each delivery is attached to a supplier on this list.",
-        },
-        {
-          href: "/inventory",
-          label: "Inventory",
-          description:
-            "Delivered stock lands in inventory before it becomes a Sale.",
-        },
-        {
-          href: "/slicing/history",
-          label: "Slicing History",
-          description:
-            "Delivered whole chicken is sliced into the cuts that the POS sells.",
-        },
-      ],
-      primary: { href: "/deliveries", label: "Open Deliveries" },
-    },
-    payments: {
-      key: "payments",
-      title: "Total Payments",
-      icon: Coins,
-      accent: "slate",
-      heroValue: peso(data.totalPayments),
-      heroHint: "Cash collected from customers — all time",
-      summary:
-        "Money customers have actually paid against their balances — across cash, transfer, and other methods.",
-      whatItMeans:
-        "Payments turn Sales into real cash flow. The gap between Sales and Payments is exactly your Outstanding Receivables.",
-      metrics: [
-        {
-          label: "Payments today",
-          value: peso(data.today.payments),
-          hint: "Live · today",
-        },
-        {
-          label: "Payments this month",
-          value: peso(data.thisMonth.payments),
-          hint: "Month-to-date",
-        },
-        {
-          label: "Lifetime sales billed",
-          value: peso(data.totalSales),
-          hint: "What customers were charged",
-        },
-        {
-          label: "Still owed",
-          value: peso(data.receivables),
-          hint: "Outstanding Receivables",
-        },
-      ],
-      formula: "Total Sales − Total Payments = Outstanding Receivables",
-      connections: [
-        {
-          href: "/payments",
-          label: "Payment Summary",
-          description:
-            "Per-customer breakdown of total sales, total paid, and remaining balance.",
-        },
-        {
-          href: "/payments/new",
-          label: "Record a Payment",
-          description:
-            "Log a new customer payment — instantly reduces their outstanding balance.",
-        },
-        {
-          href: "/customers",
-          label: "Customers",
-          description: "Payments are linked back to specific customers.",
-        },
-      ],
-      primary: { href: "/payments", label: "Open Payment Summary" },
-    },
-    receivables: {
-      key: "receivables",
-      title: "Outstanding Receivables",
-      icon: AlertTriangle,
-      accent: "amber",
-      heroValue: peso(data.receivables),
-      heroHint: "Money customers still owe — needs collection",
-      summary:
-        "Total amount that customers have been billed but not yet paid. This is uncollected revenue sitting on the books.",
-      whatItMeans:
-        "Receivables are the bridge between Sales (what you billed) and Payments (what you collected). High receivables means cash is tied up with customers.",
-      metrics: [
-        {
-          label: "Lifetime sales billed",
-          value: peso(data.totalSales),
-          hint: "Top of the funnel",
-        },
-        {
-          label: "Collected to date",
-          value: peso(data.totalPayments),
-          hint: "Total Payments received",
-        },
-        {
-          label: "Still outstanding",
-          value: peso(data.receivables),
-          hint: "= Sales − Payments",
-        },
-      ],
-      formula: "Outstanding Receivables = Total Sales − Total Payments",
-      connections: [
-        {
-          href: "/payments",
-          label: "Per-Customer Balances",
-          description:
-            "See exactly which customers owe what — sortable by balance.",
-        },
-        {
-          href: "/payments/new",
-          label: "Record a Payment",
-          description: "Apply a new collection against a customer's balance.",
-        },
-        {
-          href: "/customers",
-          label: "Customers",
-          description: "Drill into any customer's profile and history.",
-        },
-      ],
-      primary: { href: "/payments", label: "Review Balances" },
-    },
-  };
-}
 
 type SummaryCardProps = {
   title: string;
@@ -552,149 +197,8 @@ function MetricLineButton({
   );
 }
 
-function SectionDialogBody({ detail }: { detail: SectionDetail }) {
-  const styles = ACCENT_STYLES[detail.accent];
-  const Icon = detail.icon;
-  return (
-    <div className="space-y-5">
-      <div
-        className={cn(
-          "kpi-tile relative overflow-hidden",
-          styles.tile,
-          styles.border,
-        )}
-      >
-        <div className="relative z-[1] flex items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/85">
-              {detail.title}
-            </p>
-            <p className="font-display text-3xl font-extrabold leading-tight tracking-tight">
-              {detail.heroValue}
-            </p>
-            <p className="text-xs font-medium text-white/85">
-              {detail.heroHint}
-            </p>
-          </div>
-          <span
-            className={cn(
-              "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl",
-              styles.icon,
-            )}
-          >
-            <Icon className="h-6 w-6" />
-          </span>
-        </div>
-      </div>
-
-      <SectionBlock
-        icon={<Info className="h-4 w-4 text-brand-700" />}
-        title="What this section means"
-      >
-        <p className="text-sm leading-relaxed text-slate-700">
-          {detail.summary}
-        </p>
-        <p className="text-sm leading-relaxed text-slate-700">
-          {detail.whatItMeans}
-        </p>
-      </SectionBlock>
-
-      <SectionBlock
-        icon={
-          <span className="flex h-5 w-5 items-center justify-center rounded-full bg-brand-100 text-[10px] font-bold text-brand-700">
-            #
-          </span>
-        }
-        title="Key figures"
-      >
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {detail.metrics.map((m) => (
-            <li
-              key={m.label}
-              className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3"
-            >
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted-foreground">
-                {m.label}
-              </p>
-              <p className="font-display text-lg font-extrabold tracking-tight text-slate-900">
-                {m.value}
-              </p>
-              {m.hint && (
-                <p className="text-xs text-muted-foreground">{m.hint}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-        {detail.formula && (
-          <p className="mt-3 rounded-lg border border-dashed border-brand-200 bg-brand-50/70 px-3 py-2 text-xs font-semibold text-brand-800">
-            {detail.formula}
-          </p>
-        )}
-      </SectionBlock>
-
-      <SectionBlock
-        icon={<Link2 className="h-4 w-4 text-brand-700" />}
-        title="Connected sections"
-      >
-        <ul className="space-y-2">
-          {detail.connections.map((c) => (
-            <li key={c.href}>
-              <Link
-                href={c.href}
-                className="group flex items-start justify-between gap-3 rounded-xl border border-slate-200/80 bg-white p-3 transition-colors hover:border-brand-300 hover:bg-brand-50/40"
-              >
-                <div className="min-w-0 space-y-0.5">
-                  <p className="text-sm font-semibold text-slate-900 group-hover:text-brand-800">
-                    {c.label}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {c.description}
-                  </p>
-                </div>
-                <ArrowRight className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-700" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </SectionBlock>
-
-      <div className="flex justify-end">
-        <Link
-          href={detail.primary.href}
-          className="inline-flex h-10 items-center gap-2 rounded-md bg-gradient-to-br from-brand-600 to-brand-500 px-4 text-sm font-semibold text-white shadow-brand-glow transition-all hover:brightness-105 hover:shadow-soft-lg"
-        >
-          {detail.primary.label}
-          <ArrowRight className="h-4 w-4" />
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function SectionBlock({
-  icon,
-  title,
-  children,
-}: {
-  icon: ReactNode;
-  title: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="space-y-2">
-      <h3 className="flex items-center gap-2 text-sm font-bold uppercase tracking-[0.14em] text-slate-700">
-        {icon}
-        {title}
-      </h3>
-      <div className="space-y-2">{children}</div>
-    </section>
-  );
-}
-
 export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
   const [active, setActive] = useState<SectionKey | null>(null);
-  const details = buildSectionDetails(data);
-  const activeDetail = active ? details[active] : null;
 
   return (
     <>
@@ -822,27 +326,13 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
         </div>
       </section>
 
-      <Dialog
-        open={active !== null}
-        onOpenChange={(open) => {
-          if (!open) setActive(null);
-        }}
-      >
-        <DialogContent className="max-h-[90vh] max-w-2xl overflow-y-auto">
-          {activeDetail && (
-            <>
-              <DialogHeader>
-                <DialogTitle>{activeDetail.title}</DialogTitle>
-                <DialogDescription>
-                  A detailed view of this section and how it connects to the
-                  rest of the business.
-                </DialogDescription>
-              </DialogHeader>
-              <SectionDialogBody detail={activeDetail} />
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      {active && (
+        <BusinessOverviewDetailDialog
+          active={active}
+          data={data}
+          onClose={() => setActive(null)}
+        />
+      )}
     </>
   );
 }

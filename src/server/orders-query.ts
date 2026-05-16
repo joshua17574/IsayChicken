@@ -53,15 +53,29 @@ export async function todayOrderStats() {
   await dbConnect();
   const from = startOfDay();
   const to = endOfDay();
-  const orders = await Order.find({
-    createdAt: { $gte: from, $lte: to },
-  }).lean();
-  const totalRevenue = orders
-    .filter((o) => o.status !== "cancelled")
-    .reduce((sum, o) => sum + (o.total ?? 0), 0);
-  const totalOrders = orders.length;
-  const pendingOrders = orders.filter(
-    (o) => o.status === "pending" || o.status === "preparing",
-  ).length;
-  return { totalRevenue, totalOrders, pendingOrders };
+  const [stats] = await Order.aggregate<{
+    totalRevenue: number;
+    totalOrders: number;
+    pendingOrders: number;
+  }>([
+    { $match: { createdAt: { $gte: from, $lte: to } } },
+    {
+      $group: {
+        _id: null,
+        totalRevenue: {
+          $sum: {
+            $cond: [{ $ne: ["$status", "cancelled"] }, "$total", 0],
+          },
+        },
+        totalOrders: { $sum: 1 },
+        pendingOrders: {
+          $sum: {
+            $cond: [{ $in: ["$status", ["pending", "preparing"]] }, 1, 0],
+          },
+        },
+      },
+    },
+    { $project: { _id: 0, totalRevenue: 1, totalOrders: 1, pendingOrders: 1 } },
+  ]);
+  return stats ?? { totalRevenue: 0, totalOrders: 0, pendingOrders: 0 };
 }
