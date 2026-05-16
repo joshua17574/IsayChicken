@@ -29,11 +29,130 @@ const productSchema = z.object({
 
 export type ProductFormInput = z.infer<typeof productSchema>;
 
+export type ProductListResult = {
+  items: SerializedProduct[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+};
+
 export async function listProducts(): Promise<SerializedProduct[]> {
   await requireUser(["admin", "manager"]);
   await dbConnect();
   const docs = await Product.find().sort({ category: 1, name: 1 }).lean();
   return docs.map((d) => serializeProduct(d as never));
+}
+
+export async function listProductsPaged({
+  category = "",
+  search = "",
+  page = 1,
+  limit = 10,
+}: {
+  category?: string;
+  search?: string;
+  page?: number;
+  limit?: number;
+}): Promise<ProductListResult> {
+  await requireUser(["admin", "manager"]);
+  await dbConnect();
+  const safeLimit = Math.max(1, Math.min(500, Math.floor(limit) || 10));
+  const safePage = Math.max(1, Math.floor(page) || 1);
+  const filter: Record<string, unknown> = {};
+  if (category) filter.category = category;
+  if (search) {
+    const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    filter.name = { $regex: escaped, $options: "i" };
+  }
+  const total = await Product.countDocuments(filter);
+  const docs = await Product.find(filter)
+    .sort({ category: 1, name: 1 })
+    .skip((safePage - 1) * safeLimit)
+    .limit(safeLimit)
+    .lean();
+  return {
+    items: docs.map((d) => serializeProduct(d as never)),
+    total,
+    page: safePage,
+    limit: safeLimit,
+    totalPages: Math.max(1, Math.ceil(total / safeLimit)),
+  };
+}
+
+export async function listProductCategoryNames(): Promise<string[]> {
+  await requireUser(["admin", "manager"]);
+  await dbConnect();
+  const names = await Product.distinct("category");
+  return (names as string[]).filter(Boolean).sort();
+}
+
+export async function stockInProduct(input: {
+  productId: string;
+  pcs: number;
+  bags: number;
+  kilos: number;
+  remarks?: string;
+}): Promise<SerializedProduct> {
+  const user = await requireUser(["admin", "manager"]);
+  await dbConnect();
+  const product = await Product.findById(input.productId);
+  if (!product) throw new Error("Product not found");
+  const pcs = Math.max(0, Math.floor(Number(input.pcs) || 0));
+  if (pcs <= 0) {
+    return serializeProduct(product.toObject() as never);
+  }
+  const previousStock = product.stock;
+  product.stock = previousStock + pcs;
+  if (product.stock > 0 && !product.available) product.available = true;
+  await product.save();
+  await InventoryLog.create({
+    productId: product._id,
+    productName: product.name,
+    action: "stock-in",
+    quantity: pcs,
+    previousStock,
+    newStock: product.stock,
+    reason: input.remarks ?? "Stock In",
+    userId: user.id || null,
+    userName: user.name,
+  });
+  revalidatePath("/products");
+  revalidatePath("/inventory");
+  return serializeProduct(product.toObject() as never);
+}
+
+export async function addBodegaStock(input: {
+  productId: string;
+  quantity: number;
+  dateIn?: string;
+  remarks?: string;
+}): Promise<SerializedProduct> {
+  const user = await requireUser(["admin", "manager"]);
+  await dbConnect();
+  const product = await Product.findById(input.productId);
+  if (!product) throw new Error("Product not found");
+  const qty = Math.max(0, Math.floor(Number(input.quantity) || 0));
+  if (qty <= 0) throw new Error("Quantity must be greater than zero");
+  const previousStock = product.stock;
+  product.stock = previousStock + qty;
+  if (product.stock > 0 && !product.available) product.available = true;
+  await product.save();
+  await InventoryLog.create({
+    productId: product._id,
+    productName: product.name,
+    action: "stock-in",
+    quantity: qty,
+    previousStock,
+    newStock: product.stock,
+    reason: input.remarks || (input.dateIn ? `Bodega ${input.dateIn}` : "Bodega stock"),
+    userId: user.id || null,
+    userName: user.name,
+  });
+  revalidatePath("/products");
+  revalidatePath("/products/bodega");
+  revalidatePath("/inventory");
+  return serializeProduct(product.toObject() as never);
 }
 
 export async function listAvailableProducts(): Promise<SerializedProduct[]> {

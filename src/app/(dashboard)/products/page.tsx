@@ -1,32 +1,28 @@
-import { Pencil, Plus, Package } from "lucide-react";
+import { Plus, Printer } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { PageHeader } from "@/components/layout/page-header";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Boxes } from "lucide-react";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
+import { ProductFilters } from "@/components/products/product-filters";
 import { ProductForm } from "@/components/products/product-form";
-import { DeleteProductButton } from "@/components/products/delete-product-button";
+import { ProductPagination } from "@/components/products/product-pagination";
+import { ProductsTable } from "@/components/products/products-table";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
-import { formatCurrency } from "@/lib/utils";
 import { listCategories } from "@/server/categories";
-import { listProducts } from "@/server/products";
+import {
+  listProductCategoryNames,
+  listProductsPaged,
+} from "@/server/products";
 import { getSettings } from "@/server/settings";
 
 export const dynamic = "force-dynamic";
 
-export default async function ProductsPage() {
+export default async function ProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (!canAccess(user.role, ["admin", "manager"])) redirect("/dashboard");
@@ -37,126 +33,74 @@ export default async function ProductsPage() {
       </div>
     );
   }
-  const [products, categories, settings] = await Promise.all([
-    listProducts(),
+
+  const params = await searchParams;
+  const category = params.category ?? "";
+  const pageNum = Math.max(1, Number(params.page ?? "1") || 1);
+  const limit = Math.max(1, Number(params.limit ?? "10") || 10);
+
+  const [list, categoryNames, categories, settings] = await Promise.all([
+    listProductsPaged({ category, page: pageNum, limit }),
+    listProductCategoryNames(),
     listCategories(),
     getSettings(),
   ]);
+
+  const printParams = new URLSearchParams();
+  if (category) printParams.set("category", category);
+
   return (
-    <div className="space-y-6">
-      <PageHeader
-        eyebrow="Management"
-        title="Products"
-        description="Manage your menu items, prices, and availability."
-        icon={<Package className="h-6 w-6" />}
-        actions={
-          <ProductForm
-            categories={categories}
-            defaultLowStockAlert={settings.lowStockDefault}
-            trigger={
-              <Button>
-                <Plus className="h-4 w-4" /> New product
-              </Button>
-            }
-          />
-        }
+    <div className="space-y-4">
+      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
+        Product List
+      </h2>
+
+      <ProductFilters
+        categories={categoryNames}
+        category={category}
+        limit={limit}
       />
 
-      <Card>
-        <CardContent className="p-0">
-          {products.length === 0 ? (
-            <EmptyState
-              icon={Boxes}
-              title="No products yet"
-              description='Click "New product" to add your first menu item.'
-              className="m-6"
+      <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
+          <h5 className="text-base font-semibold text-slate-900">
+            All Product Info
+          </h5>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/products/print?${printParams.toString()}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-md bg-slate-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-600"
+            >
+              <Printer className="h-4 w-4" /> Print
+            </Link>
+            <ProductForm
+              categories={categories}
+              defaultLowStockAlert={settings.lowStockDefault}
+              trigger={
+                <Button type="button">
+                  <Plus className="h-4 w-4" /> Add Product
+                </Button>
+              }
             />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead className="text-right">Price</TableHead>
-                  <TableHead className="text-right">Cost</TableHead>
-                  <TableHead className="text-right">Stock</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {products.map((p) => (
-                  <TableRow key={p.id}>
-                    <TableCell>
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-lg bg-brand-50">
-                          {p.imageUrl ? (
-                            <img
-                              src={p.imageUrl}
-                              alt={p.name}
-                              className="h-full w-full object-cover"
-                            />
-                          ) : (
-                            <span className="text-lg">🍗</span>
-                          )}
-                        </div>
-                        <div>
-                          <p className="font-medium">{p.name}</p>
-                          {p.description && (
-                            <p className="line-clamp-1 text-xs text-muted-foreground">
-                              {p.description}
-                            </p>
-                          )}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="muted">{p.category}</Badge>
-                    </TableCell>
-                    <TableCell className="text-right font-semibold">
-                      {formatCurrency(p.price)}
-                    </TableCell>
-                    <TableCell className="text-right text-muted-foreground">
-                      {formatCurrency(p.cost)}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <Badge
-                        variant={
-                          p.stock <= p.lowStockAlert ? "warning" : "muted"
-                        }
-                      >
-                        {p.stock}
-                      </Badge>
-                    </TableCell>
-                    <TableCell>
-                      {p.available ? (
-                        <Badge variant="success">Available</Badge>
-                      ) : (
-                        <Badge variant="muted">Hidden</Badge>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <div className="flex justify-end gap-1">
-                        <ProductForm
-                          product={p}
-                          categories={categories}
-                          defaultLowStockAlert={settings.lowStockDefault}
-                          trigger={
-                            <Button variant="ghost" size="sm">
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                          }
-                        />
-                        <DeleteProductButton id={p.id} name={p.name} />
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+          </div>
+        </div>
+
+        <div className="p-4">
+          <ProductsTable
+            products={list.items}
+            categories={categories}
+            defaultLowStockAlert={settings.lowStockDefault}
+          />
+          <ProductPagination
+            page={list.page}
+            totalPages={list.totalPages}
+            searchParams={params}
+            basePath="/products"
+          />
+        </div>
+      </div>
     </div>
   );
 }
