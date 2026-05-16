@@ -10,6 +10,7 @@ export interface UserDoc {
   active: boolean;
   failedLoginAttempts: number;
   lockedUntil?: Date | null;
+  forcePasswordChange: boolean;
   passwordChangeRequired: boolean;
   passwordChangedAt?: Date | null;
   createdAt: Date;
@@ -37,11 +38,21 @@ const UserSchema = new Schema<UserDoc>(
     active: { type: Boolean, default: true },
     failedLoginAttempts: { type: Number, default: 0, min: 0 },
     lockedUntil: { type: Date, default: null, index: true },
+    forcePasswordChange: { type: Boolean, default: false },
     passwordChangeRequired: { type: Boolean, default: false },
     passwordChangedAt: { type: Date, default: null },
   },
   { timestamps: true },
 );
+
+UserSchema.pre("save", function syncPasswordChangeFlags(next) {
+  if (this.isModified("forcePasswordChange")) {
+    this.passwordChangeRequired = this.forcePasswordChange;
+  } else if (this.isModified("passwordChangeRequired")) {
+    this.forcePasswordChange = this.passwordChangeRequired;
+  }
+  next();
+});
 
 const User: Model<UserDoc> =
   (models.User as Model<UserDoc>) || model<UserDoc>("User", UserSchema);

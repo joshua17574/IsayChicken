@@ -20,6 +20,7 @@ const ACCOUNT_LOCKOUT_MS = 15 * 60 * 1000;
 type AuthToken = JWT & {
   role?: Role;
   uid?: string;
+  forcePasswordChange?: boolean;
   passwordChangeRequired?: boolean;
 };
 
@@ -62,9 +63,7 @@ export const authOptions: NextAuthOptions = {
         const key = buildLoginAttemptKey(credentials.email, req);
         if ((await authLoginLimiter.check(key)).limited) return null;
         await dbConnect();
-        const user = await User.findOne({
-          email: credentials.email.toLowerCase(),
-        });
+        const user = await User.findOne({ email: credentials.email.toLowerCase() });
         if (!user || !user.active) return null;
         if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) return null;
 
@@ -75,12 +74,14 @@ export const authOptions: NextAuthOptions = {
         }
 
         await Promise.all([authLoginLimiter.clear(key), clearFailedLoginState(String(user._id))]);
+        const passwordChangeRequired = Boolean(user.forcePasswordChange || user.passwordChangeRequired);
         return {
           id: String(user._id),
           name: user.name,
           email: user.email,
           role: user.role,
-          passwordChangeRequired: user.passwordChangeRequired,
+          forcePasswordChange: passwordChangeRequired,
+          passwordChangeRequired,
         };
       },
     }),
@@ -91,9 +92,9 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         t.role = (user as { role?: Role }).role;
         t.uid = (user as { id?: string }).id;
-        t.passwordChangeRequired = Boolean(
-          (user as { passwordChangeRequired?: boolean }).passwordChangeRequired,
-        );
+        const mustChange = Boolean((user as { forcePasswordChange?: boolean; passwordChangeRequired?: boolean }).forcePasswordChange || (user as { forcePasswordChange?: boolean; passwordChangeRequired?: boolean }).passwordChangeRequired);
+        t.forcePasswordChange = mustChange;
+        t.passwordChangeRequired = mustChange;
       }
       return token;
     },
@@ -103,11 +104,13 @@ export const authOptions: NextAuthOptions = {
         const u = session.user as Session["user"] & {
           id?: string;
           role?: Role;
+          forcePasswordChange?: boolean;
           passwordChangeRequired?: boolean;
         };
         u.id = t.uid ?? "";
         u.role = (t.role ?? "cashier") as Role;
-        u.passwordChangeRequired = Boolean(t.passwordChangeRequired);
+        u.forcePasswordChange = Boolean(t.forcePasswordChange || t.passwordChangeRequired);
+        u.passwordChangeRequired = Boolean(t.forcePasswordChange || t.passwordChangeRequired);
       }
       return session;
     },
@@ -131,7 +134,8 @@ export async function getCurrentUser() {
     name: user.name ?? "",
     email: user.email ?? "",
     role: (user.role ?? "cashier") as Role,
-    passwordChangeRequired: Boolean(user.passwordChangeRequired),
+    forcePasswordChange: Boolean(user.forcePasswordChange || user.passwordChangeRequired),
+    passwordChangeRequired: Boolean(user.forcePasswordChange || user.passwordChangeRequired),
   };
 }
 

@@ -6,27 +6,48 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
+import { BCRYPT_ROUNDS, assertPasswordPolicy, validatePasswordPolicy } from "@/lib/password-policy";
 import { ROLES } from "@/lib/constants";
 import { serializeUser } from "@/lib/serializers";
+import AuditLog, { type AuditAction } from "@/models/AuditLog";
 import User from "@/models/User";
 import type { SerializedUser } from "@/types";
 
+const passwordSchema = z.string().superRefine((password, ctx) => {
+  const error = validatePasswordPolicy(password);
+  if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+});
+
 const createSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().trim().min(1),
   email: z.string().email(),
-  password: z.string().min(6),
+  password: passwordSchema,
   role: z.enum(ROLES),
   active: z.boolean().optional().default(true),
+  forcePasswordChange: z.boolean().optional().default(true),
 });
 
 const updateSchema = z.object({
-  name: z.string().min(1),
+  name: z.string().trim().min(1),
   email: z.string().email(),
-  password: z.string().optional().default(""),
+  password: z.string().optional().default("").superRefine((password, ctx) => {
+    if (!password) return;
+    const error = validatePasswordPolicy(password);
+    if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
+  }),
   role: z.enum(ROLES),
-  active: z
-    .union([z.boolean(), z.string()])
-    .transform((v) => v === true || v === "true" || v === "on"),
+  active: z.union([z.boolean(), z.string()]).transform((v) => v === true || v === "true" || v === "on"),
+  forcePasswordChange: z.boolean().optional(),
+});
+
+const resetPasswordSchema = z.object({
+  password: passwordSchema,
+  forcePasswordChange: z.boolean().optional().default(true),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1),
+  newPassword: passwordSchema,
 });
 
 export type UserCreateInput = z.infer<typeof createSchema>;
@@ -34,9 +55,22 @@ export type UserUpdateInput = z.infer<typeof updateSchema>;
 
 async function requireAdmin() {
   const user = await getCurrentUser();
-  if (!user || user.role !== "admin") {
-    throw new Error("Forbidden");
-  }
+  if (!user || user.role !== "admin") throw new Error("Forbidden");
+  return user;
+}
+
+async function writeAuditLog({ action, actor, target, metadata = {} }: { action: AuditAction; actor: Awaited<ReturnType<typeof getCurrentUser>>; target?: { _id?: unknown; email?: string | null } | null; metadata?: Record<string, unknown> }) {
+  await AuditLog.create({ action, actorId: actor?.id ?? null, actorEmail: actor?.email ?? null, targetUserId: target?._id ? String(target._id) : null, targetUserEmail: target?.email ?? null, metadata });
+}
+
+async function assertNotLastActiveAdmin(id: string, nextRole: string, nextActive: boolean) {
+  const existing = await User.findById(id).lean();
+  if (!existing) throw new Error("User not found");
+  const isCurrentlyActiveAdmin = existing.role === "admin" && existing.active;
+  const remainsActiveAdmin = nextRole === "admin" && nextActive;
+  if (!isCurrentlyActiveAdmin || remainsActiveAdmin) return;
+  const otherActiveAdmins = await User.countDocuments({ _id: { $ne: id }, role: "admin", active: true });
+  if (otherActiveAdmins === 0) throw new Error("Cannot deactivate or demote the last active admin");
 }
 
 export async function listUsers(): Promise<SerializedUser[]> {
@@ -47,63 +81,102 @@ export async function listUsers(): Promise<SerializedUser[]> {
 }
 
 export async function createUser(input: UserCreateInput): Promise<SerializedUser> {
-  await requireAdmin();
+  const actor = await requireAdmin();
   const data = createSchema.parse(input);
   await dbConnect();
-  const existing = await User.findOne({ email: data.email.toLowerCase() });
+  const email = data.email.toLowerCase();
+  const existing = await User.findOne({ email });
   if (existing) throw new Error("Email already in use");
-  const passwordHash = await bcrypt.hash(data.password, 10);
-  const doc = await User.create({
-    name: data.name,
-    email: data.email.toLowerCase(),
-    passwordHash,
-    role: data.role,
-    active: data.active,
-    failedLoginAttempts: 0,
-    lockedUntil: null,
-    passwordChangeRequired: true,
-    passwordChangedAt: null,
-  });
+  const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+  const doc = await User.create({ name: data.name, email, passwordHash, role: data.role, active: data.active, failedLoginAttempts: 0, lockedUntil: null, forcePasswordChange: data.forcePasswordChange, passwordChangeRequired: data.forcePasswordChange, passwordChangedAt: null });
+  await writeAuditLog({ action: "user.create", actor, target: doc, metadata: { role: data.role, active: data.active, forcePasswordChange: data.forcePasswordChange } });
   revalidatePath("/employees");
   return serializeUser(doc.toObject() as never);
 }
 
 export async function updateUser(id: string, input: UserUpdateInput) {
-  await requireAdmin();
+  const actor = await requireAdmin();
   const data = updateSchema.parse(input);
   await dbConnect();
+  await assertNotLastActiveAdmin(id, data.role, data.active);
   const doc = await User.findById(id);
   if (!doc) throw new Error("User not found");
+  const before = { name: doc.name, email: doc.email, role: doc.role, active: doc.active };
   doc.name = data.name;
   doc.email = data.email.toLowerCase();
   doc.role = data.role;
   doc.active = data.active;
-  if (data.password && data.password.length >= 6) {
-    doc.passwordHash = await bcrypt.hash(data.password, 10);
+  if (typeof data.forcePasswordChange === "boolean") {
+    doc.forcePasswordChange = data.forcePasswordChange;
+    doc.passwordChangeRequired = data.forcePasswordChange;
+  }
+  if (data.password) {
+    doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+    doc.forcePasswordChange = true;
     doc.passwordChangeRequired = true;
     doc.passwordChangedAt = null;
     doc.failedLoginAttempts = 0;
     doc.lockedUntil = null;
   }
   await doc.save();
+  await writeAuditLog({ action: "user.update", actor, target: doc, metadata: { before, passwordReset: Boolean(data.password) } });
   revalidatePath("/employees");
   return serializeUser(doc.toObject() as never);
 }
 
 export async function deactivateUser(id: string) {
-  await requireAdmin();
+  const actor = await requireAdmin();
   await dbConnect();
-  await User.findByIdAndUpdate(id, { active: false });
+  await assertNotLastActiveAdmin(id, "cashier", false);
+  const doc = await User.findByIdAndUpdate(id, { active: false }, { new: true });
+  if (!doc) throw new Error("User not found");
+  await writeAuditLog({ action: "user.deactivate", actor, target: doc });
   revalidatePath("/employees");
 }
 
 export async function activateUser(id: string) {
-  await requireAdmin();
+  const actor = await requireAdmin();
   await dbConnect();
-  await User.findByIdAndUpdate(id, {
-    active: true,
-    failedLoginAttempts: 0,
-    lockedUntil: null,
-  });
+  const doc = await User.findByIdAndUpdate(id, { active: true, failedLoginAttempts: 0, lockedUntil: null }, { new: true });
+  if (!doc) throw new Error("User not found");
+  await writeAuditLog({ action: "user.activate", actor, target: doc });
   revalidatePath("/employees");
+}
+
+export async function resetUserPassword(id: string, input: z.infer<typeof resetPasswordSchema>): Promise<SerializedUser> {
+  const actor = await requireAdmin();
+  const data = resetPasswordSchema.parse(input);
+  await dbConnect();
+  const doc = await User.findById(id);
+  if (!doc) throw new Error("User not found");
+  doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+  doc.forcePasswordChange = data.forcePasswordChange;
+  doc.passwordChangeRequired = data.forcePasswordChange;
+  doc.passwordChangedAt = null;
+  doc.failedLoginAttempts = 0;
+  doc.lockedUntil = null;
+  await doc.save();
+  await writeAuditLog({ action: "user.password_reset", actor, target: doc, metadata: { forcePasswordChange: data.forcePasswordChange } });
+  revalidatePath("/employees");
+  return serializeUser(doc.toObject() as never);
+}
+
+export async function changeMyPassword(input: z.infer<typeof changePasswordSchema>) {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) throw new Error("Unauthorized");
+  const data = changePasswordSchema.parse(input);
+  assertPasswordPolicy(data.newPassword);
+  await dbConnect();
+  const doc = await User.findById(currentUser.id);
+  if (!doc || !doc.active) throw new Error("User not found");
+  const ok = await bcrypt.compare(data.currentPassword, doc.passwordHash);
+  if (!ok) throw new Error("Current password is incorrect");
+  doc.passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
+  doc.forcePasswordChange = false;
+  doc.passwordChangeRequired = false;
+  doc.passwordChangedAt = new Date();
+  doc.failedLoginAttempts = 0;
+  doc.lockedUntil = null;
+  await doc.save();
+  await writeAuditLog({ action: "user.password_change", actor: currentUser, target: doc });
 }

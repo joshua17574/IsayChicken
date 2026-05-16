@@ -11,8 +11,7 @@ import Product from "../src/models/Product";
 import Settings from "../src/models/Settings";
 import User from "../src/models/User";
 import { DEFAULT_CATEGORIES } from "../src/lib/constants";
-
-const BCRYPT_ROUNDS = 12;
+import { BCRYPT_ROUNDS } from "../src/lib/password-policy";
 
 type SeedUserConfig = {
   role: "admin" | "manager" | "cashier" | "kitchen";
