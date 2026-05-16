@@ -2,31 +2,32 @@ import { describe, expect, it } from "vitest";
 
 import { buildTrustedSaleTotals } from "@/server/sale-calculations";
 
-const products = [
-  {
-    id: "64f000000000000000000001",
-    name: "Chicken Pack",
-    category: "Bodega",
-    price: 120,
-    stock: 10,
-    available: true,
-  },
-  {
-    id: "64f000000000000000000002",
-    name: "Grocery Item",
-    category: "Grocery",
-    price: 35.5,
-    stock: 3,
-    available: true,
-  },
-];
+const chickenPack = {
+  id: "64f000000000000000000001",
+  name: "Chicken Pack",
+  category: "Bodega",
+  price: 120,
+  stock: 10,
+  available: true,
+};
+
+const groceryItem = {
+  id: "64f000000000000000000002",
+  name: "Grocery Item",
+  category: "Grocery",
+  price: 35.5,
+  stock: 3,
+  available: true,
+};
+
+const products = [chickenPack, groceryItem];
 
 describe("buildTrustedSaleTotals", () => {
   it("uses trusted product prices instead of client supplied values", () => {
     const totals = buildTrustedSaleTotals({
       items: [
         {
-          productId: products[0].id,
+          productId: chickenPack.id,
           productName: "Tampered name",
           category: "Tampered category",
           quantity: 2,
@@ -41,7 +42,7 @@ describe("buildTrustedSaleTotals", () => {
 
     expect(totals.items).toEqual([
       {
-        productId: products[0].id,
+        productId: chickenPack.id,
         productName: "Chicken Pack",
         category: "Bodega",
         quantity: 2,
@@ -60,11 +61,11 @@ describe("buildTrustedSaleTotals", () => {
       buildTrustedSaleTotals({
         items: [
           {
-            productId: products[1].id,
-            productName: products[1].name,
-            category: products[1].category,
+            productId: groceryItem.id,
+            productName: groceryItem.name,
+            category: groceryItem.category,
             quantity: 4,
-            price: products[1].price,
+            price: groceryItem.price,
             lineTotal: 142,
           },
         ],
@@ -79,11 +80,11 @@ describe("buildTrustedSaleTotals", () => {
       buildTrustedSaleTotals({
         items: [
           {
-            productId: products[1].id,
-            productName: products[1].name,
-            category: products[1].category,
+            productId: groceryItem.id,
+            productName: groceryItem.name,
+            category: groceryItem.category,
             quantity: 1,
-            price: products[1].price,
+            price: groceryItem.price,
             lineTotal: 35.5,
           },
         ],

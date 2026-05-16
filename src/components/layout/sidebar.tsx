@@ -22,6 +22,7 @@ import {
   Sparkles,
   ShoppingBag,
   ShoppingBasket,
+  ShieldCheck,
   ShoppingCart,
   Tags,
   Truck,
@@ -201,6 +202,21 @@ const navItems: NavItem[] = [
         icon: PackageOpen,
       },
     ],
+  },
+  {
+    href: "/reports",
+    label: "Reports",
+    icon: ClipboardList,
+  },
+  {
+    href: "/settings",
+    label: "Settings",
+    icon: Building2,
+  },
+  {
+    href: "/audit",
+    label: "Audit Log",
+    icon: ShieldCheck,
   },
   {
     href: "/employees",

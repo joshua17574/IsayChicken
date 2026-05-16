@@ -50,6 +50,7 @@ export function serializeUser(doc: UserDoc): SerializedUser {
     email: doc.email,
     role: doc.role,
     active: doc.active,
+    branchId: doc.branchId ?? "main",
     createdAt: doc.createdAt.toISOString(),
   };
 }
@@ -76,6 +77,7 @@ export function serializeProduct(doc: ProductDoc): SerializedProduct {
     imageUrl: doc.imageUrl ?? "",
     available: doc.available,
     description: doc.description ?? "",
+    branchId: doc.branchId ?? "main",
   };
 }
 
@@ -144,6 +146,7 @@ export function serializeOrder(doc: OrderDoc): SerializedOrder {
     cashierId: doc.cashierId ? id(doc.cashierId) : null,
     cashierName: doc.cashierName,
     notes: doc.notes,
+    branchId: doc.branchId ?? "main",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
@@ -163,6 +166,7 @@ export function serializeInventoryLog(
     reason: doc.reason,
     userId: doc.userId ? id(doc.userId) : null,
     userName: doc.userName,
+    branchId: doc.branchId ?? "main",
     createdAt: doc.createdAt.toISOString(),
   };
 }

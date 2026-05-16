@@ -13,6 +13,7 @@ export interface UserDoc {
   forcePasswordChange: boolean;
   passwordChangeRequired: boolean;
   passwordChangedAt?: Date | null;
+  branchId: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -41,6 +42,7 @@ const UserSchema = new Schema<UserDoc>(
     forcePasswordChange: { type: Boolean, default: false },
     passwordChangeRequired: { type: Boolean, default: false },
     passwordChangedAt: { type: Date, default: null },
+    branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },
 );
@@ -53,6 +55,8 @@ UserSchema.pre("save", function syncPasswordChangeFlags(next) {
   }
   next();
 });
+
+UserSchema.index({ branchId: 1, role: 1 });
 
 const User: Model<UserDoc> =
   (models.User as Model<UserDoc>) || model<UserDoc>("User", UserSchema);

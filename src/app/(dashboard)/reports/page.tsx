@@ -1,10 +1,11 @@
-import { BarChart3 } from "lucide-react";
 import { redirect } from "next/navigation";
 import {
   Banknote,
+  BarChart3,
   CalendarDays,
   Crown,
   Download,
+  FileText,
   Receipt,
   Sparkles,
   ShoppingBag,
@@ -128,6 +129,15 @@ export default async function ReportsPage({
                 )}&to=${encodeURIComponent(to.toISOString())}`}
               >
                 <Download className="h-4 w-4" /> Export CSV
+              </a>
+            </Button>
+            <Button asChild variant="outline" size="sm">
+              <a
+                href={`/api/reports/export?format=pdf&from=${encodeURIComponent(
+                  from.toISOString(),
+                )}&to=${encodeURIComponent(to.toISOString())}`}
+              >
+                <FileText className="h-4 w-4" /> Export PDF
               </a>
             </Button>
           </div>

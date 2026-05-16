@@ -394,6 +394,7 @@ export async function createSale(
       ],
       sessionOptions(session),
     );
+    if (!doc) throw new Error("Sale was not created");
 
     for (const item of totals.items) {
       const product = await Product.findOneAndUpdate(

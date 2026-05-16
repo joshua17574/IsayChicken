@@ -12,6 +12,7 @@ export interface ProductDoc {
   imageUrl?: string;
   available: boolean;
   description?: string;
+  branchId: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -28,12 +29,13 @@ const ProductSchema = new Schema<ProductDoc>(
     imageUrl: { type: String, default: "" },
     available: { type: Boolean, default: true },
     description: { type: String, default: "" },
+    branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },
 );
 
-ProductSchema.index({ category: 1, name: 1 });
-ProductSchema.index({ available: 1, stock: 1 });
+ProductSchema.index({ branchId: 1, category: 1, name: 1 });
+ProductSchema.index({ branchId: 1, available: 1, stock: 1 });
 
 const Product: Model<ProductDoc> =
   (models.Product as Model<ProductDoc>) ||

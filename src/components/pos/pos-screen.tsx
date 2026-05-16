@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Banknote,
@@ -48,6 +48,7 @@ import {
   type OrderType,
   type PaymentMethod,
 } from "@/lib/constants";
+import { printThermalReceipt } from "@/lib/thermal-printer";
 import { cn, formatCurrency } from "@/lib/utils";
 import { createOrder } from "@/server/orders";
 import type {
@@ -107,6 +108,7 @@ export function PosScreen({
   const [receiptOpen, setReceiptOpen] = useState(false);
   const [lastOrder, setLastOrder] = useState<SerializedOrder | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const searchRef = useRef<HTMLInputElement | null>(null);
 
   const filteredProducts = useMemo(() => {
     let arr = products.filter((p) => p.available);
@@ -137,11 +139,37 @@ export function PosScreen({
   const received =
     paymentMethod === "split" ? splitTotal : Number(amountReceived) || 0;
   const change = Math.max(0, +(received - total).toFixed(2));
+  const cartQuantityByProduct = useMemo(() => {
+    const quantities = new Map<string, number>();
+    for (const item of cart) quantities.set(item.productId, item.quantity);
+    return quantities;
+  }, [cart]);
+
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      const isTyping = target?.tagName === "INPUT" || target?.tagName === "TEXTAREA";
+      if (event.key === "/" && !isTyping) {
+        event.preventDefault();
+        searchRef.current?.focus();
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key === "Enter" && cart.length > 0) {
+        event.preventDefault();
+        setConfirmOpen(true);
+      }
+    }
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [cart.length]);
 
   function addToCart(product: SerializedProduct) {
     setCart((prev) => {
       const existing = prev.find((c) => c.productId === product.id);
       if (existing) {
+        if (existing.quantity >= product.stock) {
+          toast.error(`${product.name} only has ${product.stock} in stock`);
+          return prev;
+        }
         return prev.map((c) =>
           c.productId === product.id
             ? { ...c, quantity: c.quantity + 1 }
@@ -191,6 +219,16 @@ export function PosScreen({
 
   function removeItem(id: string) {
     setCart((prev) => prev.filter((c) => c.productId !== id));
+  }
+
+  async function handleThermalPrint() {
+    if (!lastOrder) return;
+    try {
+      await printThermalReceipt(lastOrder, settings);
+      toast.success("Receipt sent to thermal printer");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Thermal print failed");
+    }
   }
 
   function clearCart() {
@@ -280,6 +318,7 @@ export function PosScreen({
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input
+              ref={searchRef}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search products by name or category…"
@@ -314,17 +353,16 @@ export function PosScreen({
               {filteredProducts.map((p) => {
                 const low = p.stock > 0 && p.stock <= p.lowStockAlert;
                 const oos = p.stock <= 0;
-                const qtyInCart = cart.find(
-                  (c) => c.productId === p.id,
-                )?.quantity;
+                const qtyInCart = cartQuantityByProduct.get(p.id) ?? 0;
+                const remainingStock = Math.max(0, p.stock - qtyInCart);
                 const ceiling = Math.max(p.lowStockAlert * 4, p.stock, 1);
-                const stockPct = Math.min(100, (p.stock / ceiling) * 100);
+                const stockPct = Math.min(100, (remainingStock / ceiling) * 100);
                 return (
                   <button
                     key={p.id}
                     type="button"
                     onClick={() => addToCart(p)}
-                    disabled={oos}
+                    disabled={oos || remainingStock === 0}
                     aria-label={`Add ${p.name} to cart, ${formatCurrency(
                       p.price,
                     )}`}
@@ -394,7 +432,7 @@ export function PosScreen({
                               : "text-muted-foreground",
                           )}
                         >
-                          {p.stock} left
+                          {remainingStock} left
                         </span>
                         <span
                           aria-hidden
@@ -546,6 +584,7 @@ export function PosScreen({
                           variant="outline"
                           size="icon"
                           className="h-7 w-7"
+                          aria-label={`Decrease ${it.name} quantity`}
                           onClick={() => changeQty(it.productId, -1)}
                         >
                           <Minus className="h-3 w-3" />
@@ -557,6 +596,7 @@ export function PosScreen({
                           variant="outline"
                           size="icon"
                           className="h-7 w-7"
+                          aria-label={`Increase ${it.name} quantity`}
                           onClick={() => changeQty(it.productId, 1)}
                         >
                           <Plus className="h-3 w-3" />
@@ -565,6 +605,7 @@ export function PosScreen({
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 text-destructive hover:text-destructive"
+                          aria-label={`Remove ${it.name} from cart`}
                           onClick={() => removeItem(it.productId)}
                         >
                           <Trash2 className="h-3 w-3" />
@@ -651,6 +692,7 @@ export function PosScreen({
             onClick={() => setConfirmOpen(true)}
           >
             <ReceiptIcon className="h-5 w-5" /> Charge {formatCurrency(total)}
+            <span className="sr-only">Press Control Enter to charge the current order</span>
           </Button>
         </div>
       </Card>
@@ -778,6 +820,9 @@ export function PosScreen({
           <DialogFooter className="no-print">
             <Button variant="outline" onClick={() => setReceiptOpen(false)}>
               Close
+            </Button>
+            <Button variant="outline" onClick={handleThermalPrint}>
+              <Printer className="h-4 w-4" /> Thermal
             </Button>
             <Button onClick={() => window.print()}>
               <Printer className="h-4 w-4" /> Print

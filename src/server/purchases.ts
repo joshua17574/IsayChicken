@@ -164,12 +164,16 @@ export async function createPurchaseBatch(
   const date = new Date(`${data.date}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime())) throw new Error("Invalid date");
   const { totalItems, totalAmount, normalized } = computeTotals(data.items);
-  const items = data.items.map((item, idx) => ({
-    name: item.name,
-    quantity: normalized[idx].quantity,
-    unitPrice: normalized[idx].unitPrice,
-    subtotal: normalized[idx].subtotal,
-  }));
+  const items = normalized.map((computed, idx) => {
+    const item = data.items[idx];
+    if (!item) throw new Error("Purchase item was not normalized");
+    return {
+      name: item.name,
+      quantity: computed.quantity,
+      unitPrice: computed.unitPrice,
+      subtotal: computed.subtotal,
+    };
+  });
   const doc = await PurchaseBatch.create({
     date,
     items,
@@ -194,12 +198,16 @@ export async function updatePurchaseBatch(
   if (Number.isNaN(date.getTime())) throw new Error("Invalid date");
   const { totalItems, totalAmount, normalized } = computeTotals(data.items);
   existing.date = date;
-  existing.items = data.items.map((item, idx) => ({
-    name: item.name,
-    quantity: normalized[idx].quantity,
-    unitPrice: normalized[idx].unitPrice,
-    subtotal: normalized[idx].subtotal,
-  }));
+  existing.items = normalized.map((computed, idx) => {
+    const item = data.items[idx];
+    if (!item) throw new Error("Purchase item was not normalized");
+    return {
+      name: item.name,
+      quantity: computed.quantity,
+      unitPrice: computed.unitPrice,
+      subtotal: computed.subtotal,
+    };
+  });
   existing.totalItems = totalItems;
   existing.totalAmount = totalAmount;
   existing.notes = data.notes;

@@ -12,6 +12,7 @@ export interface InventoryLogDoc {
   reason?: string;
   userId?: Types.ObjectId | null;
   userName?: string;
+  branchId: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -27,9 +28,12 @@ const InventoryLogSchema = new Schema<InventoryLogDoc>(
     reason: { type: String, default: "" },
     userId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     userName: { type: String, default: "" },
+    branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },
 );
+
+InventoryLogSchema.index({ branchId: 1, createdAt: -1 });
 
 const InventoryLog: Model<InventoryLogDoc> =
   (models.InventoryLog as Model<InventoryLogDoc>) ||

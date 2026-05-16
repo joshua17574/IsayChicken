@@ -8,6 +8,7 @@ import {
   BCRYPT_ROUNDS,
   validatePasswordPolicy,
 } from "@/lib/password-policy";
+import { checkRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import User from "@/models/User";
 
 const changePasswordSchema = z.object({
@@ -22,6 +23,10 @@ export async function POST(request: Request) {
   const currentUser = await getCurrentUser();
   if (!currentUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  const limited = checkRateLimit({ key: rateLimitKey("change-password", currentUser.id), limit: 5, windowMs: 60_000 });
+  if (!limited.allowed) {
+    return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
   }
 
   const body = await request.json().catch(() => null);

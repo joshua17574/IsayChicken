@@ -6,6 +6,7 @@ import mongoose from "mongoose";
 
 loadDotenv({ path: ".env.local" });
 
+import Branch from "../src/models/Branch";
 import Category from "../src/models/Category";
 import Product from "../src/models/Product";
 import Settings from "../src/models/Settings";
@@ -66,6 +67,13 @@ async function main() {
   await mongoose.connect(uri);
   console.log("Connected to MongoDB");
 
+  const branchId = process.env.SEED_BRANCH_ID || "main";
+  await Branch.updateOne(
+    { branchId },
+    { $setOnInsert: { branchId, name: process.env.SEED_BRANCH_NAME || "Main Branch", active: true } },
+    { upsert: true },
+  );
+
   if (!(await Settings.findOne())) {
     await Settings.create({});
     console.log("Created default settings");
@@ -105,6 +113,7 @@ async function main() {
       lockedUntil: null,
       passwordChangeRequired: true,
       passwordChangedAt: null,
+      branchId,
     });
     createdUsers.push(seedUser);
     console.log(`Created ${seedUser.role}: ${seedUser.email}`);
@@ -138,8 +147,8 @@ async function main() {
 
   for (const p of products) {
     await Product.updateOne(
-      { name: p.name },
-      { $setOnInsert: { ...p, lowStockAlert: 10, available: true, imageUrl: "" } },
+      { name: p.name, branchId },
+      { $setOnInsert: { ...p, lowStockAlert: 10, available: true, imageUrl: "", branchId } },
       { upsert: true },
     );
   }

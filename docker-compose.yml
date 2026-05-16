@@ -1,0 +1,24 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+  web:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "3000:3000"
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/isay-pos
+      NEXTAUTH_URL: http://localhost:3000
+      NEXTAUTH_SECRET: local-docker-secret-change-before-production
+      TRUST_PROXY_HEADERS: "false"
+
+volumes:
+  mongo-data:

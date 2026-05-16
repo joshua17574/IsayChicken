@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { Sidebar } from "@/components/layout/sidebar";
 import { Topbar } from "@/components/layout/topbar";
+import type { BranchOption } from "@/components/layout/branch-switcher";
 import type { Role } from "@/lib/constants";
 
 const MobileSidebarSheet = dynamic(
@@ -18,6 +19,8 @@ const MobileSidebarSheet = dynamic(
 export function AppShell({
   user,
   notifications,
+  branches,
+  activeBranchId,
   children,
 }: {
   user: { id: string; name: string; email: string; role: Role };
@@ -25,6 +28,8 @@ export function AppShell({
     lowStock: { id: string; name: string; stock: number }[];
     pendingOrders: number;
   };
+  branches: BranchOption[];
+  activeBranchId: string;
   children: React.ReactNode;
 }) {
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -34,6 +39,8 @@ export function AppShell({
       <Topbar
         user={user}
         notifications={notifications}
+        branches={branches}
+        activeBranchId={activeBranchId}
         onOpenMobileNav={() => setMobileOpen(true)}
       />
 

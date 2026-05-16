@@ -5,8 +5,11 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
+import { getActiveBranchId } from "@/lib/branch";
 import { ORDER_TYPES, PAYMENT_METHODS } from "@/lib/constants";
 import { dbConnect } from "@/lib/mongodb";
+import { checkRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import {
   sessionOptions,
   withOptionalTransaction,
@@ -65,8 +68,17 @@ export async function createOrder(
   input: CreateOrderInput,
 ): Promise<SerializedOrder> {
   const user = await requireUser(["admin", "manager", "cashier"]);
+  const limited = checkRateLimit({
+    key: rateLimitKey("order-create", user.id),
+    limit: 30,
+    windowMs: 60_000,
+  });
+  if (!limited.allowed) {
+    throw new Error("Too many order attempts. Please wait and try again.");
+  }
   const data = createSchema.parse(input);
   await dbConnect();
+  const branchId = await getActiveBranchId();
 
   const settings = await Settings.findOne();
   const taxPercent = settings?.taxPercent ?? 0;
@@ -78,7 +90,7 @@ export async function createOrder(
   };
 
   const productIds = data.items.map((item) => new Types.ObjectId(item.productId));
-  const productDocs = await Product.find({ _id: { $in: productIds } }).lean();
+  const productDocs = await Product.find({ _id: { $in: productIds }, branchId }).lean();
   const totals = buildTrustedOrderTotals({
     items: data.items,
     products: productDocs.map((product) => ({
@@ -126,10 +138,12 @@ export async function createOrder(
           cashierId: user.id ? new Types.ObjectId(user.id) : null,
           cashierName: user.name,
           notes: data.notes,
+          branchId,
         },
       ],
       sessionOptions(session),
     );
+    if (!order) throw new Error("Order was not created");
 
     for (const item of totals.items) {
       const product = await Product.findOneAndUpdate(
@@ -137,6 +151,7 @@ export async function createOrder(
           _id: new Types.ObjectId(item.productId),
           available: true,
           stock: { $gte: item.quantity },
+          branchId,
         },
         [
           {
@@ -165,6 +180,7 @@ export async function createOrder(
             reason: `Sale on order ${order.orderNumber}`,
             userId: user.id || null,
             userName: user.name,
+            branchId,
           },
         ],
         sessionOptions(session),
@@ -183,6 +199,7 @@ export async function createOrder(
             orderId: order._id,
             method: payment.method,
             amount: payment.amount,
+            branchId,
           })),
         sessionOptions(session),
       );
@@ -195,6 +212,19 @@ export async function createOrder(
         sessionOptions(session),
       );
     }
+
+    await logAudit({
+      action: "order.create",
+      actor: user,
+      entity: "order",
+      entityId: String(order._id),
+      after: {
+        orderNumber: order.orderNumber,
+        total: order.total,
+        status: order.status,
+        paymentStatus: order.paymentStatus,
+      },
+    });
 
     orderObject = order.toObject();
   });

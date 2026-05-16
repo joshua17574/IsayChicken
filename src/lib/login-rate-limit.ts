@@ -1,5 +1,5 @@
 import { dbConnect } from "@/lib/mongodb";
-import mongoose, { Schema, model, models, type Model } from "mongoose";
+import mongoose, { Schema, type Model } from "mongoose";
 
 const DEFAULT_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const DEFAULT_MAX_LOGIN_ATTEMPTS = 10;
@@ -32,8 +32,8 @@ const LoginAttemptSchema = new Schema<LoginAttemptDoc>(
 );
 
 const LoginAttempt: Model<LoginAttemptDoc> =
-  (models.LoginAttempt as Model<LoginAttemptDoc>) ||
-  model<LoginAttemptDoc>("LoginAttempt", LoginAttemptSchema);
+  (mongoose.models.LoginAttempt as Model<LoginAttemptDoc> | undefined) ??
+  mongoose.model<LoginAttemptDoc>("LoginAttempt", LoginAttemptSchema);
 
 function readHeader(headers: Headers | HeaderRecord | undefined, name: string) {
   if (!headers) return undefined;

@@ -4,11 +4,21 @@
 # Isay Fried Chicken — POS System
 
 A modern, fast, and security-conscious Point of Sale (POS) system for **Isay Fried Chicken**.
-Built with Next.js App Router, TypeScript, NextAuth.js, MongoDB/Mongoose, Tailwind CSS, and shadcn/ui.
+Built with Next.js App Router, TypeScript, Auth.js v5, MongoDB/Mongoose, Tailwind CSS, and shadcn/ui.
+
+> Live demo: add your Vercel + MongoDB Atlas URLs here after deployment.
+
+## Screenshots
+
+Screenshots are captured from the local app and should be refreshed whenever the UI changes.
+
+| POS | Kitchen | Dashboard | Receipt |
+| --- | --- | --- | --- |
+| ![POS screen](docs/screenshots/pos.png) | ![Kitchen display](docs/screenshots/kitchen.png) | ![Dashboard](docs/screenshots/dashboard.png) | ![Receipt](docs/screenshots/receipt.png) |
 
 ## Features
 
-- **Authentication & roles** — NextAuth.js with JWT sessions and 4 roles: Admin, Manager, Cashier, Kitchen Staff. Protected routes via Next.js proxy.
+- **Authentication & roles** — Auth.js v5 with JWT sessions and 4 roles: Admin, Manager, Cashier, Kitchen Staff. Protected routes via Next.js middleware.
 - **Dashboard** — daily sales, orders, pending orders, low-stock alerts, best sellers, 7-day chart, and quick action buttons.
 - **POS screen** — product grid with categories, search, cart with quantity + notes + discounts, order types (Dine-in / Takeout / Delivery), customer & table input, payment methods (Cash / GCash / Card / Split), receipt preview, and print.
 - **Product management** — CRUD with image URL, price, cost, stock, low-stock alert, category, and availability.
@@ -16,16 +26,16 @@ Built with Next.js App Router, TypeScript, NextAuth.js, MongoDB/Mongoose, Tailwi
 - **Orders** — all/pending/preparing/ready/completed/cancelled views, order detail page with status transitions, generated order numbers, and timestamps.
 - **Kitchen display** — large cards, overdue highlighting, special-instructions visible, one-tap status transitions.
 - **Customers** — CRUD with phone, address, notes, total orders, total spent. Customers linkable to orders.
-- **Reports & analytics** — daily / 7d / 30d / month / yesterday ranges; revenue, profit, average order value; sales by payment & order type; best sellers.
+- **Reports & analytics** — daily / 7d / 30d / month / yesterday ranges; revenue, profit, average order value; sales by payment & order type; best sellers; CSV/PDF exports.
 - **Employees (admin only)** — view, add, edit role, deactivate users.
-- **Receipt** — branded, print-friendly 80mm-style receipt with business info, items, totals, payment, and thank-you message.
+- **Receipt** — branded, print-friendly 80mm-style receipt with business info, items, totals, payment, thank-you message, and Web Serial thermal-printer scaffold.
 - **Settings (admin)** — business info, tax %, currency, low-stock default, receipt footer, payment method toggles.
 
 
 ## Tech stack
 
 - [Next.js 16](https://nextjs.org/) (App Router) + TypeScript
-- [NextAuth.js 4](https://next-auth.js.org/) with Credentials provider (JWT sessions)
+- [Auth.js v5](https://authjs.dev/) with Credentials provider (JWT sessions)
 - [MongoDB Atlas](https://www.mongodb.com/atlas) + [Mongoose 8](https://mongoosejs.com/)
 - [Tailwind CSS](https://tailwindcss.com/) + shadcn/ui patterns + [Radix UI](https://www.radix-ui.com/)
 - [Lucide React](https://lucide.dev/) for icons
@@ -38,6 +48,7 @@ Built with Next.js App Router, TypeScript, NextAuth.js, MongoDB/Mongoose, Tailwi
 ```bash
 # 1. Install deps
 npm install
+# or: pnpm install
 
 # 2. Copy env template and fill in values
 cp .env.example .env.local
@@ -45,9 +56,17 @@ cp .env.example .env.local
 
 # 3. Seed the database (prints generated one-time passwords)
 npm run seed
+# or: pnpm seed
 
 # 4. Run the dev server
 npm run dev
+# or: pnpm dev
+```
+
+Docker option:
+
+```bash
+docker compose up --build
 ```
 
 Open <http://localhost:3000>. You'll be redirected to the login page.
@@ -93,6 +112,8 @@ Optional:
 - `SEED_MANAGER_EMAIL`, `SEED_MANAGER_PASSWORD`, `SEED_MANAGER_NAME` — overrides for the seeded manager account
 - `SEED_CASHIER_EMAIL`, `SEED_CASHIER_PASSWORD`, `SEED_CASHIER_NAME` — overrides for the seeded cashier account
 - `SEED_KITCHEN_EMAIL`, `SEED_KITCHEN_PASSWORD`, `SEED_KITCHEN_NAME` — overrides for the seeded kitchen account
+- `PAYMONGO_SECRET_KEY`, `PAYMONGO_PUBLIC_KEY`, `PAYMONGO_WEBHOOK_SECRET` — sandbox/production PayMongo credentials
+- `TRUST_PROXY_HEADERS` — set to `true` behind a trusted reverse proxy
 
 ## Project structure
 
@@ -109,8 +130,9 @@ src/
 │   │   ├── customers/         # Customer CRUD
 │   │   ├── reports/           # Sales analytics
 │   │   ├── employees/         # User management (admin)
-│   │   └── settings/          # Business / payment settings (admin)
-│   ├── api/auth/[...nextauth] # NextAuth handler
+│   │   ├── settings/          # Business / payment settings (admin)
+│   │   └── audit/             # Audit log review (admin)
+│   ├── api/auth/[...nextauth] # Auth.js route handler
 │   ├── login/                 # Login page
 │   ├── layout.tsx             # Root layout + providers
 │   └── globals.css            # Theme + print styles
@@ -134,7 +156,7 @@ src/
 │   └── utils.ts               # Formatting helpers
 ├── models/                    # Mongoose schemas
 ├── server/                    # Server actions (CRUD, inventory, analytics)
-├── proxy.ts                   # Auth route protection (Next.js 16 Proxy convention)
+├── middleware.ts              # Auth route protection
 └── types/                     # Shared TS types
 scripts/seed.ts                # Seed script for products, users, settings
 ```
@@ -147,6 +169,7 @@ npm run build     # Production build
 npm run start     # Run production server
 npm run lint      # Lint with ESLint
 npm run seed      # Seed the database
+npm run test:e2e  # Playwright E2E smoke test with axe checks
 ```
 
 ## Branding
@@ -160,16 +183,17 @@ npm run seed      # Seed the database
 
 ## Testing
 
-This project uses [Vitest](https://vitest.dev/) for unit tests.
+This project uses [Vitest](https://vitest.dev/) for unit tests and [Playwright](https://playwright.dev/) with axe-core for E2E/accessibility smoke testing.
 
 ```bash
 npm test            # Run unit tests once
 npm run test:watch  # Watch mode
 npm run test:coverage   # Generate coverage report (HTML + lcov)
+npm run test:e2e        # Login → POS order → kitchen flow + accessibility checks
 ```
 
 Tests live next to the code they cover, under `src/**/__tests__/*.test.ts`.
-Coverage includes money/stock validation and authentication rate-limiting logic.
+Coverage includes money/stock validation, authentication throttling, permissions, rate limiting, and order workflow rules.
 
 ## CI
 
@@ -179,20 +203,21 @@ Every push to `main` and every pull request runs through [GitHub Actions](.githu
 2. `npm run lint`
 3. `npm run typecheck`
 4. `npm test`
-5. `npm run build`
+5. `npm run test:e2e`
+6. `npm run build`
 
 Dependabot is configured (`.github/dependabot.yml`) to open grouped weekly PRs for npm dependencies and monthly PRs for GitHub Actions.
 
-## Roadmap
+## Release notes
 
-Tracked follow-ups for production hardening:
+See [CHANGELOG.md](CHANGELOG.md) for completed hardening and product improvements.
 
-- [ ] Forced password rotation on first login for seeded accounts
-- [ ] Audit log for admin actions (employee changes, settings edits, refunds)
-- [ ] E2E smoke tests with Playwright (login → place order → kitchen → complete)
-- [ ] Multi-branch / multi-store support
-- [ ] Receipt thermal printer integration (currently HTML print only)
-- [ ] Live demo deployment
+## Deployment
+
+1. Create a MongoDB Atlas database and set `MONGODB_URI`.
+2. Deploy the app to Vercel with `NEXTAUTH_URL`, `NEXTAUTH_SECRET`, and seed/password variables set.
+3. Run `npm run seed` once against the production database with explicit `SEED_*_PASSWORD` values.
+4. Add the deployed URL to the live demo link above.
 
 ## License
 
