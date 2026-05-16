@@ -42,6 +42,13 @@ async function clearFailedLoginState(userId: string) {
   });
 }
 
+// In dev/preview tunnels the connection from the reverse proxy to the dev
+// server is plain HTTP. Force a consistent cookie name + non-Secure flag so
+// signin (which sees HTTP) and the proxy middleware (which may see HTTPS via
+// forwarded headers) agree on the cookie to read.
+const cookieAcrossDevTunnel =
+  process.env.NEXTAUTH_FORCE_NONSECURE_COOKIES === "true";
+
 export const authOptions: NextAuthOptions = {
   session: {
     strategy: "jwt",
@@ -52,6 +59,39 @@ export const authOptions: NextAuthOptions = {
     maxAge: SESSION_MAX_AGE_SECONDS,
   },
   pages: { signIn: "/login" },
+  ...(cookieAcrossDevTunnel
+    ? {
+        useSecureCookies: false,
+        cookies: {
+          sessionToken: {
+            name: "next-auth.session-token",
+            options: {
+              httpOnly: true,
+              sameSite: "lax" as const,
+              path: "/",
+              secure: false,
+            },
+          },
+          csrfToken: {
+            name: "next-auth.csrf-token",
+            options: {
+              httpOnly: true,
+              sameSite: "lax" as const,
+              path: "/",
+              secure: false,
+            },
+          },
+          callbackUrl: {
+            name: "next-auth.callback-url",
+            options: {
+              sameSite: "lax" as const,
+              path: "/",
+              secure: false,
+            },
+          },
+        },
+      }
+    : {}),
   providers: [
     CredentialsProvider({
       name: "Credentials",
