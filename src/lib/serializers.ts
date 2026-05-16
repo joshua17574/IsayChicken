@@ -9,6 +9,8 @@ import type {
   PurchaseItemDoc,
 } from "@/models/PurchaseBatch";
 import type { SettingsDoc } from "@/models/Settings";
+import type { SliceRecordDoc } from "@/models/SliceRecord";
+import type { StandardPackDoc } from "@/models/StandardPack";
 import type { SupplierDoc } from "@/models/Supplier";
 import type { UserDoc } from "@/models/User";
 import type {
@@ -22,6 +24,8 @@ import type {
   SerializedPurchaseBatch,
   SerializedPurchaseItem,
   SerializedSettings,
+  SerializedSliceRecord,
+  SerializedStandardPack,
   SerializedSupplier,
   SerializedUser,
 } from "@/types";
@@ -195,6 +199,46 @@ export function serializeDelivery(doc: DeliveryDoc): SerializedDelivery {
     totalAmount: doc.totalAmount,
     deliveryDate: doc.deliveryDate.toISOString(),
     remarks: doc.remarks ?? "",
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+export function serializeSliceRecord(
+  doc: SliceRecordDoc,
+): SerializedSliceRecord {
+  return {
+    id: id(doc._id),
+    mainProductId: doc.mainProduct ? id(doc.mainProduct) : null,
+    mainProductName: doc.mainProductName,
+    slicedProductId: doc.slicedProduct ? id(doc.slicedProduct) : null,
+    slicedProductName: doc.slicedProductName,
+    quantityToSlice: doc.quantityToSlice,
+    actualSlicedPcs: doc.actualSlicedPcs,
+    standardPacking: doc.standardPacking,
+    actualPacks: doc.actualPacks,
+    variance: doc.variance,
+    kilos: doc.kilos,
+    bags: doc.bags,
+    butal: doc.butal,
+    slicingDate: doc.slicingDate.toISOString(),
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+export function serializeStandardPack(
+  doc: StandardPackDoc,
+): SerializedStandardPack {
+  return {
+    id: id(doc._id),
+    wholeChickenId: doc.wholeChicken ? id(doc.wholeChicken) : null,
+    wholeChickenName: doc.wholeChickenName,
+    productId: doc.product ? id(doc.product) : null,
+    productName: doc.productName,
+    standardPacking: doc.standardPacking,
+    standardSlice: doc.standardSlice,
+    chickenSizeType: doc.chickenSizeType ?? "-",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
