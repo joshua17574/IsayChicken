@@ -119,23 +119,32 @@ export function createMongoLoginRateLimiter({
     const resetAt = new Date(currentTime + windowMs);
     const collection = mongoose.connection.collection<LoginAttemptDoc>("loginattempts");
 
-    const result = await collection.findOneAndUpdate(
-      {
-        key,
-        $or: [{ resetAt: { $lte: new Date(currentTime) } }, { resetAt: { $exists: false } }],
-      },
-      { $set: { key, count: 1, resetAt } },
+    const currentDate = new Date(currentTime);
+    const expiredOrMissing = {
+      $lte: [{ $ifNull: ["$resetAt", new Date(0)] }, currentDate],
+    };
+
+    const doc = await collection.findOneAndUpdate(
+      { key },
+      [
+        {
+          $set: {
+            key,
+            count: {
+              $cond: [
+                expiredOrMissing,
+                1,
+                { $add: [{ $ifNull: ["$count", 0] }, 1] },
+              ],
+            },
+            resetAt: {
+              $cond: [expiredOrMissing, resetAt, "$resetAt"],
+            },
+          },
+        },
+      ],
       { upsert: true, returnDocument: "after" },
     );
-
-    let doc = result;
-    if (!doc) {
-      doc = await LoginAttempt.findOneAndUpdate(
-        { key },
-        { $inc: { count: 1 } },
-        { new: true, upsert: true, setDefaultsOnInsert: true },
-      ).lean();
-    }
 
     const count = doc?.count ?? 1;
     const docResetAt = doc?.resetAt ? new Date(doc.resetAt).getTime() : resetAt.getTime();
