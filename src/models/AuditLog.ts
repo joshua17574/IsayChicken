@@ -22,11 +22,11 @@ export interface AuditLogDoc {
   _id: string;
   action: AuditAction;
   actorId?: string | null;
-  actorEmail?: string | null;
+  actorUsername?: string | null;
   entity?: string | null;
   entityId?: string | null;
   targetUserId?: string | null;
-  targetUserEmail?: string | null;
+  targetUsername?: string | null;
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
   ip?: string | null;
@@ -40,11 +40,11 @@ const AuditLogSchema = new Schema<AuditLogDoc>(
   {
     action: { type: String, required: true, index: true },
     actorId: { type: String, default: null, index: true },
-    actorEmail: { type: String, default: null },
+    actorUsername: { type: String, default: null },
     entity: { type: String, default: null, index: true },
     entityId: { type: String, default: null, index: true },
     targetUserId: { type: String, default: null, index: true },
-    targetUserEmail: { type: String, default: null },
+    targetUsername: { type: String, default: null },
     before: { type: Schema.Types.Mixed, default: null },
     after: { type: Schema.Types.Mixed, default: null },
     ip: { type: String, default: null },

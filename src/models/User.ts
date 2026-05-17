@@ -4,7 +4,7 @@ import { ROLES, type Role } from "@/lib/constants";
 export interface UserDoc {
   _id: string;
   name: string;
-  email: string;
+  username: string;
   passwordHash: string;
   role: Role;
   active: boolean;
@@ -23,7 +23,7 @@ export interface UserDoc {
 const UserSchema = new Schema<UserDoc>(
   {
     name: { type: String, required: true, trim: true },
-    email: {
+    username: {
       type: String,
       required: true,
       unique: true,

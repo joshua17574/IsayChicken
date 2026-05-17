@@ -23,7 +23,7 @@ export function AppShell({
   activeBranchId,
   children,
 }: {
-  user: { id: string; name: string; email: string; role: Role };
+  user: { id: string; name: string; username: string; role: Role };
   notifications: {
     lowStock: { id: string; name: string; stock: number }[];
     pendingOrders: number;

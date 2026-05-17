@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export function ChangePasswordForm({ email }: { email: string }) {
+export function ChangePasswordForm({ username }: { username: string }) {
   const router = useRouter();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -38,7 +38,7 @@ export function ChangePasswordForm({ email }: { email: string }) {
       }
 
       const signInResult = await signIn("credentials", {
-        email,
+        username,
         password: newPassword,
         redirect: false,
       });

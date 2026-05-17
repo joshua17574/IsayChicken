@@ -30,7 +30,7 @@ export function Topbar({
   activeBranchId,
   onOpenMobileNav,
 }: {
-  user: { id: string; name: string; email: string; role: Role };
+  user: { id: string; name: string; username: string; role: Role };
   notifications: {
     lowStock: LowStockItem[];
     pendingOrders: number;
@@ -65,7 +65,7 @@ export function Topbar({
       .filter(Boolean)
       .slice(0, 2)
       .join("")
-      .toUpperCase() || user.email[0]?.toUpperCase() || "U";
+      .toUpperCase() || user.username[0]?.toUpperCase() || "U";
 
   return (
     <nav className="sticky top-0 z-30 flex h-16 w-full items-center border-b border-emerald-100/70 bg-white/85 px-4 backdrop-blur-md shadow-[0_1px_0_rgba(16,185,129,0.06),0_8px_24px_-16px_rgba(15,23,42,0.08)]">
@@ -241,7 +241,7 @@ export function Topbar({
                       {user.name || "Account"}
                     </p>
                     <p className="truncate text-xs text-muted-foreground">
-                      {user.email}
+                      @{user.username}
                     </p>
                   </div>
                 </div>

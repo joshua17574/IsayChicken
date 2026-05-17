@@ -58,22 +58,22 @@ export const authOptions = {
     CredentialsProvider({
       name: "Credentials",
       credentials: {
-        email: { label: "Email", type: "email" },
+        username: { label: "Username", type: "text" },
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials, request) {
-        const email =
-          typeof credentials?.email === "string"
-            ? credentials.email.trim().toLowerCase()
+        const username =
+          typeof credentials?.username === "string"
+            ? credentials.username.trim().toLowerCase()
             : "";
         const password =
           typeof credentials?.password === "string" ? credentials.password : "";
-        if (!email || !password) return null;
+        if (!username || !password) return null;
 
-        const key = buildLoginAttemptKey(email, request);
+        const key = buildLoginAttemptKey(username, request);
         if ((await authLoginLimiter.check(key)).limited) return null;
         await dbConnect();
-        const user = await User.findOne({ email });
+        const user = await User.findOne({ username });
         if (!user || !user.active) return null;
         if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) return null;
 
@@ -91,7 +91,7 @@ export const authOptions = {
         return {
           id: String(user._id),
           name: user.name,
-          email: user.email,
+          username: user.username,
           role: user.role,
           forcePasswordChange: force,
         };
@@ -126,7 +126,7 @@ export const getCurrentUser = cache(async function getCurrentUser() {
   return {
     id: String(user._id),
     name: user.name ?? "",
-    email: user.email ?? "",
+    username: user.username ?? "",
     role: (user.role ?? "cashier") as Role,
     branchId: user.branchId ?? "main",
     allowedBranchIds: user.allowedBranchIds ?? [],

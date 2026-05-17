@@ -40,7 +40,7 @@ export function UserForm({
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
     name: user?.name ?? "",
-    email: user?.email ?? "",
+    username: user?.username ?? "",
     password: "",
     role: (user?.role ?? "cashier") as Role,
     active: user?.active ?? true,
@@ -91,12 +91,13 @@ export function UserForm({
             />
           </div>
           <div>
-            <Label className="text-xs">Email</Label>
+            <Label className="text-xs">Username</Label>
             <Input
-              type="email"
+              type="text"
               required
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
+              autoComplete="username"
+              value={form.username}
+              onChange={(e) => setForm({ ...form, username: e.target.value })}
             />
           </div>
           <div>
