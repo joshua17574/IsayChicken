@@ -115,6 +115,7 @@ export function serializeOrderItem(item: OrderItemDoc): SerializedOrderItem {
   return {
     productId: id(item.productId),
     name: item.name,
+    category: item.category ?? "",
     price: asMoney(item.price),
     cost: asMoney(item.cost),
     quantity: item.quantity,
@@ -128,6 +129,7 @@ export function serializeOrder(doc: OrderDoc): SerializedOrder {
   return {
     id: id(doc._id),
     orderNumber: doc.orderNumber,
+    clientOrderId: doc.clientOrderId ?? undefined,
     items: doc.items.map(serializeOrderItem),
     customerName: doc.customerName,
     customerId: doc.customerId ? id(doc.customerId) : null,

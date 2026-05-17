@@ -17,7 +17,7 @@ type GlobalWithMongoose = typeof globalThis & {
   };
 };
 
-const globalWithMongoose = global as GlobalWithMongoose;
+const globalWithMongoose = globalThis as GlobalWithMongoose;
 
 const cached =
   globalWithMongoose._mongooseCache ??
