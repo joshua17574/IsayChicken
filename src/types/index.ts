@@ -67,6 +67,7 @@ export type SerializedCustomer = {
 export type SerializedOrderItem = {
   productId: string;
   name: string;
+  category?: string;
   price: number;
   cost: number;
   quantity: number;
@@ -83,6 +84,7 @@ export type SerializedSplitPayment = {
 export type SerializedOrder = {
   id: string;
   orderNumber: string;
+  clientOrderId?: string;
   items: SerializedOrderItem[];
   customerName?: string;
   customerId?: string | null;

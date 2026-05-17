@@ -278,6 +278,10 @@ export function PosScreen({
       }
     }
     setSubmitting(true);
+    const clientOrderId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : undefined;
     try {
       const order = await createOrder({
         items: cart.map((c) => ({
@@ -305,6 +309,7 @@ export function PosScreen({
         notes,
         discount,
         taxPercent: settings.taxPercent,
+        clientOrderId,
       });
       setLastOrder(order);
       setConfirmOpen(false);
@@ -313,7 +318,6 @@ export function PosScreen({
       router.refresh();
       toast.success(`Order ${order.orderNumber} placed`);
     } catch (err) {
-      console.error(err);
       const message = err instanceof Error ? err.message : "Failed to create order";
       toast.error(message);
     } finally {

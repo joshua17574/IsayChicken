@@ -14,6 +14,7 @@ import { moneyField } from "@/lib/money";
 export interface OrderItemDoc {
   productId: Types.ObjectId;
   name: string;
+  category?: string;
   price: number;
   cost: number;
   quantity: number;
@@ -30,6 +31,7 @@ export interface SplitPaymentDoc {
 export interface OrderDoc {
   _id: string;
   orderNumber: string;
+  clientOrderId?: string;
   items: OrderItemDoc[];
   customerName?: string;
   customerId?: Types.ObjectId | null;
@@ -66,6 +68,7 @@ const OrderItemSchema = new Schema<OrderItemDoc>(
   {
     productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
     name: { type: String, required: true },
+    category: { type: String, default: "" },
     price: moneyField({ required: true }),
     cost: moneyField({ required: true, default: 0 }),
     quantity: { type: Number, required: true, min: 1 },
@@ -79,6 +82,7 @@ const OrderItemSchema = new Schema<OrderItemDoc>(
 const OrderSchema = new Schema<OrderDoc>(
   {
     orderNumber: { type: String, required: true, unique: true, index: true },
+    clientOrderId: { type: String, default: null },
     items: { type: [OrderItemSchema], default: [] },
     customerName: { type: String, default: "" },
     customerId: {
@@ -126,6 +130,13 @@ const OrderSchema = new Schema<OrderDoc>(
 OrderSchema.index({ branchId: 1, createdAt: -1, status: 1 });
 OrderSchema.index({ branchId: 1, customerId: 1, createdAt: -1 });
 OrderSchema.index({ branchId: 1, paymentMethod: 1, createdAt: -1 });
+OrderSchema.index(
+  { branchId: 1, clientOrderId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { clientOrderId: { $type: "string" } },
+  },
+);
 
 const Order: Model<OrderDoc> =
   (models.Order as Model<OrderDoc>) || model<OrderDoc>("Order", OrderSchema);
