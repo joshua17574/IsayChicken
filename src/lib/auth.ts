@@ -9,6 +9,7 @@ import {
 } from "@/lib/login-rate-limit";
 import { authConfig } from "@/lib/auth-config";
 import { dbConnect } from "@/lib/mongodb";
+import { mustChangePassword } from "@/lib/password-change";
 import User from "@/models/User";
 import type { Role } from "@/lib/constants";
 import { canAccessPermission, type Permission } from "@/lib/permissions";
@@ -86,16 +87,13 @@ export const authOptions = {
           authLoginLimiter.clear(key),
           clearFailedLoginState(String(user._id)),
         ]);
-        const passwordChangeRequired = Boolean(
-          user.forcePasswordChange || user.passwordChangeRequired,
-        );
+        const force = mustChangePassword(user);
         return {
           id: String(user._id),
           name: user.name,
           email: user.email,
           role: user.role,
-          forcePasswordChange: passwordChangeRequired,
-          passwordChangeRequired,
+          forcePasswordChange: force,
         };
       },
     }),
@@ -130,12 +128,9 @@ export const getCurrentUser = cache(async function getCurrentUser() {
     name: user.name ?? "",
     email: user.email ?? "",
     role: (user.role ?? "cashier") as Role,
-    forcePasswordChange: Boolean(
-      user.forcePasswordChange || user.passwordChangeRequired,
-    ),
-    passwordChangeRequired: Boolean(
-      user.forcePasswordChange || user.passwordChangeRequired,
-    ),
+    branchId: user.branchId ?? "main",
+    allowedBranchIds: user.allowedBranchIds ?? [],
+    forcePasswordChange: mustChangePassword(user),
   };
 });
 

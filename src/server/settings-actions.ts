@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
+import { DEFAULT_BRANCH_ID, getActiveBranchId } from "@/lib/branch";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeSettings } from "@/lib/serializers";
 import Settings from "@/models/Settings";
@@ -34,8 +35,13 @@ export async function updateSettings(input: SettingsInput) {
   if (!user || user.role !== "admin") throw new Error("Forbidden");
   const data = schema.parse(input);
   await dbConnect();
-  let doc = await Settings.findOne();
-  if (!doc) doc = await Settings.create({});
+  await Settings.updateMany(
+    { branchId: { $exists: false } },
+    { $set: { branchId: DEFAULT_BRANCH_ID } },
+  );
+  const branchId = await getActiveBranchId();
+  let doc = await Settings.findOne({ branchId });
+  if (!doc) doc = await Settings.create({ branchId });
   const before = {
     businessName: doc.businessName,
     address: doc.address,

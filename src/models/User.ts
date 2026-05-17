@@ -11,9 +11,11 @@ export interface UserDoc {
   failedLoginAttempts: number;
   lockedUntil?: Date | null;
   forcePasswordChange: boolean;
+  /** @deprecated retained only so legacy rows still mark a user as locked out; new code writes `forcePasswordChange`. */
   passwordChangeRequired: boolean;
   passwordChangedAt?: Date | null;
   branchId: string;
+  allowedBranchIds: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,6 +45,7 @@ const UserSchema = new Schema<UserDoc>(
     passwordChangeRequired: { type: Boolean, default: false },
     passwordChangedAt: { type: Date, default: null },
     branchId: { type: String, default: "main", index: true },
+    allowedBranchIds: { type: [String], default: [] },
   },
   { timestamps: true },
 );

@@ -4,13 +4,14 @@ import { LockKeyhole } from "lucide-react";
 
 import { ChangePasswordForm } from "@/components/change-password-form";
 import { getCurrentUser } from "@/lib/auth";
+import { mustChangePassword } from "@/lib/password-change";
 
 export const metadata: Metadata = { title: "Change password" };
 
 export default async function ChangePasswordPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (!user.forcePasswordChange && !user.passwordChangeRequired) {
+  if (!mustChangePassword(user)) {
     redirect("/dashboard");
   }
 

@@ -50,8 +50,9 @@ export async function POST(request: Request) {
   }
 
   user.passwordHash = await bcrypt.hash(parsed.data.newPassword, BCRYPT_ROUNDS);
+  // forcePasswordChange is canonical; the schema's pre-save hook keeps the
+  // deprecated passwordChangeRequired in sync for legacy callers.
   user.forcePasswordChange = false;
-  user.passwordChangeRequired = false;
   user.passwordChangedAt = new Date();
   user.failedLoginAttempts = 0;
   user.lockedUntil = null;

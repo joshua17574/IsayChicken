@@ -14,6 +14,7 @@ export type SerializedUser = {
   role: Role;
   active: boolean;
   branchId: string;
+  allowedBranchIds: string[];
   createdAt: string;
 };
 

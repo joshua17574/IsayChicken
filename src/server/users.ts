@@ -26,6 +26,8 @@ const createSchema = z.object({
   role: z.enum(ROLES),
   active: z.boolean().optional().default(true),
   forcePasswordChange: z.boolean().optional().default(true),
+  branchId: z.string().trim().min(1).optional().default("main"),
+  allowedBranchIds: z.array(z.string().trim().min(1)).optional().default([]),
 });
 
 const updateSchema = z.object({
@@ -39,6 +41,8 @@ const updateSchema = z.object({
   role: z.enum(ROLES),
   active: z.union([z.boolean(), z.string()]).transform((v) => v === true || v === "true" || v === "on"),
   forcePasswordChange: z.boolean().optional(),
+  branchId: z.string().trim().min(1).optional(),
+  allowedBranchIds: z.array(z.string().trim().min(1)).optional(),
 });
 
 const resetPasswordSchema = z.object({
@@ -131,7 +135,20 @@ export async function createUser(input: UserCreateInput): Promise<SerializedUser
   const existing = await User.findOne({ email });
   if (existing) throw new Error("Email already in use");
   const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
-  const doc = await User.create({ name: data.name, email, passwordHash, role: data.role, active: data.active, failedLoginAttempts: 0, lockedUntil: null, forcePasswordChange: data.forcePasswordChange, passwordChangeRequired: data.forcePasswordChange, passwordChangedAt: null });
+  const doc = await User.create({
+    name: data.name,
+    email,
+    passwordHash,
+    role: data.role,
+    active: data.active,
+    failedLoginAttempts: 0,
+    lockedUntil: null,
+    forcePasswordChange: data.forcePasswordChange,
+    passwordChangeRequired: data.forcePasswordChange,
+    passwordChangedAt: null,
+    branchId: data.branchId,
+    allowedBranchIds: data.allowedBranchIds,
+  });
   await writeAuditLog({ action: "user.create", actor, target: doc, metadata: { role: data.role, active: data.active, forcePasswordChange: data.forcePasswordChange } });
   revalidatePath("/employees");
   return serializeUser(doc.toObject() as never);
@@ -152,6 +169,12 @@ export async function updateUser(id: string, input: UserUpdateInput) {
   if (typeof data.forcePasswordChange === "boolean") {
     doc.forcePasswordChange = data.forcePasswordChange;
     doc.passwordChangeRequired = data.forcePasswordChange;
+  }
+  if (typeof data.branchId === "string") {
+    doc.branchId = data.branchId;
+  }
+  if (Array.isArray(data.allowedBranchIds)) {
+    doc.allowedBranchIds = data.allowedBranchIds;
   }
   if (data.password) {
     doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);

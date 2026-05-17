@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { canAccess, getCurrentUser } from "@/lib/auth";
-import { BRANCH_COOKIE } from "@/lib/branch";
+import { BRANCH_COOKIE, canActInBranch } from "@/lib/branch";
 import { dbConnect } from "@/lib/mongodb";
 import Branch from "@/models/Branch";
 
@@ -13,6 +13,10 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   const branchId = typeof body?.branchId === "string" ? body.branchId.trim() : "";
   if (!branchId) return NextResponse.json({ error: "Branch is required" }, { status: 400 });
+
+  if (!canActInBranch(user, branchId)) {
+    return NextResponse.json({ error: "Forbidden for this branch" }, { status: 403 });
+  }
 
   await dbConnect();
   const branch = await Branch.findOne({ branchId, active: true }).lean();
