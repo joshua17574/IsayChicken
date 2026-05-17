@@ -10,8 +10,6 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUSES,
   INVENTORY_ACTIONS,
-  DEFAULT_CATEGORIES,
-  BUSINESS,
 } from "../constants";
 
 describe("constant arrays are non-empty and unique", () => {
@@ -22,7 +20,6 @@ describe("constant arrays are non-empty and unique", () => {
     ["PAYMENT_METHODS", PAYMENT_METHODS],
     ["PAYMENT_STATUSES", PAYMENT_STATUSES],
     ["INVENTORY_ACTIONS", INVENTORY_ACTIONS],
-    ["DEFAULT_CATEGORIES", DEFAULT_CATEGORIES],
   ];
 
   for (const [name, arr] of checks) {
@@ -58,26 +55,6 @@ describe("label maps cover every enum value", () => {
     for (const method of PAYMENT_METHODS) {
       expect(PAYMENT_METHOD_LABELS[method]).toBeTruthy();
     }
-  });
-});
-
-describe("BUSINESS defaults", () => {
-  it("has a positive default tax percent in plausible PH range", () => {
-    expect(BUSINESS.defaultTaxPercent).toBeGreaterThanOrEqual(0);
-    expect(BUSINESS.defaultTaxPercent).toBeLessThanOrEqual(20);
-  });
-
-  it("has a non-negative default low stock threshold", () => {
-    expect(BUSINESS.defaultLowStock).toBeGreaterThanOrEqual(0);
-  });
-
-  it("uses the peso currency symbol", () => {
-    expect(BUSINESS.currencySymbol).toBe("₱");
-  });
-
-  it("has a non-empty business name and receipt footer", () => {
-    expect(BUSINESS.name.length).toBeGreaterThan(0);
-    expect(BUSINESS.receiptFooter.length).toBeGreaterThan(0);
   });
 });
 

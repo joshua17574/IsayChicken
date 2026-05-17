@@ -1,5 +1,4 @@
 import { Schema, model, models, type Model } from "mongoose";
-import { BUSINESS } from "@/lib/constants";
 
 export interface SettingsDoc {
   _id: string;
@@ -24,13 +23,13 @@ export interface SettingsDoc {
 const SettingsSchema = new Schema<SettingsDoc>(
   {
     branchId: { type: String, required: true, default: "main", index: true },
-    businessName: { type: String, default: BUSINESS.name },
-    address: { type: String, default: BUSINESS.address },
-    phone: { type: String, default: BUSINESS.phone },
-    currencySymbol: { type: String, default: BUSINESS.currencySymbol },
-    taxPercent: { type: Number, default: BUSINESS.defaultTaxPercent },
-    lowStockDefault: { type: Number, default: BUSINESS.defaultLowStock },
-    receiptFooter: { type: String, default: BUSINESS.receiptFooter },
+    businessName: { type: String, default: "" },
+    address: { type: String, default: "" },
+    phone: { type: String, default: "" },
+    currencySymbol: { type: String, default: "₱" },
+    taxPercent: { type: Number, default: 12 },
+    lowStockDefault: { type: Number, default: 10 },
+    receiptFooter: { type: String, default: "" },
     paymentMethods: {
       cash: { type: Boolean, default: true },
       gcash: { type: Boolean, default: true },

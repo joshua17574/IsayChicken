@@ -317,10 +317,10 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
         </span>
         <div className="leading-tight">
           <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-200/80">
-            Isay Fried Chicken
+            POS System
           </p>
           <p className="font-display text-[15px] font-extrabold text-white">
-            Point of Sale
+            Dashboard
           </p>
         </div>
       </div>

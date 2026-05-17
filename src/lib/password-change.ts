@@ -7,7 +7,7 @@
  * field is set.
  */
 
-export type PasswordChangeFlagShape = {
+type PasswordChangeFlagShape = {
   forcePasswordChange?: boolean | null;
   /** @deprecated kept for legacy DB rows; new code reads forcePasswordChange */
   passwordChangeRequired?: boolean | null;

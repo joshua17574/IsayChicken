@@ -67,7 +67,7 @@ export function AppShell({
 
       <footer className="mt-4 border-t border-emerald-100/70 bg-white/70 px-6 py-4 text-center backdrop-blur">
         <p className="text-xs font-medium text-slate-500">
-          © {new Date().getFullYear()} ISAY Fried Chicken — Crafted with care.
+          © {new Date().getFullYear()} POS System
         </p>
       </footer>
     </div>

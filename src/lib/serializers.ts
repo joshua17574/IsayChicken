@@ -111,7 +111,7 @@ export function serializeCustomer(doc: CustomerDoc): SerializedCustomer {
   };
 }
 
-export function serializeOrderItem(item: OrderItemDoc): SerializedOrderItem {
+function serializeOrderItem(item: OrderItemDoc): SerializedOrderItem {
   return {
     productId: id(item.productId),
     name: item.name,
@@ -177,7 +177,7 @@ export function serializeInventoryLog(
   };
 }
 
-export function serializePurchaseItem(
+function serializePurchaseItem(
   item: PurchaseItemDoc,
 ): SerializedPurchaseItem {
   return {
@@ -261,7 +261,7 @@ export function serializeStandardPack(
   };
 }
 
-export function serializeSaleItem(item: SaleItemDoc): SerializedSaleItem {
+function serializeSaleItem(item: SaleItemDoc): SerializedSaleItem {
   return {
     productId: item.productId ? id(item.productId) : null,
     productName: item.productName,

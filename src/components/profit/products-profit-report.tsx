@@ -1,6 +1,5 @@
 import { CalendarRange, Inbox } from "lucide-react";
 
-import { BUSINESS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils";
 import type { ProductsProfitReport } from "@/server/profit";
 
@@ -216,7 +215,7 @@ function ReportHeader({
     <>
       <div className="hidden flex-col items-center gap-1 border-b border-slate-200 px-6 py-4 text-center print:flex">
         <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          {BUSINESS.name}
+          Products Profit
         </h1>
         <p className="text-sm font-semibold uppercase tracking-wide text-slate-700">
           {title}

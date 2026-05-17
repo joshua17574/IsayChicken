@@ -92,7 +92,7 @@ export function LoginForm() {
             </div>
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brand-700">
-                Isay Fried Chicken
+                POS System
               </p>
               <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900">
                 Welcome back

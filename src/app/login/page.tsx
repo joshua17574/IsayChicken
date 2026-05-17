@@ -42,10 +42,10 @@ function DbNotConfigured() {
               <Drumstick className="h-8 w-8" />
             </div>
             <h1 className="font-display text-3xl font-extrabold tracking-tight text-slate-900">
-              Isay Fried Chicken
+              POS System
             </h1>
             <p className="text-sm text-muted-foreground">
-              Point of Sale System
+              Point of Sale
             </p>
           </div>
           <div className="surface-card overflow-hidden">

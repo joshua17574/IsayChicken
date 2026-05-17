@@ -56,36 +56,3 @@ export const INVENTORY_ACTIONS = [
   "return",
 ] as const;
 export type InventoryAction = (typeof INVENTORY_ACTIONS)[number];
-
-export const DEFAULT_CATEGORIES = [
-  "Fried Chicken",
-  "Rice Meals",
-  "Burgers",
-  "Snacks",
-  "Drinks",
-  "Add-ons",
-  "Combos",
-];
-
-export const BUSINESS = {
-  name: "Isay Fried Chicken",
-  address: "",
-  phone: "",
-  currencySymbol: "₱",
-  defaultTaxPercent: 12,
-  defaultLowStock: 10,
-  receiptFooter: "Thank you for ordering at Isay Fried Chicken!",
-};
-
-export const PAGE_LIMITS = {
-  customers: 100,
-  suppliers: 10,
-  sales: 50,
-  deliveries: 50,
-  orders: 200,
-  auditLogs: 150,
-  payments: 50,
-  products: 10,
-  users: 10,
-  expenses: 50,
-} as const;

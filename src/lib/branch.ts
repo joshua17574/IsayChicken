@@ -5,11 +5,6 @@ import { getCurrentUser } from "@/lib/auth";
 export const DEFAULT_BRANCH_ID = "main";
 export const BRANCH_COOKIE = "isay_branch";
 
-export type BranchContext = {
-  branchId: string;
-  name: string;
-};
-
 type BranchAccessSubject = {
   role?: string;
   branchId?: string | null;
@@ -50,8 +45,4 @@ export async function getActiveBranchId(): Promise<string> {
   if (!requested) return home;
   if (canActInBranch(user, requested)) return requested;
   return home;
-}
-
-export function branchFilter(branchId: string) {
-  return { branchId };
 }

@@ -8,7 +8,7 @@ const TRUSTED_PROXY_HEADERS = new Set(["1", "true", "yes", "on"]);
 type HeaderRecord = Record<string, string | string[] | undefined>;
 type HeaderSource = { headers?: Headers | HeaderRecord };
 
-export type LoginRateLimitResult = {
+type LoginRateLimitResult = {
   limited: boolean;
   remaining: number;
   resetAt: number;
