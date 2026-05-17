@@ -63,7 +63,7 @@ function buildSectionDetails(
       heroValue: String(data.totalCustomers),
       heroHint: "All time, across every customer type",
       summary:
-        "Every person or business that buys from Isay Fried Chicken is counted here.",
+        "Every person or business that buys from your store is counted here.",
       whatItMeans:
         "Customers connect sales, payments, and outstanding balances across the shop.",
       metrics: [

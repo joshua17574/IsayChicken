@@ -11,7 +11,6 @@ import Category from "../src/models/Category";
 import Product from "../src/models/Product";
 import Settings from "../src/models/Settings";
 import User from "../src/models/User";
-import { DEFAULT_CATEGORIES } from "../src/lib/constants";
 import { BCRYPT_ROUNDS } from "../src/lib/password-policy";
 
 type SeedUserConfig = {
@@ -83,14 +82,24 @@ async function main() {
     console.log("Created default settings");
   }
 
-  for (const name of DEFAULT_CATEGORIES) {
+  const defaultCategories = [
+    "Fried Chicken",
+    "Rice Meals",
+    "Burgers",
+    "Snacks",
+    "Drinks",
+    "Add-ons",
+    "Combos",
+  ];
+
+  for (const name of defaultCategories) {
     await Category.updateOne(
       { name },
       { $setOnInsert: { name, active: true } },
       { upsert: true },
     );
   }
-  console.log(`Seeded ${DEFAULT_CATEGORIES.length} categories`);
+  console.log(`Seeded ${defaultCategories.length} categories`);
 
   const seedUsers = [
     seedUserConfig({ role: "admin", defaultName: "Admin", defaultUsername: "isay" }),

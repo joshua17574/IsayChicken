@@ -7,7 +7,7 @@
  * Asia/Manila timezone — the operating timezone of the business.
  */
 
-export const BUSINESS_TIMEZONE = "Asia/Manila";
+const BUSINESS_TIMEZONE = "Asia/Manila";
 
 export function todayInTimezone(timezone: string = BUSINESS_TIMEZONE): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: timezone }).format(

@@ -51,7 +51,7 @@ export async function POST(request: Request) {
         data: {
           attributes: {
             amount: amountInCentavos,
-            description: `Isay Fried Chicken order ${order.orderNumber}`,
+            description: `Order ${order.orderNumber}`,
             remarks: String(order._id),
           },
         },

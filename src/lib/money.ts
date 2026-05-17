@@ -59,6 +59,7 @@ export function applyPercent(value: Money | number, percent: number): Money {
   return asMoney(Math.round((asMoney(value) * percent) / 100));
 }
 
+
 export function splitEvenly(value: Money | number, parts: number): Money[] {
   if (!Number.isInteger(parts) || parts <= 0) {
     throw new Error("Split parts must be a positive integer");
@@ -77,6 +78,7 @@ export function format(value: Money | number, locale = "en-PH", currency = "PHP"
     minimumFractionDigits: 2,
   }).format(asMoney(value) / 100);
 }
+
 
 export function fromDecimal(value: number): Money {
   if (!Number.isFinite(value) || value < 0) {

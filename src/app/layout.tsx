@@ -5,16 +5,15 @@ import { Providers } from "@/components/providers";
 
 export const metadata: Metadata = {
   title: {
-    default: "Isay Fried Chicken POS",
-    template: "%s · Isay Fried Chicken",
+    default: "POS System",
+    template: "%s · POS",
   },
   description:
-    "A modern, fast, and delightfully simple Point of Sale system for Isay Fried Chicken — manage orders, kitchen, inventory, and sales in real time.",
-  applicationName: "Isay Fried Chicken POS",
+    "A modern, fast, and delightfully simple Point of Sale system — manage orders, kitchen, inventory, and sales in real time.",
+  applicationName: "POS System",
   keywords: [
     "POS",
     "Point of Sale",
-    "Isay Fried Chicken",
     "Restaurant",
     "Kitchen Display",
   ],

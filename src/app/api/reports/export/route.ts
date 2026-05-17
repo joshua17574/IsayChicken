@@ -152,7 +152,7 @@ export async function GET(req: NextRequest) {
   const toKey = to.toISOString().slice(0, 10);
   if (format === "pdf") {
     const pdfLines = [
-      "Isay Fried Chicken POS Sales Report",
+      "POS Sales Report",
       `Date range: ${fromKey} to ${toKey}`,
       `Branch: ${branchId}`,
       `Rows: ${exportOrders.length}${truncated ? " (truncated)" : ""}`,

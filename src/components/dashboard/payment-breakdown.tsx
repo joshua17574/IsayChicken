@@ -20,7 +20,7 @@ const PALETTE: Record<string, string> = {
 };
 const FALLBACK = ["#16A34A", "#0EA5E9", "#FB923C", "#A855F7", "#FACC15"];
 
-export type PaymentBreakdownDatum = {
+type PaymentBreakdownDatum = {
   key: string;
   label: string;
   value: number;

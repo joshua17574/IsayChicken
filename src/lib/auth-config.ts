@@ -4,8 +4,8 @@ import type { JWT } from "next-auth/jwt";
 import type { Role } from "@/lib/constants";
 import { mustChangePassword } from "@/lib/password-change";
 
-export const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
-export const SESSION_UPDATE_AGE_SECONDS = 60 * 60;
+const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
+const SESSION_UPDATE_AGE_SECONDS = 60 * 60;
 
 const cookieAcrossDevTunnel =
   process.env.NEXTAUTH_FORCE_NONSECURE_COOKIES === "true";

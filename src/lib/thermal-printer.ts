@@ -35,7 +35,7 @@ function divider(char = "-") {
   return char.repeat(LINE_WIDTH);
 }
 
-export function buildThermalReceipt(
+function buildThermalReceipt(
   order: SerializedOrder,
   settings: SerializedSettings,
 ) {

@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { dbConnect } from "@/lib/mongodb";
 import AuditLog, { type AuditAction } from "@/models/AuditLog";
 
-export type AuditActor = {
+type AuditActor = {
   id?: string | null;
   username?: string | null;
 };

@@ -6,7 +6,7 @@ export type Accent =
   | "slate"
   | "amber";
 
-export type AccentStyle = {
+type AccentStyle = {
   tile: string;
   border: string;
   icon: string;

@@ -86,17 +86,17 @@ export function Topbar({
           <Link
             href="/dashboard"
             className="group flex items-center gap-3"
-            aria-label="ISAY Fried Chicken dashboard"
+            aria-label="POS Dashboard"
           >
             <span className="brand-gradient-vivid flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-emerald-glow ring-1 ring-white/40 transition-transform duration-200 group-hover:rotate-[-3deg]">
               <Drumstick className="h-5 w-5" />
             </span>
             <span className="hidden flex-col leading-tight sm:flex">
               <span className="text-[14px] font-extrabold tracking-tight text-slate-900">
-                ISAY Fried Chicken
+                POS System
               </span>
               <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-700">
-                Point of Sale Dashboard
+                Dashboard
               </span>
             </span>
           </Link>

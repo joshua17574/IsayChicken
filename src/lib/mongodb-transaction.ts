@@ -2,7 +2,7 @@ import mongoose, { type ClientSession } from "mongoose";
 
 import { dbConnect } from "@/lib/mongodb";
 
-export type OptionalClientSession = ClientSession | null;
+type OptionalClientSession = ClientSession | null;
 
 let transactionSupport: boolean | null = null;
 

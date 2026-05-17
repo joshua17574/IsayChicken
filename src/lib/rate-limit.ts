@@ -5,13 +5,13 @@ import { dbConnect } from "@/lib/mongodb";
 const DEFAULT_LIMIT = 60;
 const DEFAULT_WINDOW_MS = 60_000;
 
-export type RateLimitOptions = {
+type RateLimitOptions = {
   key: string;
   limit?: number;
   windowMs?: number;
 };
 
-export type RateLimitResult = {
+type RateLimitResult = {
   allowed: boolean;
   remaining: number;
   resetAt: number;
@@ -86,11 +86,6 @@ export async function checkRateLimit({
     remaining: Math.max(0, limit - count),
     resetAt: docResetAt,
   };
-}
-
-export async function clearRateLimit(key: string) {
-  await dbConnect();
-  await RateLimit.deleteOne({ key });
 }
 
 export function createInMemoryRateLimiter({
