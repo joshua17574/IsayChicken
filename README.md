@@ -80,6 +80,22 @@ In production, the seed script fails fast unless every seeded user has an explic
 
 Names and usernames can be customized with matching `SEED_*_NAME` and `SEED_*_USERNAME` env vars.
 
+### Bootstrap admin via env vars
+
+If you deploy to a host where you cannot run `npm run seed` against the live database (for example Vercel), set both `BOOTSTRAP_ADMIN_USERNAME` and `BOOTSTRAP_ADMIN_PASSWORD` in the host's environment variables and redeploy. On the very first sign-in attempt that submits those exact credentials, an admin user is created in the database with that username and password — only if no user with that username exists yet.
+
+```env
+BOOTSTRAP_ADMIN_USERNAME=isay
+BOOTSTRAP_ADMIN_PASSWORD=replace-with-a-strong-admin-password
+# Optional:
+# BOOTSTRAP_ADMIN_NAME=Admin
+# BOOTSTRAP_ADMIN_BRANCH_ID=main
+```
+
+- Existing users are never modified by this mechanism. Changing the env value later will not silently reset an account that is already in the database — rotate the password from the user's profile inside the app instead.
+- The variables can be left in place safely once the account exists, but for least privilege you should remove them (or rotate the password in-app and clear the env values) after the initial sign-in.
+- Only the admin account is created this way. Use the seed script or the **Employees** page for additional users.
+
 ## Security notes
 
 > [!WARNING]
@@ -117,6 +133,7 @@ Optional:
 - `SEED_CASHIER_USERNAME`, `SEED_CASHIER_PASSWORD`, `SEED_CASHIER_NAME` — overrides for the seeded cashier account
 - `SEED_KITCHEN_USERNAME`, `SEED_KITCHEN_PASSWORD`, `SEED_KITCHEN_NAME` — overrides for the seeded kitchen account
 - The legacy `SEED_*_EMAIL` variables are still honored as fallbacks for `SEED_*_USERNAME`
+- `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_BRANCH_ID` — env-driven bootstrap admin (see [Bootstrap admin via env vars](#bootstrap-admin-via-env-vars))
 - `PAYMONGO_SECRET_KEY`, `PAYMONGO_PUBLIC_KEY`, `PAYMONGO_WEBHOOK_SECRET` — sandbox/production PayMongo credentials
 - `TRUST_PROXY_HEADERS` — set to `true` behind a trusted reverse proxy
 
