@@ -8,6 +8,7 @@ import {
   buildLoginAttemptKey,
 } from "@/lib/login-rate-limit";
 import { authConfig } from "@/lib/auth-config";
+import { ensureBootstrapAdmin } from "@/lib/bootstrap-admin";
 import { dbConnect } from "@/lib/mongodb";
 import { mustChangePassword } from "@/lib/password-change";
 import User from "@/models/User";
@@ -73,6 +74,7 @@ export const authOptions = {
         const key = buildLoginAttemptKey(username, request);
         if ((await authLoginLimiter.check(key)).limited) return null;
         await dbConnect();
+        await ensureBootstrapAdmin(username, password);
         const user = await User.findOne({ username });
         if (!user || !user.active) return null;
         if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) return null;
