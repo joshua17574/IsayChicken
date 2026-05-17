@@ -5,6 +5,7 @@ export type AuditAction =
   | "user.update"
   | "user.activate"
   | "user.deactivate"
+  | "user.delete"
   | "user.password_reset"
   | "user.password_change"
   | "settings.update"

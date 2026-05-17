@@ -207,6 +207,31 @@ export async function deactivateUser(id: string) {
   revalidatePath("/employees");
 }
 
+export async function deleteUser(id: string) {
+  const actor = await requireManageUsers();
+  if (actor && actor.id === id) {
+    throw new Error("You cannot delete your own account");
+  }
+  await dbConnect();
+  await assertNotLastActiveAdmin(id, "cashier", false);
+  const doc = await User.findById(id);
+  if (!doc) throw new Error("User not found");
+  const snapshot = {
+    name: doc.name,
+    username: doc.username,
+    role: doc.role,
+    active: doc.active,
+  };
+  await doc.deleteOne();
+  await writeAuditLog({
+    action: "user.delete",
+    actor,
+    target: { _id: doc._id, username: doc.username },
+    metadata: snapshot,
+  });
+  revalidatePath("/employees");
+}
+
 export async function activateUser(id: string) {
   const actor = await requireManageUsers();
   await dbConnect();
