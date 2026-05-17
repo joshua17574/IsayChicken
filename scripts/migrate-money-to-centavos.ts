@@ -2,7 +2,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import "dotenv/config";
-import mongoose, { type AnyBulkWriteOperation } from "mongoose";
+import mongoose from "mongoose";
+import type { AnyBulkWriteOperation } from "mongodb";
 
 import { legacyDecimalToCentavos } from "../src/lib/money";
 import { dbConnect } from "../src/lib/mongodb";
@@ -170,7 +171,9 @@ async function migrateCollection(
   plan: CollectionPlan,
   options: { dryRun: boolean; convertIntegers: boolean },
 ) {
-  const collection = mongoose.connection.db.collection<DocumentRecord>(plan.name);
+  const db = mongoose.connection.db;
+  if (!db) throw new Error("MongoDB connection is not ready");
+  const collection = db.collection<DocumentRecord>(plan.name);
   const docs = await collection.find({}).toArray();
   const backupPath = await backupCollection(plan.name, docs);
   const operations: AnyBulkWriteOperation<DocumentRecord>[] = [];

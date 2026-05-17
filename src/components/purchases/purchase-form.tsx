@@ -87,15 +87,16 @@ export function PurchaseForm({
   );
 
   const totals = useMemo(() => {
-    let totalItems = 0;
-    const subtotals = items.map((item) => {
+    const rows = items.map((item) => {
       const qty = Number(item.quantity) || 0;
-      totalItems += qty;
-      return mul(moneyInputOrZero(item.unitPrice), qty);
+      return {
+        quantity: qty,
+        subtotal: mul(moneyInputOrZero(item.unitPrice), qty),
+      };
     });
     return {
-      totalItems,
-      totalAmount: add(...subtotals),
+      totalItems: rows.reduce((sum, item) => sum + item.quantity, 0),
+      totalAmount: add(...rows.map((item) => item.subtotal)),
     };
   }, [items]);
 

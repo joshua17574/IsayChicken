@@ -192,7 +192,10 @@ describe("buildTrustedOrderTotals", () => {
   });
 
   it("accepts split payments that cover every centavo exactly", () => {
-    const [cash, gcash] = splitEvenly(fromDecimalString("120.00"), 2);
+    const [cash = fromDecimalString("0"), gcash = fromDecimalString("0")] = splitEvenly(
+      fromDecimalString("120.00"),
+      2,
+    );
     const totals = buildTrustedOrderTotals({
       items: [{ productId: product.id, quantity: 1, discount: 0 }],
       products: [product],

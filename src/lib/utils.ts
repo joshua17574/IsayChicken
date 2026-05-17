@@ -8,7 +8,9 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 export function formatCurrency(value: number, locale = "en-PH", currency = "PHP"): string {
-  if (!Number.isFinite(value)) return "₱0.00";
+  if (!Number.isFinite(value) || value < 0 || !Number.isInteger(value)) {
+    return "₱0.00";
+  }
   return formatMoney(value, locale, currency);
 }
 
