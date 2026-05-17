@@ -63,12 +63,6 @@ npm run dev
 # or: pnpm dev
 ```
 
-Docker option:
-
-```bash
-docker compose up --build
-```
-
 Open <http://localhost:3000>. You'll be redirected to the login page.
 
 ### Seed accounts
