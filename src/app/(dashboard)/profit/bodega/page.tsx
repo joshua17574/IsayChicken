@@ -1,7 +1,10 @@
+import { TrendingUp } from "lucide-react";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { ProfitDateFilters } from "@/components/profit/profit-date-filters";
 import { ProfitReportPlaceholder } from "@/components/profit/profit-report-placeholder";
+import { Card, CardContent } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -22,31 +25,38 @@ export default async function BodegaProfitPage({
   const endDate = (params.end ?? "").trim();
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-semibold tracking-tight text-slate-900 no-print">
-        Bodega Profit Report
-      </h2>
-
-      <div className="rounded-lg border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 shadow-sm no-print">
-        <strong>Instruction:</strong> Please select a <b>Start Date</b> and an{" "}
-        <b>End Date</b> then click{" "}
-        <span className="rounded-md bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">
-          Filter
-        </span>{" "}
-        to view the report.
-      </div>
-
-      <ProfitDateFilters
-        basePath="/profit/bodega"
-        startDate={startDate}
-        endDate={endDate}
-      />
-
-      <ProfitReportPlaceholder
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Insights"
         title="Bodega Profit Report"
-        startDate={startDate}
-        endDate={endDate}
+        description="Analyze bodega profit over a selected date range."
+        icon={<TrendingUp className="h-6 w-6" />}
       />
+
+      <Card>
+        <CardContent className="space-y-4 p-6">
+          <div className="rounded-2xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900 shadow-soft no-print">
+            <strong>Instruction:</strong> Please select a <b>Start Date</b> and
+            an <b>End Date</b> then click{" "}
+            <span className="rounded-md bg-primary px-2 py-0.5 text-xs font-semibold text-primary-foreground">
+              Filter
+            </span>{" "}
+            to view the report.
+          </div>
+
+          <ProfitDateFilters
+            basePath="/profit/bodega"
+            startDate={startDate}
+            endDate={endDate}
+          />
+
+          <ProfitReportPlaceholder
+            title="Bodega Profit Report"
+            startDate={startDate}
+            endDate={endDate}
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }
