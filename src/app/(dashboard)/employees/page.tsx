@@ -28,6 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { DeactivateUserButton } from "@/components/employees/deactivate-user-button";
+import { DeleteUserButton } from "@/components/employees/delete-user-button";
 import { UserForm } from "@/components/employees/user-form";
 import { UsersFilters } from "@/components/employees/users-filters";
 import { UsersPagination } from "@/components/employees/users-pagination";
@@ -241,6 +242,12 @@ export default async function EmployeesPage({
                           userId={u.id}
                           userName={u.name}
                           disabled={!u.active || u.id === me.id}
+                        />
+                        <DeleteUserButton
+                          userId={u.id}
+                          userName={u.name}
+                          username={u.username}
+                          disabled={u.id === me.id}
                         />
                       </div>
                     </TableCell>
