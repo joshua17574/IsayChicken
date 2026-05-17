@@ -18,17 +18,17 @@ const MobileSidebarSheet = dynamic(
 
 export function AppShell({
   user,
-  notifications,
-  branches,
+  notificationsPromise,
+  branchesPromise,
   activeBranchId,
   children,
 }: {
   user: { id: string; name: string; username: string; role: Role };
-  notifications: {
+  notificationsPromise: Promise<{
     lowStock: { id: string; name: string; stock: number }[];
     pendingOrders: number;
-  };
-  branches: BranchOption[];
+  }>;
+  branchesPromise: Promise<BranchOption[]>;
   activeBranchId: string;
   children: React.ReactNode;
 }) {
@@ -38,8 +38,8 @@ export function AppShell({
     <div className="app-canvas flex min-h-screen flex-col">
       <Topbar
         user={user}
-        notifications={notifications}
-        branches={branches}
+        notificationsPromise={notificationsPromise}
+        branchesPromise={branchesPromise}
         activeBranchId={activeBranchId}
         onOpenMobileNav={() => setMobileOpen(true)}
       />

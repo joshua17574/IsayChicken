@@ -17,7 +17,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listAuditLogs } from "@/server/audit";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 function formatDate(value: string) {
   return new Intl.DateTimeFormat("en-PH", {

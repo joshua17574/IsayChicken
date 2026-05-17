@@ -16,7 +16,7 @@ import {
   listStandardPacksPaged,
 } from "@/server/slicing";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function StandardPacksPage({
   searchParams,

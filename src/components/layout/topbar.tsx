@@ -14,7 +14,7 @@ import {
   Settings,
   UserCircle2,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, use, useEffect, useRef, useState } from "react";
 
 import { BranchSwitcher, type BranchOption } from "@/components/layout/branch-switcher";
 import { Button } from "@/components/ui/button";
@@ -22,20 +22,21 @@ import { ROLE_LABELS, type Role } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
 type LowStockItem = { id: string; name: string; stock: number };
+type NotificationsData = {
+  lowStock: LowStockItem[];
+  pendingOrders: number;
+};
 
 export function Topbar({
   user,
-  notifications,
-  branches,
+  notificationsPromise,
+  branchesPromise,
   activeBranchId,
   onOpenMobileNav,
 }: {
   user: { id: string; name: string; username: string; role: Role };
-  notifications: {
-    lowStock: LowStockItem[];
-    pendingOrders: number;
-  };
-  branches: BranchOption[];
+  notificationsPromise: Promise<NotificationsData>;
+  branchesPromise: Promise<BranchOption[]>;
   activeBranchId: string;
   onOpenMobileNav?: () => void;
 }) {
@@ -43,9 +44,6 @@ export function Topbar({
   const [profileOpen, setProfileOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement | null>(null);
   const profileRef = useRef<HTMLDivElement | null>(null);
-
-  const totalCount =
-    notifications.lowStock.length + (notifications.pendingOrders > 0 ? 1 : 0);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
@@ -66,6 +64,12 @@ export function Topbar({
       .slice(0, 2)
       .join("")
       .toUpperCase() || user.username[0]?.toUpperCase() || "U";
+
+  const onToggleBell = () => {
+    setBellOpen((s) => !s);
+    setProfileOpen(false);
+  };
+  const onCloseBell = () => setBellOpen(false);
 
   return (
     <nav className="sticky top-0 z-30 flex h-16 w-full items-center border-b border-emerald-100/70 bg-white/85 px-4 backdrop-blur-md shadow-[0_1px_0_rgba(16,185,129,0.06),0_8px_24px_-16px_rgba(15,23,42,0.08)]">
@@ -103,99 +107,32 @@ export function Topbar({
         </div>
 
         <div className="flex items-center gap-2">
-          <BranchSwitcher branches={branches} activeBranchId={activeBranchId} />
+          <Suspense fallback={null}>
+            <BranchSwitcherAsync
+              promise={branchesPromise}
+              activeBranchId={activeBranchId}
+            />
+          </Suspense>
+
           {/* Notifications */}
           <div ref={bellRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setBellOpen((s) => !s);
-                setProfileOpen(false);
-              }}
-              aria-label="Notifications"
-              className={cn(
-                "relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition-all hover:bg-emerald-50 hover:text-brand-700",
-                bellOpen && "bg-emerald-50 text-brand-700",
-              )}
+            <Suspense
+              fallback={
+                <NotificationsBellButton
+                  open={bellOpen}
+                  count={0}
+                  showPing={false}
+                  onClick={onToggleBell}
+                />
+              }
             >
-              <Bell className="h-5 w-5" />
-              {totalCount > 0 && (
-                <>
-                  <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow ring-2 ring-white">
-                    {totalCount}
-                  </span>
-                  <span className="absolute right-1.5 top-1.5 h-4 w-4 animate-pulse-ring rounded-full" />
-                </>
-              )}
-            </button>
-            {bellOpen && (
-              <div className="absolute right-0 top-12 z-40 w-80 origin-top-right animate-fade-in rounded-2xl border border-slate-200 bg-white shadow-soft-lg ring-1 ring-emerald-100">
-                <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
-                  <p className="text-sm font-bold text-slate-900">
-                    Notifications
-                  </p>
-                  <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700">
-                    {totalCount} new
-                  </span>
-                </div>
-                <div className="max-h-80 overflow-y-auto scrollbar-thin">
-                  {notifications.pendingOrders > 0 && (
-                    <Link
-                      href="/orders"
-                      onClick={() => setBellOpen(false)}
-                      className="flex items-start gap-3 border-b border-slate-100 px-4 py-3 transition-colors hover:bg-emerald-50/60"
-                    >
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-brand-700">
-                        <Receipt className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-sm font-semibold text-slate-900">
-                          {notifications.pendingOrders} pending order
-                          {notifications.pendingOrders === 1 ? "" : "s"}
-                        </p>
-                        <p className="text-xs text-muted-foreground">
-                          Open the orders board to fire to kitchen
-                        </p>
-                      </div>
-                    </Link>
-                  )}
-                  {notifications.lowStock.length > 0 ? (
-                    notifications.lowStock.map((item) => (
-                      <Link
-                        key={item.id}
-                        href="/inventory"
-                        onClick={() => setBellOpen(false)}
-                        className="flex items-start gap-3 border-b border-slate-100 px-4 py-3 last:border-b-0 transition-colors hover:bg-emerald-50/60"
-                      >
-                        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
-                          <PackageOpen className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-sm font-semibold text-slate-900">
-                            {item.name}
-                          </p>
-                          <p className="text-xs text-muted-foreground">
-                            Only {item.stock} left in stock
-                          </p>
-                        </div>
-                      </Link>
-                    ))
-                  ) : notifications.pendingOrders === 0 ? (
-                    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
-                      <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-brand-700">
-                        <AlertTriangle className="h-5 w-5" />
-                      </span>
-                      <p className="text-sm font-semibold text-slate-900">
-                        All caught up
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        No pending orders or low-stock items right now.
-                      </p>
-                    </div>
-                  ) : null}
-                </div>
-              </div>
-            )}
+              <NotificationsBell
+                promise={notificationsPromise}
+                open={bellOpen}
+                onToggleOpen={onToggleBell}
+                onClose={onCloseBell}
+              />
+            </Suspense>
           </div>
 
           {/* Profile menu */}
@@ -279,4 +216,143 @@ export function Topbar({
       </div>
     </nav>
   );
+}
+
+function NotificationsBellButton({
+  open,
+  count,
+  showPing,
+  onClick,
+}: {
+  open: boolean;
+  count: number;
+  showPing: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="Notifications"
+      className={cn(
+        "relative inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition-all hover:bg-emerald-50 hover:text-brand-700",
+        open && "bg-emerald-50 text-brand-700",
+      )}
+    >
+      <Bell className="h-5 w-5" />
+      {count > 0 && (
+        <>
+          <span className="absolute right-1.5 top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white shadow ring-2 ring-white">
+            {count}
+          </span>
+          {showPing && (
+            <span className="absolute right-1.5 top-1.5 h-4 w-4 animate-pulse-ring rounded-full" />
+          )}
+        </>
+      )}
+    </button>
+  );
+}
+
+function NotificationsBell({
+  promise,
+  open,
+  onToggleOpen,
+  onClose,
+}: {
+  promise: Promise<NotificationsData>;
+  open: boolean;
+  onToggleOpen: () => void;
+  onClose: () => void;
+}) {
+  const notifications = use(promise);
+  const totalCount =
+    notifications.lowStock.length + (notifications.pendingOrders > 0 ? 1 : 0);
+  return (
+    <>
+      <NotificationsBellButton
+        open={open}
+        count={totalCount}
+        showPing={totalCount > 0}
+        onClick={onToggleOpen}
+      />
+      {open && (
+        <div className="absolute right-0 top-12 z-40 w-80 origin-top-right animate-fade-in rounded-2xl border border-slate-200 bg-white shadow-soft-lg ring-1 ring-emerald-100">
+          <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+            <p className="text-sm font-bold text-slate-900">Notifications</p>
+            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-brand-700">
+              {totalCount} new
+            </span>
+          </div>
+          <div className="max-h-80 overflow-y-auto scrollbar-thin">
+            {notifications.pendingOrders > 0 && (
+              <Link
+                href="/orders"
+                onClick={onClose}
+                className="flex items-start gap-3 border-b border-slate-100 px-4 py-3 transition-colors hover:bg-emerald-50/60"
+              >
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-brand-700">
+                  <Receipt className="h-4 w-4" />
+                </span>
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-slate-900">
+                    {notifications.pendingOrders} pending order
+                    {notifications.pendingOrders === 1 ? "" : "s"}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Open the orders board to fire to kitchen
+                  </p>
+                </div>
+              </Link>
+            )}
+            {notifications.lowStock.length > 0 ? (
+              notifications.lowStock.map((item) => (
+                <Link
+                  key={item.id}
+                  href="/inventory"
+                  onClick={onClose}
+                  className="flex items-start gap-3 border-b border-slate-100 px-4 py-3 last:border-b-0 transition-colors hover:bg-emerald-50/60"
+                >
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-100 text-amber-700">
+                    <PackageOpen className="h-4 w-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">
+                      {item.name}
+                    </p>
+                    <p className="text-xs text-muted-foreground">
+                      Only {item.stock} left in stock
+                    </p>
+                  </div>
+                </Link>
+              ))
+            ) : notifications.pendingOrders === 0 ? (
+              <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-brand-700">
+                  <AlertTriangle className="h-5 w-5" />
+                </span>
+                <p className="text-sm font-semibold text-slate-900">
+                  All caught up
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  No pending orders or low-stock items right now.
+                </p>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+function BranchSwitcherAsync({
+  promise,
+  activeBranchId,
+}: {
+  promise: Promise<BranchOption[]>;
+  activeBranchId: string;
+}) {
+  const branches = use(promise);
+  return <BranchSwitcher branches={branches} activeBranchId={activeBranchId} />;
 }

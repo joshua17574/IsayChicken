@@ -41,7 +41,7 @@ import { isDbConfigured } from "@/lib/mongodb";
 import { endOfDay, formatCurrency, startOfDay } from "@/lib/utils";
 import { getSalesByDay, getSalesSummary } from "@/server/reports";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 function resolveRange(range: string): { from: Date; to: Date; label: string } {
   const now = new Date();
