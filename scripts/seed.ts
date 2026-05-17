@@ -89,7 +89,7 @@ async function main() {
   console.log(`Seeded ${DEFAULT_CATEGORIES.length} categories`);
 
   const seedUsers = [
-    seedUserConfig({ role: "admin", defaultName: "Admin", defaultEmail: "admin@isaychicken.com" }),
+    seedUserConfig({ role: "admin", defaultName: "Admin", defaultEmail: "isay" }),
     seedUserConfig({ role: "manager", defaultName: "Manager Mia", defaultEmail: "manager@isaychicken.com" }),
     seedUserConfig({ role: "cashier", defaultName: "Cashier Pam", defaultEmail: "cashier@isaychicken.com" }),
     seedUserConfig({ role: "kitchen", defaultName: "Kitchen Karl", defaultEmail: "kitchen@isaychicken.com" }),
@@ -111,8 +111,9 @@ async function main() {
       active: true,
       failedLoginAttempts: 0,
       lockedUntil: null,
-      passwordChangeRequired: true,
-      passwordChangedAt: null,
+      forcePasswordChange: false,
+      passwordChangeRequired: false,
+      passwordChangedAt: new Date(),
       branchId,
     });
     createdUsers.push(seedUser);
@@ -120,7 +121,7 @@ async function main() {
   }
 
   if (createdUsers.length) {
-    console.log("\nSeed credentials created. Store generated passwords now; they are not recoverable.\nAll seeded users must change their password on first login.");
+    console.log("\nSeed credentials created. Store generated passwords now; they are not recoverable.");
     for (const user of createdUsers) {
       const password = user.generated ? user.password : `[from ${user.passwordEnv}]`;
       console.log(`${user.role}: ${user.email} / ${password}`);
