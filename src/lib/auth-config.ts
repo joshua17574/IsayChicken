@@ -9,6 +9,14 @@ export const SESSION_UPDATE_AGE_SECONDS = 60 * 60;
 const cookieAcrossDevTunnel =
   process.env.NEXTAUTH_FORCE_NONSECURE_COOKIES === "true";
 
+if (cookieAcrossDevTunnel && process.env.NODE_ENV === "production") {
+  throw new Error(
+    "NEXTAUTH_FORCE_NONSECURE_COOKIES must not be set in production. " +
+      "It disables Secure cookies and a fixed cookie name across HTTP/HTTPS, " +
+      "which is only safe for local dev or dev tunnels.",
+  );
+}
+
 type AppUser = {
   id: string;
   name: string;
