@@ -1,13 +1,13 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const adminEmail = process.env.E2E_ADMIN_EMAIL ?? "admin@isaychicken.com";
+const adminUsername = process.env.E2E_ADMIN_EMAIL ?? "isay";
 const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "AdminPass123!";
 const rotatedPassword = process.env.E2E_ROTATED_PASSWORD ?? "AdminPass124!";
 
 async function signIn(page: Page) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(adminEmail);
+  await page.getByLabel("Username").fill(adminUsername);
   await page.getByLabel("Password").fill(adminPassword);
   await page.getByRole("button", { name: /sign in/i }).click();
 

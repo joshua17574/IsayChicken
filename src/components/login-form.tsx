@@ -12,11 +12,11 @@ import {
   Flame,
   Loader2,
   Lock,
-  Mail,
   ShieldCheck,
   Sparkles,
   Star,
   Timer,
+  User,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -47,7 +47,7 @@ const FEATURES = [
 
 export function LoginForm() {
   const router = useRouter();
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -57,12 +57,12 @@ export function LoginForm() {
     setLoading(true);
     try {
       const res = await signIn("credentials", {
-        email,
+        email: username,
         password,
         redirect: false,
       });
       if (!res || res.error) {
-        toast.error("Invalid email or password");
+        toast.error("Invalid username or password");
       } else {
         toast.success("Welcome back!");
         router.push("/dashboard");
@@ -76,7 +76,7 @@ export function LoginForm() {
   }
 
   function fillDemo() {
-    setEmail("admin@isaychicken.com");
+    setUsername("isay");
     setPassword("");
   }
 
@@ -238,18 +238,18 @@ export function LoginForm() {
 
               <form onSubmit={handleSubmit} className="mt-5 space-y-4">
                 <div className="space-y-1.5">
-                  <Label htmlFor="email" className="text-xs font-semibold">
-                    Email
+                  <Label htmlFor="username" className="text-xs font-semibold">
+                    Username
                   </Label>
                   <div className="relative">
-                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
                     <Input
-                      id="email"
-                      type="email"
-                      placeholder="you@isaychicken.com"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      autoComplete="email"
+                      id="username"
+                      type="text"
+                      placeholder="isay"
+                      value={username}
+                      onChange={(e) => setUsername(e.target.value)}
+                      autoComplete="username"
                       required
                       className="h-11 pl-9"
                     />
@@ -334,7 +334,7 @@ export function LoginForm() {
                       Use seeded admin
                     </span>
                     <span className="block text-muted-foreground">
-                      Password is printed by npm run seed
+                      Uses the seeded admin username
                     </span>
                   </span>
                 </span>

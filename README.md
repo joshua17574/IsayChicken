@@ -71,14 +71,14 @@ The seed script creates local bootstrap users with generated passwords unless yo
 Generated passwords are printed once by `npm run seed`; store them when they appear.
 In production, the seed script fails fast unless every seeded user has an explicit password env var.
 
-| Role | Default email | Password source |
+| Role | Default username | Password source |
 | --- | --- | --- |
-| Admin | `admin@isaychicken.com` | Generated locally or `SEED_ADMIN_PASSWORD` |
+| Admin | `isay` | Generated locally or `SEED_ADMIN_PASSWORD` |
 | Manager | `manager@isaychicken.com` | Generated locally or `SEED_MANAGER_PASSWORD` |
 | Cashier | `cashier@isaychicken.com` | Generated locally or `SEED_CASHIER_PASSWORD` |
 | Kitchen | `kitchen@isaychicken.com` | Generated locally or `SEED_KITCHEN_PASSWORD` |
 
-Names and emails can be customized with matching `SEED_*_NAME` and `SEED_*_EMAIL` env vars.
+Names and usernames can be customized with matching `SEED_*_NAME` and `SEED_*_EMAIL` env vars.
 
 ## Security notes
 
@@ -112,7 +112,7 @@ See [`.env.example`](.env.example). Required:
 
 Optional:
 
-- `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` — overrides for the seeded admin account
+- `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` — overrides for the seeded admin account. The value is used as the login username.
 - `SEED_MANAGER_EMAIL`, `SEED_MANAGER_PASSWORD`, `SEED_MANAGER_NAME` — overrides for the seeded manager account
 - `SEED_CASHIER_EMAIL`, `SEED_CASHIER_PASSWORD`, `SEED_CASHIER_NAME` — overrides for the seeded cashier account
 - `SEED_KITCHEN_EMAIL`, `SEED_KITCHEN_PASSWORD`, `SEED_KITCHEN_NAME` — overrides for the seeded kitchen account

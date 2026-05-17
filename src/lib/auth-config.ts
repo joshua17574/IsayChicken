@@ -99,5 +99,6 @@ export const authConfig = {
       return session;
     },
   },
+  trustHost: process.env.AUTH_TRUST_HOST === "true",
   secret: process.env.AUTH_SECRET ?? process.env.NEXTAUTH_SECRET,
 } satisfies NextAuthConfig;
