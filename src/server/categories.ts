@@ -26,6 +26,19 @@ export type CategoryListResult = {
   totalPages: number;
 };
 
+export type CategoryMutationResult =
+  | { ok: true; category: SerializedCategory }
+  | { ok: false; error: string };
+
+export type CategoryDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 export async function listCategories(): Promise<SerializedCategory[]> {
   await requireUser(["admin", "manager"]);
   await dbConnect();
@@ -78,37 +91,60 @@ export async function getCategory(
   return doc ? serializeCategory(doc as never) : null;
 }
 
-export async function createCategory(input: CategoryFormInput) {
-  await requireUser(["admin", "manager"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const doc = await Category.create(data);
-  revalidatePath("/categories");
-  revalidatePath("/products");
-  return serializeCategory(doc.toObject() as never);
-}
-
-export async function updateCategory(id: string, input: CategoryFormInput) {
-  await requireUser(["admin", "manager"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const doc = await Category.findByIdAndUpdate(id, data, { new: true });
-  if (!doc) throw new Error("Category not found");
-  revalidatePath("/categories");
-  revalidatePath("/products");
-  return serializeCategory(doc.toObject() as never);
-}
-
-export async function deleteCategory(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
-  await dbConnect();
-  const category = await Category.findById(id).lean();
-  if (!category) return;
-  const products = await Product.countDocuments({ category: category.name });
-  if (products > 0) {
-    throw new Error("Category is used by products and cannot be deleted");
+export async function createCategory(
+  input: CategoryFormInput,
+): Promise<CategoryMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const doc = await Category.create(data);
+    revalidatePath("/categories");
+    revalidatePath("/products");
+    return { ok: true, category: serializeCategory(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create category") };
   }
-  await Category.findByIdAndDelete(id);
-  revalidatePath("/categories");
-  revalidatePath("/products");
+}
+
+export async function updateCategory(
+  id: string,
+  input: CategoryFormInput,
+): Promise<CategoryMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const doc = await Category.findByIdAndUpdate(id, data, { new: true });
+    if (!doc) return { ok: false, error: "Category not found" };
+    revalidatePath("/categories");
+    revalidatePath("/products");
+    return { ok: true, category: serializeCategory(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update category") };
+  }
+}
+
+export async function deleteCategory(
+  id: string,
+): Promise<CategoryDeleteResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    await dbConnect();
+    const category = await Category.findById(id).lean();
+    if (!category) return { ok: true };
+    const products = await Product.countDocuments({ category: category.name });
+    if (products > 0) {
+      return {
+        ok: false,
+        error: "Category is used by products and cannot be deleted",
+      };
+    }
+    await Category.findByIdAndDelete(id);
+    revalidatePath("/categories");
+    revalidatePath("/products");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete category") };
+  }
 }
