@@ -98,6 +98,16 @@ Names and emails can be customized with matching `SEED_*_NAME` and `SEED_*_EMAIL
 
 Implemented hardening includes generated seed passwords, production seed fail-fast behavior, bcrypt hashing with 12 rounds, JWT sessions, role-based route protection, and per-email/per-IP login throttling.
 
+## Money handling
+
+All money values are stored as integer centavos, not peso decimals. For example, `₱123.45` is persisted as `12345`.
+
+- Use `src/lib/money.ts` helpers (`fromDecimalString`, `toDecimalString`, `add`, `sub`, `mul`, `applyPercent`, `splitEvenly`, and `format`) for every money calculation and display.
+- Mongoose money fields use the shared `moneyField()` helper, which validates `Number` values as integer, non-negative centavos.
+- Zod server-action inputs use `z.number().int().nonnegative()` via `moneySchema`.
+- UI forms accept peso-decimal strings, convert to centavos before calling server actions, and render stored centavos with `Money.format`/`formatCurrency`.
+- To migrate a legacy decimal database, run `pnpm tsx scripts/migrate-money-to-centavos.ts --dry-run`, inspect the generated `backups/money-centavos/*.json` dumps and change summary, then rerun without `--dry-run`. Use `--convert-integers` only after confirming the whole database still stores legacy peso values.
+
 ## Environment variables
 
 See [`.env.example`](.env.example). Required:

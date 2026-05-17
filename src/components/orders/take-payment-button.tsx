@@ -28,8 +28,24 @@ import {
   PAYMENT_METHOD_LABELS,
   type PaymentMethod,
 } from "@/lib/constants";
+import {
+  asMoney,
+  fromDecimalString,
+  sub,
+  toDecimalString,
+} from "@/lib/money";
 import { formatCurrency } from "@/lib/utils";
 import { markOrderPaid } from "@/server/orders";
+
+function moneyInputOrZero(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return fromDecimalString("0");
+  try {
+    return fromDecimalString(trimmed);
+  } catch {
+    return fromDecimalString("0");
+  }
+}
 
 export function TakePaymentButton({
   orderId,
@@ -42,11 +58,11 @@ export function TakePaymentButton({
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>("cash");
-  const [amount, setAmount] = useState<string>(String(total));
+  const [amount, setAmount] = useState<string>(toDecimalString(total));
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const received = Number(amount) || 0;
+    const received = moneyInputOrZero(amount);
     if (received < total) {
       toast.error("Amount must be at least the order total");
       return;
@@ -65,7 +81,8 @@ export function TakePaymentButton({
     }
   }
 
-  const change = Math.max(0, (Number(amount) || 0) - total);
+  const amountReceived = moneyInputOrZero(amount);
+  const change = amountReceived > total ? sub(amountReceived, total) : asMoney(0);
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>

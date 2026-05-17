@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/lib/auth";
 import { getActiveBranchId } from "@/lib/branch";
+import { toDecimalString } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import Order from "@/models/Order";
 import {
@@ -36,6 +37,10 @@ function csvEscape(value: unknown): string {
 
 function pdfText(value: unknown): string {
   return String(value ?? "").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
+}
+
+function moneyCell(value: unknown) {
+  return typeof value === "number" ? toDecimalString(value) : "0.00";
 }
 
 function createPdf(lines: string[]) {
@@ -133,10 +138,10 @@ export async function GET(req: NextRequest) {
           : "Unpaid",
         o.cashierName || "",
         itemsSummary,
-        (o.subtotal ?? 0).toFixed(2),
-        (o.discount ?? 0).toFixed(2),
-        (o.tax ?? 0).toFixed(2),
-        (o.total ?? 0).toFixed(2),
+        moneyCell(o.subtotal),
+        moneyCell(o.discount),
+        moneyCell(o.tax),
+        moneyCell(o.total),
       ]
         .map(csvEscape)
         .join(","),

@@ -1,4 +1,5 @@
 import { Schema, Types, model, models, type Model } from "mongoose";
+import { moneyField } from "@/lib/money";
 
 export interface CustomerPaymentDoc {
   _id: string;
@@ -25,7 +26,7 @@ const CustomerPaymentSchema = new Schema<CustomerPaymentDoc>(
     },
     customerName: { type: String, default: "", index: true },
     paymentDate: { type: Date, required: true, index: true },
-    amount: { type: Number, required: true, min: 0 },
+    amount: moneyField({ required: true }),
     referenceNo: { type: String, default: "" },
     receiptImageUrl: { type: String, default: "" },
     remarks: { type: String, default: "" },

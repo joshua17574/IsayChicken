@@ -1,4 +1,5 @@
 import type { PaymentMethod, PaymentStatus } from "@/lib/constants";
+import { add, applyPercent, asMoney, mul, sub } from "@/lib/money";
 
 export type OrderItemInput = {
   productId: string;
@@ -47,10 +48,6 @@ export type TrustedOrderTotals = {
 
 type PaymentMethodSettings = Record<PaymentMethod, boolean>;
 
-function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
-}
-
 export function buildTrustedOrderTotals({
   items,
   products,
@@ -86,34 +83,33 @@ export function buildTrustedOrderTotals({
       throw new Error(`${product.name} has insufficient stock`);
     }
 
-    const gross = roundMoney(product.price * item.quantity);
-    if (item.discount > gross) {
+    const gross = mul(product.price, item.quantity);
+    const itemDiscount = asMoney(item.discount);
+    if (itemDiscount > gross) {
       throw new Error(`${product.name} discount exceeds item total`);
     }
 
     return {
       productId: product.id,
       name: product.name,
-      price: product.price,
-      cost: product.cost,
+      price: asMoney(product.price),
+      cost: asMoney(product.cost),
       quantity: item.quantity,
       note: item.note ?? "",
-      discount: roundMoney(item.discount),
-      subtotal: roundMoney(gross - item.discount),
+      discount: itemDiscount,
+      subtotal: sub(gross, itemDiscount),
     };
   });
 
-  const subtotal = roundMoney(
-    trustedItems.reduce((sum, item) => sum + item.subtotal, 0),
-  );
-  if (orderDiscount > subtotal) {
+  const subtotal = add(...trustedItems.map((item) => item.subtotal));
+  const discount = asMoney(orderDiscount);
+  if (discount > subtotal) {
     throw new Error("Order discount exceeds subtotal");
   }
 
-  const discount = roundMoney(orderDiscount);
-  const taxable = Math.max(0, subtotal - discount);
-  const tax = roundMoney(taxable * (taxPercent / 100));
-  const total = roundMoney(taxable + tax);
+  const taxable = sub(subtotal, discount);
+  const tax = applyPercent(taxable, taxPercent);
+  const total = add(taxable, tax);
 
   if (!paymentMethod) {
     return {
@@ -123,8 +119,8 @@ export function buildTrustedOrderTotals({
       tax,
       taxPercent,
       total,
-      amountReceived: 0,
-      change: 0,
+      amountReceived: asMoney(0),
+      change: asMoney(0),
       paymentStatus: "unpaid",
       splitPayments: [],
     };
@@ -148,10 +144,8 @@ export function buildTrustedOrderTotals({
       }
       methods.add(payment.method);
     }
-    const splitTotal = roundMoney(
-      splitPayments.reduce((sum, payment) => sum + payment.amount, 0),
-    );
-    if (Math.abs(splitTotal - total) > 0.01) {
+    const splitTotal = add(...splitPayments.map((payment) => payment.amount));
+    if (splitTotal !== total) {
       throw new Error("Split payment total must equal order total");
     }
     return {
@@ -162,16 +156,16 @@ export function buildTrustedOrderTotals({
       taxPercent,
       total,
       amountReceived: splitTotal,
-      change: 0,
+      change: asMoney(0),
       paymentStatus: "paid",
       splitPayments: splitPayments.map((payment) => ({
         method: payment.method,
-        amount: roundMoney(payment.amount),
+        amount: asMoney(payment.amount),
       })),
     };
   }
 
-  const received = amountReceived > 0 ? roundMoney(amountReceived) : total;
+  const received = amountReceived > 0 ? asMoney(amountReceived) : total;
   const paymentStatus = received >= total ? "paid" : "unpaid";
   return {
     items: trustedItems,
@@ -181,7 +175,7 @@ export function buildTrustedOrderTotals({
     taxPercent,
     total,
     amountReceived: received,
-    change: roundMoney(Math.max(0, received - total)),
+    change: received >= total ? sub(received, total) : asMoney(0),
     paymentStatus,
     splitPayments: [],
   };

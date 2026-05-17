@@ -1,4 +1,5 @@
 import { Schema, Types, model, models, type Model } from "mongoose";
+import { moneyField } from "@/lib/money";
 
 export interface ExpenseBodegaDoc {
   _id: string;
@@ -16,7 +17,7 @@ const ExpenseBodegaSchema = new Schema<ExpenseBodegaDoc>(
   {
     name: { type: String, required: true, index: true },
     expenseDate: { type: Date, required: true, index: true },
-    amount: { type: Number, required: true, min: 0 },
+    amount: moneyField({ required: true }),
     remarks: { type: String, default: "" },
     cashierId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     cashierName: { type: String, default: "" },

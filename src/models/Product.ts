@@ -1,4 +1,5 @@
 import { Schema, Types, model, models, type Model } from "mongoose";
+import { moneyField } from "@/lib/money";
 
 export interface ProductDoc {
   _id: string;
@@ -22,8 +23,8 @@ const ProductSchema = new Schema<ProductDoc>(
     name: { type: String, required: true, trim: true, index: true },
     category: { type: String, required: true, index: true },
     categoryId: { type: Schema.Types.ObjectId, ref: "Category", default: null },
-    price: { type: Number, required: true, min: 0 },
-    cost: { type: Number, required: true, min: 0, default: 0 },
+    price: moneyField({ required: true }),
+    cost: moneyField({ required: true, default: 0 }),
     stock: { type: Number, required: true, min: 0, default: 0 },
     lowStockAlert: { type: Number, required: true, min: 0, default: 10 },
     imageUrl: { type: String, default: "" },

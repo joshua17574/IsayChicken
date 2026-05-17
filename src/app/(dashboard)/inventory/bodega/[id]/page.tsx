@@ -5,6 +5,7 @@ import { StockMovementLogTable } from "@/components/inventory/stock-movement-log
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { dbConnect, isDbConfigured } from "@/lib/mongodb";
 import { serializeInventoryLog, serializeProduct } from "@/lib/serializers";
+import { formatCurrency } from "@/lib/utils";
 import InventoryLog, { type InventoryLogDoc } from "@/models/InventoryLog";
 import Product, { type ProductDoc } from "@/models/Product";
 import { Types } from "mongoose";
@@ -56,8 +57,7 @@ export default async function BodegaInventoryDetailPage({
           </h2>
           <p className="text-sm text-slate-500">
             Category: {product.category || "—"} · Current Stock:{" "}
-            {product.stock.toLocaleString()} · Price: ₱
-            {product.price.toFixed(2)}
+            {product.stock.toLocaleString()} · Price: {formatCurrency(product.price)}
           </p>
         </div>
         <Link

@@ -25,8 +25,8 @@ describe("cn", () => {
 });
 
 describe("formatCurrency", () => {
-  it("formats positive numbers as PHP currency", () => {
-    const result = formatCurrency(1234.5);
+  it("formats integer centavos as PHP currency", () => {
+    const result = formatCurrency(123_450);
     // Intl formatting can vary slightly between Node versions; assert key parts.
     expect(result).toMatch(/1,234\.50/);
     // Either "₱" symbol or "PHP" prefix depending on ICU locale data.
@@ -37,10 +37,8 @@ describe("formatCurrency", () => {
     expect(formatCurrency(0)).toMatch(/0\.00/);
   });
 
-  it("formats negative values (refunds)", () => {
-    const result = formatCurrency(-50);
-    expect(result).toMatch(/50\.00/);
-    expect(result).toMatch(/-|\(/); // negative sign or accounting parens
+  it("returns a safe fallback for negative values", () => {
+    expect(formatCurrency(-50)).toBe("₱0.00");
   });
 
   it("returns a safe fallback for non-finite values", () => {
@@ -49,9 +47,9 @@ describe("formatCurrency", () => {
     expect(formatCurrency(-Infinity)).toBe("₱0.00");
   });
 
-  it("rounds to 2 decimal places", () => {
-    expect(formatCurrency(1.005)).toMatch(/1\.\d{2}/);
-    expect(formatCurrency(99.999)).toMatch(/100\.00/);
+  it("returns a safe fallback for decimal peso inputs", () => {
+    expect(formatCurrency(1.005)).toBe("₱0.00");
+    expect(formatCurrency(99.999)).toBe("₱0.00");
   });
 });
 

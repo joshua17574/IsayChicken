@@ -7,6 +7,7 @@ import { logAudit } from "@/lib/audit";
 import { getActiveBranchId } from "@/lib/branch";
 import { PERMISSIONS, ORDER_STATUS_TRANSITIONS } from "@/lib/permissions";
 import { ORDER_STATUSES, PAYMENT_METHODS, type OrderStatus } from "@/lib/constants";
+import { asMoney, sub } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeOrder } from "@/lib/serializers";
 import Order from "@/models/Order";
@@ -87,9 +88,10 @@ export async function markOrderPaid(
     paymentStatus: doc.paymentStatus,
   };
   doc.paymentMethod = method;
-  doc.amountReceived = amountReceived;
-  doc.change = Math.max(0, +(amountReceived - doc.total).toFixed(2));
-  doc.paymentStatus = amountReceived >= doc.total ? "paid" : "unpaid";
+  const received = asMoney(amountReceived);
+  doc.amountReceived = received;
+  doc.change = received > doc.total ? sub(received, doc.total) : asMoney(0);
+  doc.paymentStatus = received >= doc.total ? "paid" : "unpaid";
   await doc.save();
   await logAudit({
     action: "order.payment_update",
@@ -108,7 +110,7 @@ export async function markOrderPaid(
     await Payment.create({
       orderId: doc._id,
       method,
-      amount: amountReceived,
+      amount: received,
       branchId,
     });
   }

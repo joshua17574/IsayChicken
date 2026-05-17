@@ -6,6 +6,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { moneySchema, sub } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeCustomerPayment } from "@/lib/serializers";
 import Customer from "@/models/Customer";
@@ -17,11 +18,16 @@ import type {
   SerializedCustomerPaymentSummary,
 } from "@/types";
 
+const moneyInputSchema = z.coerce.number().pipe(moneySchema);
+const positiveMoneyInputSchema = moneyInputSchema.refine((value) => value > 0, {
+  message: "Amount must be greater than zero",
+});
+
 const paymentSchema = z.object({
   customerId: z.string().min(1, "Customer is required"),
   customerName: z.string().optional().default(""),
   paymentDate: z.string().min(1, "Payment date is required"),
-  amount: z.coerce.number().min(0.01, "Amount must be greater than zero"),
+  amount: positiveMoneyInputSchema,
   referenceNo: z.string().optional().default(""),
   receiptImageUrl: z.string().optional().default(""),
   remarks: z.string().optional().default(""),
@@ -215,7 +221,7 @@ export async function listCustomerPaymentSummary({
       customerType: c.type ?? "Sale",
       totalSales,
       totalPaid,
-      balance: totalSales - totalPaid,
+      balance: totalPaid >= totalSales ? 0 : sub(totalSales, totalPaid),
       totalPacks: salesRow?.totalPacks ?? 0,
     };
   });

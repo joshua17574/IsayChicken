@@ -4,15 +4,18 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { add, moneySchema, mul } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { serializePurchaseBatch } from "@/lib/serializers";
 import PurchaseBatch from "@/models/PurchaseBatch";
 import type { SerializedPurchaseBatch } from "@/types";
 
+const moneyInputSchema = z.coerce.number().pipe(moneySchema);
+
 const itemSchema = z.object({
   name: z.string().min(1, "Item name is required"),
   quantity: z.coerce.number().min(0),
-  unitPrice: z.coerce.number().min(0),
+  unitPrice: moneyInputSchema,
 });
 
 const schema = z.object({
@@ -69,18 +72,16 @@ function buildFilter(filter: PurchaseFilter): Record<string, unknown> {
 
 function computeTotals(items: { quantity: number; unitPrice: number }[]) {
   let totalItems = 0;
-  let totalAmount = 0;
   const normalized = items.map((item) => {
     const quantity = Math.max(0, Number(item.quantity) || 0);
-    const unitPrice = Math.max(0, Number(item.unitPrice) || 0);
-    const subtotal = Math.round(quantity * unitPrice * 100) / 100;
+    const unitPrice = moneyInputSchema.parse(item.unitPrice);
+    const subtotal = mul(unitPrice, quantity);
     totalItems += quantity;
-    totalAmount += subtotal;
     return { quantity, unitPrice, subtotal };
   });
   return {
     totalItems,
-    totalAmount: Math.round(totalAmount * 100) / 100,
+    totalAmount: add(...normalized.map((item) => item.subtotal)),
     normalized,
   };
 }

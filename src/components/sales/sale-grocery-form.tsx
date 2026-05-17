@@ -8,13 +8,10 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { add, fromDecimalString, mul, toDecimalString } from "@/lib/money";
+import { formatCurrency } from "@/lib/utils";
 import { createSale } from "@/server/sales";
 import type { SerializedCustomer, SerializedProduct } from "@/types";
-
-const decFmt = new Intl.NumberFormat("en-PH", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 type Row = {
   productId: string;
@@ -23,6 +20,16 @@ type Row = {
   price: string;
   quantity: string;
 };
+
+function moneyInputOrZero(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return fromDecimalString("0");
+  try {
+    return fromDecimalString(trimmed);
+  } catch {
+    return fromDecimalString("0");
+  }
+}
 
 function emptyRow(): Row {
   return {
@@ -57,11 +64,11 @@ export function SaleGroceryForm({
 
   const grandTotal = useMemo(
     () =>
-      rows.reduce((sum, row) => {
-        const qty = Number(row.quantity) || 0;
-        const price = Number(row.price) || 0;
-        return sum + qty * price;
-      }, 0),
+      add(
+        ...rows.map((row) =>
+          mul(moneyInputOrZero(row.price), Number(row.quantity) || 0),
+        ),
+      ),
     [rows],
   );
 
@@ -86,7 +93,7 @@ export function SaleGroceryForm({
       productId: found.id,
       productName: found.name,
       category: found.category,
-      price: found.price.toFixed(2),
+      price: toDecimalString(found.price),
     });
   }
 
@@ -115,14 +122,14 @@ export function SaleGroceryForm({
       .filter((row) => row.productName && Number(row.quantity) > 0)
       .map((row) => {
         const quantity = Number(row.quantity) || 0;
-        const price = Number(row.price) || 0;
+        const price = moneyInputOrZero(row.price);
         return {
           productId: row.productId,
           productName: row.productName,
           category: row.category,
           quantity,
           price,
-          lineTotal: quantity * price,
+          lineTotal: mul(price, quantity),
           remarks: "",
         };
       });
@@ -236,8 +243,8 @@ export function SaleGroceryForm({
             <div className="md:col-span-2">
               <Label className="text-xs">Subtotal</Label>
               <Input
-                value={decFmt.format(
-                  (Number(row.price) || 0) * (Number(row.quantity) || 0),
+                value={formatCurrency(
+                  mul(moneyInputOrZero(row.price), Number(row.quantity) || 0),
                 )}
                 readOnly
                 className="bg-slate-100"
@@ -270,7 +277,7 @@ export function SaleGroceryForm({
           <Plus className="h-4 w-4" /> Add More
         </Button>
         <h4 className="text-lg font-bold text-slate-900">
-          Total: {decFmt.format(grandTotal)}
+          Total: {formatCurrency(grandTotal)}
         </h4>
       </div>
 

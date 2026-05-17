@@ -6,25 +6,26 @@ import {
 } from "@/components/dashboard/business-overview";
 import { PageHeader } from "@/components/layout/page-header";
 import { getCurrentUser } from "@/lib/auth";
+import { fromDecimalString } from "@/lib/money";
 
 export const dynamic = "force-dynamic";
 
 const SUMMARY_DATA: BusinessOverviewData = {
   totalCustomers: 108,
   totalSuppliers: 7,
-  totalSales: 81_589_282.38,
-  totalDeliveries: 64_644_562.65,
-  totalPayments: 54_606_766.0,
-  receivables: 26_982_516.38,
+  totalSales: fromDecimalString("81589282.38"),
+  totalDeliveries: fromDecimalString("64644562.65"),
+  totalPayments: fromDecimalString("54606766.00"),
+  receivables: fromDecimalString("26982516.38"),
   today: {
-    sales: 45_860.5,
-    deliveries: 12_012.5,
-    payments: 74_020.0,
+    sales: fromDecimalString("45860.50"),
+    deliveries: fromDecimalString("12012.50"),
+    payments: fromDecimalString("74020.00"),
   },
   thisMonth: {
-    sales: 3_100_124.45,
-    deliveries: 2_345_297.5,
-    payments: 1_766_721.0,
+    sales: fromDecimalString("3100124.45"),
+    deliveries: fromDecimalString("2345297.50"),
+    payments: fromDecimalString("1766721.00"),
   },
 };
 

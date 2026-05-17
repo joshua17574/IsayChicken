@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { moneySchema } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeExpenseBodega } from "@/lib/serializers";
 import ExpenseBodega from "@/models/ExpenseBodega";
@@ -13,10 +14,15 @@ import type {
   SerializedExpenseBodega,
 } from "@/types";
 
+const moneyInputSchema = z.coerce.number().pipe(moneySchema);
+const positiveMoneyInputSchema = moneyInputSchema.refine((value) => value > 0, {
+  message: "Amount must be greater than zero",
+});
+
 const expenseSchema = z.object({
   name: z.string().min(1, "Name is required"),
   expenseDate: z.string().min(1, "Date is required"),
-  amount: z.coerce.number().min(0.01, "Amount must be greater than zero"),
+  amount: positiveMoneyInputSchema,
   remarks: z.string().optional().default(""),
 });
 

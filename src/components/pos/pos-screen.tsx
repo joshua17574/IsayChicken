@@ -49,6 +49,15 @@ import {
   type PaymentMethod,
 } from "@/lib/constants";
 import { printThermalReceipt } from "@/lib/thermal-printer";
+import {
+  add,
+  applyPercent,
+  asMoney,
+  fromDecimalString,
+  mul,
+  sub,
+  toDecimalString,
+} from "@/lib/money";
 import { cn, formatCurrency } from "@/lib/utils";
 import { createOrder } from "@/server/orders";
 import type {
@@ -126,19 +135,20 @@ export function PosScreen({
     return arr;
   }, [products, activeCategory, search]);
 
-  const subtotal = cart.reduce(
-    (s, it) => s + Math.max(0, it.price * it.quantity - it.discount),
-    0,
-  );
-  const taxable = Math.max(0, subtotal - discount);
-  const tax = +(taxable * (settings.taxPercent / 100)).toFixed(2);
-  const total = +(taxable + tax).toFixed(2);
-  const splitAmount1 = Number(splitPrimary.amount) || 0;
-  const splitAmount2 = Number(splitSecondary.amount) || 0;
-  const splitTotal = splitAmount1 + splitAmount2;
+  const lineSubtotal = (item: CartItem) => {
+    const gross = mul(item.price, item.quantity);
+    return item.discount >= gross ? asMoney(0) : sub(gross, item.discount);
+  };
+  const subtotal = add(...cart.map(lineSubtotal));
+  const taxable = discount >= subtotal ? asMoney(0) : sub(subtotal, discount);
+  const tax = applyPercent(taxable, settings.taxPercent);
+  const total = add(taxable, tax);
+  const splitAmount1 = moneyInputOrZero(splitPrimary.amount);
+  const splitAmount2 = moneyInputOrZero(splitSecondary.amount);
+  const splitTotal = add(splitAmount1, splitAmount2);
   const received =
-    paymentMethod === "split" ? splitTotal : Number(amountReceived) || 0;
-  const change = Math.max(0, +(received - total).toFixed(2));
+    paymentMethod === "split" ? splitTotal : moneyInputOrZero(amountReceived);
+  const change = received >= total ? sub(received, total) : asMoney(0);
   const cartQuantityByProduct = useMemo(() => {
     const quantities = new Map<string, number>();
     for (const item of cart) quantities.set(item.productId, item.quantity);
@@ -209,10 +219,11 @@ export function PosScreen({
     );
   }
 
-  function setItemDiscount(id: string, d: number) {
+  function setItemDiscount(id: string, value: string) {
+    const itemDiscount = moneyInputOrZero(value);
     setCart((prev) =>
       prev.map((c) =>
-        c.productId === id ? { ...c, discount: Math.max(0, d) } : c,
+        c.productId === id ? { ...c, discount: itemDiscount } : c,
       ),
     );
   }
@@ -261,7 +272,7 @@ export function PosScreen({
         toast.error("Both split amounts must be greater than zero");
         return;
       }
-      if (Math.abs(splitTotal - total) > 0.01) {
+      if (splitTotal !== total) {
         toast.error(`Split total must equal ${formatCurrency(total)}`);
         return;
       }
@@ -624,18 +635,16 @@ export function PosScreen({
                       <Input
                         type="number"
                         min={0}
-                        value={it.discount || ""}
+                        value={it.discount ? toDecimalString(it.discount) : ""}
                         onChange={(e) =>
-                          setItemDiscount(it.productId, Number(e.target.value))
+                          setItemDiscount(it.productId, e.target.value)
                         }
                         placeholder="Item discount"
                         className="h-8 text-xs"
                       />
                     </div>
                     <div className="flex justify-end text-sm font-semibold">
-                      {formatCurrency(
-                        Math.max(0, it.price * it.quantity - it.discount),
-                      )}
+                      {formatCurrency(lineSubtotal(it))}
                     </div>
                   </li>
                 ))}
@@ -650,8 +659,8 @@ export function PosScreen({
               <Input
                 type="number"
                 min={0}
-                value={discount || ""}
-                onChange={(e) => setDiscount(Number(e.target.value) || 0)}
+                value={discount ? toDecimalString(discount) : ""}
+                onChange={(e) => setDiscount(moneyInputOrZero(e.target.value))}
                 placeholder="0"
                 className="h-9"
               />
@@ -751,7 +760,7 @@ export function PosScreen({
                     <span
                       className={cn(
                         "font-semibold",
-                        Math.abs(splitTotal - total) > 0.01
+                        splitTotal !== total
                           ? "text-rose-600"
                           : "text-brand-700",
                       )}
@@ -764,12 +773,12 @@ export function PosScreen({
                     <span
                       className={cn(
                         "font-semibold",
-                        Math.abs(splitTotal - total) > 0.01
+                        splitTotal !== total
                           ? "text-rose-600"
                           : "text-muted-foreground",
                       )}
                     >
-                      {formatCurrency(Math.max(0, total - splitTotal))}
+                      {formatCurrency(splitTotal >= total ? asMoney(0) : sub(total, splitTotal))}
                     </span>
                   </div>
                 </div>
@@ -785,7 +794,7 @@ export function PosScreen({
                   min={0}
                   value={amountReceived}
                   onChange={(e) => setAmountReceived(e.target.value)}
-                  placeholder={String(total)}
+                  placeholder={toDecimalString(total)}
                   className="h-11 text-base"
                 />
                 {paymentMethod === "cash" && received > 0 && (
@@ -832,6 +841,16 @@ export function PosScreen({
       </Dialog>
     </div>
   );
+}
+
+function moneyInputOrZero(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return asMoney(0);
+  try {
+    return fromDecimalString(trimmed);
+  } catch {
+    return asMoney(0);
+  }
 }
 
 function SummaryRow({

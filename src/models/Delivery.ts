@@ -1,4 +1,5 @@
 import { Schema, model, models, type Model, type Types } from "mongoose";
+import { moneyField } from "@/lib/money";
 
 export interface DeliveryDoc {
   _id: string;
@@ -29,7 +30,7 @@ const DeliverySchema = new Schema<DeliveryDoc>(
     totalBags: { type: Number, required: true, min: 0, default: 0 },
     totalKilos: { type: Number, required: true, min: 0, default: 0 },
     totalPieces: { type: Number, required: true, min: 0, default: 0 },
-    totalAmount: { type: Number, required: true, min: 0, default: 0 },
+    totalAmount: moneyField({ required: true, default: 0 }),
     deliveryDate: { type: Date, required: true, index: true },
     remarks: { type: String, default: "" },
   },

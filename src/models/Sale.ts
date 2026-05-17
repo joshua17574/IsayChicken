@@ -1,4 +1,5 @@
 import { Schema, Types, model, models, type Model } from "mongoose";
+import { moneyField } from "@/lib/money";
 
 export const SALE_SOURCES = ["whole", "bodega", "grocery"] as const;
 export type SaleSource = (typeof SALE_SOURCES)[number];
@@ -37,8 +38,8 @@ const SaleItemSchema = new Schema<SaleItemDoc>(
     productName: { type: String, required: true, trim: true },
     category: { type: String, default: "" },
     quantity: { type: Number, required: true, min: 0 },
-    price: { type: Number, required: true, min: 0 },
-    lineTotal: { type: Number, required: true, min: 0 },
+    price: moneyField({ required: true }),
+    lineTotal: moneyField({ required: true }),
     remarks: { type: String, default: "" },
   },
   { _id: false },
@@ -58,9 +59,9 @@ const SaleSchema = new Schema<SaleDoc>(
       index: true,
     },
     items: { type: [SaleItemSchema], default: [] },
-    subtotal: { type: Number, required: true, default: 0 },
-    discount: { type: Number, required: true, default: 0 },
-    total: { type: Number, required: true, default: 0 },
+    subtotal: moneyField({ required: true, default: 0 }),
+    discount: moneyField({ required: true, default: 0 }),
+    total: moneyField({ required: true, default: 0 }),
     cashierId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     cashierName: { type: String, default: "" },
     notes: { type: String, default: "" },

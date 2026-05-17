@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { fromDecimalString, toDecimalString } from "@/lib/money";
 import {
   createExpenseBodega,
   updateExpenseBodega,
@@ -43,7 +44,7 @@ export function ExpenseBodegaForm({
     expense ? toDateInput(expense.expenseDate) : todayDate(),
   );
   const [amount, setAmount] = useState(
-    expense ? String(expense.amount) : "",
+    expense ? toDecimalString(expense.amount) : "",
   );
   const [remarks, setRemarks] = useState(expense?.remarks ?? "");
   const [loading, setLoading] = useState(false);
@@ -58,8 +59,8 @@ export function ExpenseBodegaForm({
       toast.error("Date is required");
       return;
     }
-    const numericAmount = Number(amount);
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    const numericAmount = fromDecimalString(amount || "0");
+    if (numericAmount <= 0) {
       toast.error("Amount must be greater than zero");
       return;
     }
