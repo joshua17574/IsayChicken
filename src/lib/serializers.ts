@@ -52,6 +52,9 @@ export function serializeUser(doc: UserDoc): SerializedUser {
     role: doc.role,
     active: doc.active,
     branchId: doc.branchId ?? "main",
+    allowedBranchIds: Array.isArray(doc.allowedBranchIds)
+      ? doc.allowedBranchIds.filter((b): b is string => typeof b === "string")
+      : [],
     createdAt: doc.createdAt.toISOString(),
   };
 }

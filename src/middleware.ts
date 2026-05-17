@@ -2,16 +2,14 @@ import NextAuth from "next-auth";
 import { NextResponse } from "next/server";
 
 import { authConfig } from "@/lib/auth-config";
+import { mustChangePassword } from "@/lib/password-change";
 
 const { auth } = NextAuth(authConfig);
 
 export default auth((request) => {
   const { pathname } = request.nextUrl;
   const isLoggedIn = Boolean(request.auth?.user);
-  const requiresPasswordChange = Boolean(
-    request.auth?.user?.forcePasswordChange ||
-      request.auth?.user?.passwordChangeRequired,
-  );
+  const requiresPasswordChange = mustChangePassword(request.auth?.user);
 
   if (!isLoggedIn && pathname !== "/login") {
     const loginUrl = new URL("/login", request.nextUrl);

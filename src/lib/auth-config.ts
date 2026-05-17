@@ -2,6 +2,7 @@ import type { NextAuthConfig, Session } from "next-auth";
 import type { JWT } from "next-auth/jwt";
 
 import type { Role } from "@/lib/constants";
+import { mustChangePassword } from "@/lib/password-change";
 
 export const SESSION_MAX_AGE_SECONDS = 8 * 60 * 60;
 export const SESSION_UPDATE_AGE_SECONDS = 60 * 60;
@@ -22,15 +23,15 @@ type AppUser = {
   name: string;
   email: string;
   role: Role;
-  forcePasswordChange: boolean;
-  passwordChangeRequired: boolean;
+  forcePasswordChange?: boolean;
+  /** @deprecated read by mustChangePassword for backward compat only */
+  passwordChangeRequired?: boolean;
 };
 
 type AuthToken = JWT & {
   role?: Role;
   uid?: string;
   forcePasswordChange?: boolean;
-  passwordChangeRequired?: boolean;
 };
 
 export const authConfig = {
@@ -84,11 +85,7 @@ export const authConfig = {
         const appUser = user as AppUser;
         t.role = appUser.role;
         t.uid = appUser.id;
-        const mustChange = Boolean(
-          appUser.forcePasswordChange || appUser.passwordChangeRequired,
-        );
-        t.forcePasswordChange = mustChange;
-        t.passwordChangeRequired = mustChange;
+        t.forcePasswordChange = mustChangePassword(appUser);
       }
       return token;
     },
@@ -97,12 +94,7 @@ export const authConfig = {
       if (session.user) {
         session.user.id = t.uid ?? "";
         session.user.role = (t.role ?? "cashier") as Role;
-        session.user.forcePasswordChange = Boolean(
-          t.forcePasswordChange || t.passwordChangeRequired,
-        );
-        session.user.passwordChangeRequired = Boolean(
-          t.forcePasswordChange || t.passwordChangeRequired,
-        );
+        session.user.forcePasswordChange = Boolean(t.forcePasswordChange);
       }
       return session;
     },

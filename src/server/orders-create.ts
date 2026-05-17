@@ -83,7 +83,7 @@ export async function createOrder(
   await dbConnect();
   const branchId = await getActiveBranchId();
 
-  const settings = await Settings.findOne();
+  const settings = await Settings.findOne({ branchId }).lean();
   const taxPercent = settings?.taxPercent ?? 0;
   const paymentMethods = settings?.paymentMethods ?? {
     cash: true,

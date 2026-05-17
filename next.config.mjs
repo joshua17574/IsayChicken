@@ -10,9 +10,12 @@ const nextConfig = {
     root: projectRoot,
   },
   allowedDevOrigins: [
-    "section-summary-connector-app-tunnel-i88kqm3u.devinapps.com",
     "localhost:3000",
     "127.0.0.1:3000",
+    ...(process.env.NEXT_DEV_ALLOWED_ORIGINS ?? "")
+      .split(",")
+      .map((origin) => origin.trim())
+      .filter(Boolean),
   ],
   async headers() {
     return [
