@@ -259,6 +259,32 @@ export async function resetUserPassword(id: string, input: z.infer<typeof resetP
   return serializeUser(doc.toObject() as never);
 }
 
+const updateMyProfileSchema = z.object({
+  name: z.string().trim().min(1, "Name is required").max(120),
+});
+
+export async function updateMyProfile(
+  input: z.infer<typeof updateMyProfileSchema>,
+): Promise<SerializedUser> {
+  const currentUser = await getCurrentUser();
+  if (!currentUser) throw new Error("Unauthorized");
+  const data = updateMyProfileSchema.parse(input);
+  await dbConnect();
+  const doc = await User.findById(currentUser.id);
+  if (!doc || !doc.active) throw new Error("User not found");
+  const before = { name: doc.name };
+  doc.name = data.name;
+  await doc.save();
+  await writeAuditLog({
+    action: "user.update",
+    actor: currentUser,
+    target: doc,
+    metadata: { self: true, before },
+  });
+  revalidatePath("/profile/edit");
+  return serializeUser(doc.toObject() as never);
+}
+
 export async function changeMyPassword(input: z.infer<typeof changePasswordSchema>) {
   const currentUser = await getCurrentUser();
   if (!currentUser) throw new Error("Unauthorized");

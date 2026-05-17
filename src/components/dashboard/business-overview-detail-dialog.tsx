@@ -22,13 +22,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import {
+  ACCENT_STYLES,
+  type Accent,
+} from "@/components/dashboard/accent-styles";
 import { cn, formatCurrency } from "@/lib/utils";
 import type {
   BusinessOverviewData,
-  SectionKey,
-} from "@/components/dashboard/business-overview";
+  BusinessOverviewSectionKey as SectionKey,
+} from "@/types";
 
-type Accent = "emerald" | "teal" | "lime" | "sky" | "slate" | "amber";
 type Metric = { label: string; value: string; hint?: string };
 type Connection = {
   href: string;
@@ -49,46 +52,6 @@ type SectionDetail = {
   primary: { href: string; label: string };
 };
 
-function peso(value: number): string {
-  return formatCurrency(value);
-}
-
-const ACCENT_STYLES: Record<
-  Accent,
-  { tile: string; border: string; icon: string }
-> = {
-  emerald: {
-    tile: "bg-gradient-to-br from-emerald-600 to-emerald-500 text-white",
-    border: "border-emerald-400/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-  },
-  teal: {
-    tile: "bg-gradient-to-br from-teal-600 to-teal-500 text-white",
-    border: "border-teal-400/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-  },
-  lime: {
-    tile: "bg-gradient-to-br from-lime-600 to-lime-500 text-white",
-    border: "border-lime-400/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-  },
-  sky: {
-    tile: "bg-gradient-to-br from-sky-600 to-sky-500 text-white",
-    border: "border-sky-400/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-  },
-  slate: {
-    tile: "bg-gradient-to-br from-slate-900 to-slate-700 text-white",
-    border: "border-slate-700/60",
-    icon: "bg-white/10 text-white ring-1 ring-white/15",
-  },
-  amber: {
-    tile: "bg-gradient-to-br from-amber-500 to-orange-500 text-white",
-    border: "border-amber-300/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-  },
-};
-
 function buildSectionDetails(
   data: BusinessOverviewData,
 ): Record<SectionKey, SectionDetail> {
@@ -104,9 +67,9 @@ function buildSectionDetails(
       whatItMeans:
         "Customers connect sales, payments, and outstanding balances across the shop.",
       metrics: [
-        { label: "Lifetime revenue", value: peso(data.totalSales) },
-        { label: "Collected", value: peso(data.totalPayments) },
-        { label: "Still owed", value: peso(data.receivables) },
+        { label: "Lifetime revenue", value: formatCurrency(data.totalSales) },
+        { label: "Collected", value: formatCurrency(data.totalPayments) },
+        { label: "Still owed", value: formatCurrency(data.receivables) },
       ],
       connections: [
         {
@@ -137,9 +100,15 @@ function buildSectionDetails(
       whatItMeans:
         "Suppliers feed the inventory pipeline and connect deliveries to stock movement.",
       metrics: [
-        { label: "Lifetime deliveries", value: peso(data.totalDeliveries) },
-        { label: "This month", value: peso(data.thisMonth.deliveries) },
-        { label: "Today", value: peso(data.today.deliveries) },
+        {
+          label: "Lifetime deliveries",
+          value: formatCurrency(data.totalDeliveries),
+        },
+        {
+          label: "This month",
+          value: formatCurrency(data.thisMonth.deliveries),
+        },
+        { label: "Today", value: formatCurrency(data.today.deliveries) },
       ],
       connections: [
         {
@@ -164,17 +133,17 @@ function buildSectionDetails(
       title: "Total Sales",
       icon: ShoppingCart,
       accent: "emerald",
-      heroValue: peso(data.totalSales),
+      heroValue: formatCurrency(data.totalSales),
       heroHint: "Lifetime revenue across every sale",
       summary:
         "The sum of every recorded sale line, net of discounts, across customers.",
       whatItMeans:
         "Sales are the revenue base for payment collection and receivables.",
       metrics: [
-        { label: "Today", value: peso(data.today.sales) },
-        { label: "This month", value: peso(data.thisMonth.sales) },
-        { label: "Collected", value: peso(data.totalPayments) },
-        { label: "Unpaid", value: peso(data.receivables) },
+        { label: "Today", value: formatCurrency(data.today.sales) },
+        { label: "This month", value: formatCurrency(data.thisMonth.sales) },
+        { label: "Collected", value: formatCurrency(data.totalPayments) },
+        { label: "Unpaid", value: formatCurrency(data.receivables) },
       ],
       formula: "Total Sales - Total Payments = Outstanding Receivables",
       connections: [
@@ -200,15 +169,18 @@ function buildSectionDetails(
       title: "Total Deliveries",
       icon: Package,
       accent: "sky",
-      heroValue: peso(data.totalDeliveries),
+      heroValue: formatCurrency(data.totalDeliveries),
       heroHint: "Lifetime spend on inventory received",
       summary: "The total cost of inventory received from suppliers.",
       whatItMeans:
         "Deliveries are the cost side of the business and feed stock movement.",
       metrics: [
-        { label: "Today", value: peso(data.today.deliveries) },
-        { label: "This month", value: peso(data.thisMonth.deliveries) },
-        { label: "Lifetime sales", value: peso(data.totalSales) },
+        { label: "Today", value: formatCurrency(data.today.deliveries) },
+        {
+          label: "This month",
+          value: formatCurrency(data.thisMonth.deliveries),
+        },
+        { label: "Lifetime sales", value: formatCurrency(data.totalSales) },
       ],
       formula: "Total Sales - Total Deliveries = Gross trading margin",
       connections: [
@@ -234,17 +206,17 @@ function buildSectionDetails(
       title: "Total Payments",
       icon: Coins,
       accent: "slate",
-      heroValue: peso(data.totalPayments),
+      heroValue: formatCurrency(data.totalPayments),
       heroHint: "Cash collected from customers",
       summary:
         "Money customers have actually paid against their balances is counted here.",
       whatItMeans:
         "Payments turn billed sales into cash flow and reduce receivables.",
       metrics: [
-        { label: "Today", value: peso(data.today.payments) },
-        { label: "This month", value: peso(data.thisMonth.payments) },
-        { label: "Sales billed", value: peso(data.totalSales) },
-        { label: "Still owed", value: peso(data.receivables) },
+        { label: "Today", value: formatCurrency(data.today.payments) },
+        { label: "This month", value: formatCurrency(data.thisMonth.payments) },
+        { label: "Sales billed", value: formatCurrency(data.totalSales) },
+        { label: "Still owed", value: formatCurrency(data.receivables) },
       ],
       formula: "Total Sales - Total Payments = Outstanding Receivables",
       connections: [
@@ -270,15 +242,15 @@ function buildSectionDetails(
       title: "Outstanding Receivables",
       icon: AlertTriangle,
       accent: "amber",
-      heroValue: peso(data.receivables),
+      heroValue: formatCurrency(data.receivables),
       heroHint: "Money customers still owe",
       summary: "Billed sales that have not yet been paid.",
       whatItMeans:
         "Receivables show where cash is still tied up with customers.",
       metrics: [
-        { label: "Sales billed", value: peso(data.totalSales) },
-        { label: "Collected", value: peso(data.totalPayments) },
-        { label: "Outstanding", value: peso(data.receivables) },
+        { label: "Sales billed", value: formatCurrency(data.totalSales) },
+        { label: "Collected", value: formatCurrency(data.totalPayments) },
+        { label: "Outstanding", value: formatCurrency(data.receivables) },
       ],
       formula: "Outstanding Receivables = Total Sales - Total Payments",
       connections: [

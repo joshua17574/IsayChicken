@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 
+import { BodegaProfitReportView } from "@/components/profit/bodega-profit-report";
 import { ProfitDateFilters } from "@/components/profit/profit-date-filters";
-import { ProfitReportPlaceholder } from "@/components/profit/profit-report-placeholder";
 import { canAccess, getCurrentUser } from "@/lib/auth";
+import { isDbConfigured } from "@/lib/mongodb";
+import { getBodegaProfitReport } from "@/server/profit";
 
 export const dynamic = "force-dynamic";
 
@@ -20,6 +22,13 @@ export default async function BodegaProfitPage({
   const params = await searchParams;
   const startDate = (params.start ?? "").trim();
   const endDate = (params.end ?? "").trim();
+
+  const dbReady = await isDbConfigured();
+  const hasRange = Boolean(startDate && endDate);
+  const report =
+    dbReady && hasRange
+      ? await getBodegaProfitReport({ startDate, endDate })
+      : null;
 
   return (
     <div className="space-y-4">
@@ -42,11 +51,18 @@ export default async function BodegaProfitPage({
         endDate={endDate}
       />
 
-      <ProfitReportPlaceholder
-        title="Bodega Profit Report"
-        startDate={startDate}
-        endDate={endDate}
-      />
+      {!dbReady && hasRange ? (
+        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm no-print">
+          MongoDB is not configured yet — the report will appear once the
+          database is connected.
+        </div>
+      ) : (
+        <BodegaProfitReportView
+          startDate={startDate}
+          endDate={endDate}
+          report={report}
+        />
+      )}
     </div>
   );
 }

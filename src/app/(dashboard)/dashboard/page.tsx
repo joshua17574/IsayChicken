@@ -1,37 +1,36 @@
 import { Gauge, Sparkles } from "lucide-react";
+import { redirect } from "next/navigation";
 
-import {
-  BusinessOverview,
-  type BusinessOverviewData,
-} from "@/components/dashboard/business-overview";
+import { BusinessOverview } from "@/components/dashboard/business-overview";
 import { PageHeader } from "@/components/layout/page-header";
-import { getCurrentUser } from "@/lib/auth";
-import { fromDecimalString } from "@/lib/money";
+import { canAccess, getCurrentUser } from "@/lib/auth";
+import { isDbConfigured } from "@/lib/mongodb";
+import { getBusinessOverview } from "@/server/dashboard";
+import type { BusinessOverviewData } from "@/types";
 
 export const dynamic = "force-dynamic";
 
-const SUMMARY_DATA: BusinessOverviewData = {
-  totalCustomers: 108,
-  totalSuppliers: 7,
-  totalSales: fromDecimalString("81589282.38"),
-  totalDeliveries: fromDecimalString("64644562.65"),
-  totalPayments: fromDecimalString("54606766.00"),
-  receivables: fromDecimalString("26982516.38"),
-  today: {
-    sales: fromDecimalString("45860.50"),
-    deliveries: fromDecimalString("12012.50"),
-    payments: fromDecimalString("74020.00"),
-  },
-  thisMonth: {
-    sales: fromDecimalString("3100124.45"),
-    deliveries: fromDecimalString("2345297.50"),
-    payments: fromDecimalString("1766721.00"),
-  },
+const EMPTY_OVERVIEW: BusinessOverviewData = {
+  totalCustomers: 0,
+  totalSuppliers: 0,
+  totalSales: 0,
+  totalDeliveries: 0,
+  totalPayments: 0,
+  receivables: 0,
+  today: { sales: 0, deliveries: 0, payments: 0 },
+  thisMonth: { sales: 0, deliveries: 0, payments: 0 },
 };
 
 export default async function DashboardPage() {
   const user = await getCurrentUser();
-  const firstName = user?.name?.split(" ")[0] ?? "Chef";
+  if (!user) redirect("/login");
+  if (!canAccess(user.role, ["admin", "manager", "cashier"])) {
+    redirect("/login");
+  }
+
+  const dbReady = await isDbConfigured();
+  const overview = dbReady ? await getBusinessOverview() : EMPTY_OVERVIEW;
+  const firstName = user.name?.split(" ")[0] ?? "Chef";
 
   return (
     <div className="space-y-6">
@@ -70,7 +69,14 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <BusinessOverview data={SUMMARY_DATA} />
+      {!dbReady && (
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-soft">
+          MongoDB is not configured yet. Live business totals will appear here
+          once the database is connected.
+        </div>
+      )}
+
+      <BusinessOverview data={overview} />
 
       {/* Sr-only header reference for SEO */}
       <span className="sr-only">

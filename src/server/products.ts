@@ -50,14 +50,6 @@ export type ProductListResult = {
   totalPages: number;
 };
 
-export async function listProducts(): Promise<SerializedProduct[]> {
-  await requireUser(["admin", "manager"]);
-  await dbConnect();
-  const branchId = await getActiveBranchId();
-  const docs = await Product.find({ branchId }).sort({ category: 1, name: 1 }).lean();
-  return docs.map((d) => serializeProduct(d as never));
-}
-
 export async function listProductsPaged({
   category = "",
   search = "",
