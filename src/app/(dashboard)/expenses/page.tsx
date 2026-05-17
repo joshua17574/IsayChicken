@@ -1,10 +1,12 @@
-import { Plus } from "lucide-react";
+import { Banknote, Plus } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { ExpensesBodegaFilters } from "@/components/expenses/expenses-bodega-filters";
 import { ExpensesBodegaTable } from "@/components/expenses/expenses-bodega-table";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listExpenseBodegasPaged } from "@/server/expensesBodega";
@@ -34,11 +36,13 @@ export default async function ExpensesBodegaPage({
   }
   if (!(await isDbConfigured())) {
     return (
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Expenses (Bodega)
-        </h2>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Stock"
+          title="Expenses (Bodega)"
+          icon={<Banknote className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
           Configure MongoDB to track bodega expenses.
         </div>
       </div>
@@ -62,21 +66,20 @@ export default async function ExpensesBodegaPage({
   });
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Expenses (Bodega)
-        </h2>
-        <Button
-          asChild
-          type="button"
-          className="bg-blue-600 text-white hover:bg-blue-700"
-        >
-          <Link href="/expenses/new">
-            <Plus className="h-4 w-4" /> Add Expense
-          </Link>
-        </Button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Stock"
+        title="Expenses (Bodega)"
+        description="Track and manage bodega operating expenses."
+        icon={<Banknote className="h-6 w-6" />}
+        actions={
+          <Button asChild>
+            <Link href="/expenses/new">
+              <Plus className="h-4 w-4" /> Add Expense
+            </Link>
+          </Button>
+        }
+      />
 
       <ExpensesBodegaFilters
         search={search}
@@ -84,26 +87,24 @@ export default async function ExpensesBodegaPage({
         endDate={endDate}
       />
 
-      <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 no-print">
-          <strong className="text-sm font-semibold text-slate-900">
-            Bodega Expenses
-          </strong>
-          <div className="text-xs text-slate-500">
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-3 border-b py-4">
+          <CardTitle className="text-sm">Bodega Expenses</CardTitle>
+          <span className="text-xs text-muted-foreground">
             {result.total} {result.total === 1 ? "entry" : "entries"} · Total ₱
             {decFmt.format(result.totalAmount)}
-          </div>
-        </div>
-        <div className="p-4">
+          </span>
+        </CardHeader>
+        <CardContent className="p-4">
           <ExpensesBodegaTable
             rows={result.items}
             startIndex={(result.page - 1) * result.limit}
             totalAmount={result.totalAmount}
             canManage={canManage}
           />
-        </div>
+        </CardContent>
         {result.totalPages > 1 ? (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 px-4 py-2.5 text-sm text-slate-600 no-print">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-sm text-muted-foreground no-print">
             <span>
               Page {result.page} of {result.totalPages}
             </span>
@@ -123,7 +124,7 @@ export default async function ExpensesBodegaPage({
             </div>
           </div>
         ) : null}
-      </div>
+      </Card>
     </div>
   );
 }
@@ -141,7 +142,7 @@ function PageLink({
 }) {
   if (disabled) {
     return (
-      <span className="inline-flex h-9 cursor-not-allowed items-center justify-center rounded-md border border-slate-200 px-3 text-sm font-semibold text-slate-400">
+      <span className="inline-flex h-9 cursor-not-allowed items-center justify-center rounded-md border px-3 text-sm font-semibold text-muted-foreground">
         {label}
       </span>
     );
@@ -154,7 +155,7 @@ function PageLink({
   return (
     <Link
       href={`/expenses?${search.toString()}`}
-      className="inline-flex h-9 items-center justify-center rounded-md border border-blue-200 bg-white px-3 text-sm font-semibold text-blue-700 shadow-sm transition-colors hover:bg-blue-50"
+      className="inline-flex h-9 items-center justify-center rounded-md border border-primary/20 bg-white px-3 text-sm font-semibold text-primary shadow-sm transition-colors hover:bg-primary/5"
     >
       {label}
     </Link>

@@ -1,10 +1,13 @@
-import { Plus } from "lucide-react";
+import { Plus, UserCheck } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { SupplierFilters } from "@/components/suppliers/supplier-filters";
 import { SupplierForm } from "@/components/suppliers/supplier-form";
 import { SupplierPagination } from "@/components/suppliers/supplier-pagination";
 import { SuppliersTable } from "@/components/suppliers/suppliers-table";
+import { PageHeader } from "@/components/layout/page-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listSupplierNames, listSuppliersPaged } from "@/server/suppliers";
@@ -23,9 +26,13 @@ export default async function SuppliersPage({
   }
   if (!(await isDbConfigured())) {
     return (
-      <div className="p-3">
-        <h2 className="mb-3 text-2xl font-bold text-slate-900">Suppliers</h2>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="People"
+          title="Suppliers"
+          icon={<UserCheck className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
           Configure MongoDB to manage suppliers.
         </div>
       </div>
@@ -43,8 +50,22 @@ export default async function SuppliersPage({
     ]);
 
   return (
-    <div className="p-3">
-      <h2 className="mb-3 text-2xl font-bold text-slate-900">Suppliers</h2>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="People"
+        title="Suppliers"
+        description="Track and manage your supplier partnerships."
+        icon={<UserCheck className="h-6 w-6" />}
+        actions={
+          <SupplierForm
+            trigger={
+              <Button>
+                <Plus className="h-4 w-4" /> Add Supplier
+              </Button>
+            }
+          />
+        }
+      />
 
       <SupplierFilters
         names={names}
@@ -52,27 +73,18 @@ export default async function SuppliersPage({
         currentLimit={currentLimit}
       />
 
-      <div className="mt-4 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-slate-50 px-4 py-3">
-          <h5 className="text-base font-semibold text-slate-900">
-            All Supplier Info
-          </h5>
-          <SupplierForm
-            trigger={
-              <button
-                type="button"
-                className="inline-flex h-9 items-center gap-2 rounded-md bg-blue-600 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-blue-700"
-              >
-                <Plus className="h-4 w-4" /> Add New
-              </button>
-            }
-          />
-        </div>
-        <div className="p-4">
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-3 border-b py-4">
+          <CardTitle className="text-sm">All Supplier Info</CardTitle>
+          <span className="text-xs text-muted-foreground">
+            {items.length} {items.length === 1 ? "supplier" : "suppliers"}
+          </span>
+        </CardHeader>
+        <CardContent className="p-4">
           <SuppliersTable suppliers={items} />
           <SupplierPagination page={currentPage} totalPages={totalPages} />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

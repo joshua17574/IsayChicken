@@ -1,6 +1,9 @@
+import { PlusCircle } from "lucide-react";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { ExpenseBodegaForm } from "@/components/expenses/expense-bodega-form";
+import { Card, CardContent } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 
@@ -14,11 +17,13 @@ export default async function AddExpenseBodegaPage() {
   }
   if (!(await isDbConfigured())) {
     return (
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Add Bodega Expense
-        </h2>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Stock"
+          title="Add Bodega Expense"
+          icon={<PlusCircle className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
           Configure MongoDB to record bodega expenses.
         </div>
       </div>
@@ -26,11 +31,19 @@ export default async function AddExpenseBodegaPage() {
   }
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-        Add Bodega Expense
-      </h2>
-      <ExpenseBodegaForm />
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Stock"
+        title="Add Bodega Expense"
+        description="Record a new bodega expense entry."
+        icon={<PlusCircle className="h-6 w-6" />}
+      />
+
+      <Card>
+        <CardContent className="p-6">
+          <ExpenseBodegaForm />
+        </CardContent>
+      </Card>
     </div>
   );
 }

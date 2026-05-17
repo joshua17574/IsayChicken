@@ -1,6 +1,9 @@
+import { Receipt } from "lucide-react";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { SaleForm } from "@/components/sales/sale-form";
+import { Card, CardContent } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listCustomers } from "@/server/customers";
@@ -16,11 +19,13 @@ export default async function SalesPage() {
   }
   if (!(await isDbConfigured())) {
     return (
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Sell Products
-        </h2>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Revenue"
+          title="Sell Products"
+          icon={<Receipt className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
           Configure MongoDB to process sales.
         </div>
       </div>
@@ -33,19 +38,24 @@ export default async function SalesPage() {
   ]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Sell Products
-        </h2>
-      </div>
-
-      <SaleForm
-        customers={customers}
-        products={products}
-        source="bodega"
-        title="Sale Bodega Products"
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Revenue"
+        title="Sell Products"
+        description="Create new sales transactions for bodega products."
+        icon={<Receipt className="h-6 w-6" />}
       />
+
+      <Card>
+        <CardContent className="p-6">
+          <SaleForm
+            customers={customers}
+            products={products}
+            source="bodega"
+            title="Sale Bodega Products"
+          />
+        </CardContent>
+      </Card>
     </div>
   );
 }

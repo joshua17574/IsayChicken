@@ -1,12 +1,14 @@
-import { Plus } from "lucide-react";
+import { Plus, ShoppingBag } from "lucide-react";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { PurchaseFilters } from "@/components/purchases/purchase-filters";
 import { PurchaseForm } from "@/components/purchases/purchase-form";
 import { PurchasePagination } from "@/components/purchases/purchase-pagination";
 import { PurchaseSummary } from "@/components/purchases/purchase-summary";
 import { PurchasesTable } from "@/components/purchases/purchases-table";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import {
@@ -34,11 +36,13 @@ export default async function PurchasesPage({
   }
   if (!(await isDbConfigured())) {
     return (
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Purchase Batches
-        </h2>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Operations"
+          title="Purchase Batches"
+          icon={<ShoppingBag className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
           Configure MongoDB to manage purchase batches.
         </div>
       </div>
@@ -64,21 +68,24 @@ export default async function PurchasesPage({
   ]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Purchase Batches
-        </h2>
-        {canManage ? (
-          <PurchaseForm
-            trigger={
-              <Button type="button">
-                <Plus className="h-4 w-4" /> Add Purchase Batch
-              </Button>
-            }
-          />
-        ) : null}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Operations"
+        title="Purchase Batches"
+        description="Track and manage purchase orders from suppliers."
+        icon={<ShoppingBag className="h-6 w-6" />}
+        actions={
+          canManage ? (
+            <PurchaseForm
+              trigger={
+                <Button type="button">
+                  <Plus className="h-4 w-4" /> Add Purchase Batch
+                </Button>
+              }
+            />
+          ) : undefined
+        }
+      />
 
       <PurchaseFilters
         dateFrom={dateFrom}
@@ -93,16 +100,19 @@ export default async function PurchasesPage({
         grandTotal={summary.grandTotal}
       />
 
-      <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="p-4">
+      <Card>
+        <CardHeader className="border-b py-4">
+          <CardTitle className="text-sm">Purchase Records</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4">
           <PurchasesTable
             batches={list.items}
             totalItems={summary.totalItems}
             grandTotal={summary.grandTotal}
           />
           <PurchasePagination page={list.page} totalPages={list.totalPages} />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   PlusCircle,
   Receipt,
   Scissors,
+  Settings,
   Sparkles,
   ShoppingBag,
   ShoppingBasket,
@@ -46,184 +47,231 @@ type NavGroup = NavLink & {
 
 type NavItem = NavLink | NavGroup;
 
+type NavSection = {
+  label: string;
+  items: NavItem[];
+};
+
 function isGroup(item: NavItem): item is NavGroup {
   return Array.isArray((item as NavGroup).children);
 }
 
-const navItems: NavItem[] = [
+const navSections: NavSection[] = [
   {
-    href: "/dashboard",
-    label: "Dashboard",
-    icon: LayoutDashboard,
-  },
-  {
-    href: "/customers",
-    label: "Customer",
-    icon: Users,
-  },
-  {
-    href: "/suppliers",
-    label: "Supplier",
-    icon: UserCheck,
-  },
-  {
-    href: "/categories",
-    label: "Category",
-    icon: Tags,
-  },
-  {
-    href: "#productsGroup",
-    label: "Products",
-    icon: Package,
-    children: [
+    label: "Overview",
+    items: [
       {
-        href: "/products",
-        label: "Whole Chicken",
+        href: "/dashboard",
+        label: "Dashboard",
+        icon: LayoutDashboard,
+      },
+    ],
+  },
+  {
+    label: "People",
+    items: [
+      {
+        href: "/customers",
+        label: "Customer",
+        icon: Users,
+      },
+      {
+        href: "/suppliers",
+        label: "Supplier",
+        icon: UserCheck,
+      },
+    ],
+  },
+  {
+    label: "Catalog",
+    items: [
+      {
+        href: "/categories",
+        label: "Category",
+        icon: Tags,
+      },
+      {
+        href: "#productsGroup",
+        label: "Products",
         icon: Package,
-      },
-      {
-        href: "/products/bodega",
-        label: "Bodega Products",
-        icon: ShoppingBasket,
-      },
-    ],
-  },
-  {
-    href: "/purchases",
-    label: "Purchase Item",
-    icon: ShoppingBag,
-  },
-  {
-    href: "/deliveries",
-    label: "Deliveries",
-    icon: Truck,
-  },
-  {
-    href: "#slicingGroup",
-    label: "Slicing",
-    icon: Scissors,
-    children: [
-      {
-        href: "/slicing/history",
-        label: "Slice History",
-        icon: History,
-      },
-      {
-        href: "/slicing/daily-summary",
-        label: "Slice Daily Summary",
-        icon: History,
-      },
-      {
-        href: "/slicing/standard-packs",
-        label: "Standard PCS & Packs",
-        icon: PackageOpen,
+        children: [
+          {
+            href: "/products",
+            label: "Whole Chicken",
+            icon: Package,
+          },
+          {
+            href: "/products/bodega",
+            label: "Bodega Products",
+            icon: ShoppingBasket,
+          },
+        ],
       },
     ],
   },
   {
-    href: "#salesGroup",
-    label: "Sales",
-    icon: ShoppingCart,
-    children: [
+    label: "Operations",
+    items: [
       {
-        href: "/sales",
+        href: "/purchases",
+        label: "Purchase Item",
+        icon: ShoppingBag,
+      },
+      {
+        href: "/deliveries",
+        label: "Deliveries",
+        icon: Truck,
+      },
+      {
+        href: "#slicingGroup",
+        label: "Slicing",
+        icon: Scissors,
+        children: [
+          {
+            href: "/slicing/history",
+            label: "Slice History",
+            icon: History,
+          },
+          {
+            href: "/slicing/daily-summary",
+            label: "Slice Daily Summary",
+            icon: History,
+          },
+          {
+            href: "/slicing/standard-packs",
+            label: "Standard PCS & Packs",
+            icon: PackageOpen,
+          },
+        ],
+      },
+    ],
+  },
+  {
+    label: "Revenue",
+    items: [
+      {
+        href: "#salesGroup",
         label: "Sales",
-        icon: Receipt,
+        icon: ShoppingCart,
+        children: [
+          {
+            href: "/sales",
+            label: "Sales",
+            icon: Receipt,
+          },
+          {
+            href: "/sales/grocery",
+            label: "Sale Grocery",
+            icon: ShoppingBasket,
+          },
+          {
+            href: "/sales/history",
+            label: "Sales History",
+            icon: History,
+          },
+          {
+            href: "/sales/per-item",
+            label: "Sale Per Item",
+            icon: ListChecks,
+          },
+        ],
       },
       {
-        href: "/sales/grocery",
-        label: "Sale Grocery",
-        icon: ShoppingBasket,
-      },
-      {
-        href: "/sales/history",
-        label: "Sales History",
-        icon: History,
-      },
-      {
-        href: "/sales/per-item",
-        label: "Sale Per Item",
-        icon: ListChecks,
+        href: "#paymentsGroup",
+        label: "Payments",
+        icon: Wallet,
+        children: [
+          {
+            href: "/payments",
+            label: "Payment History",
+            icon: ClipboardList,
+          },
+          {
+            href: "/payments/new",
+            label: "Add Payment",
+            icon: PlusCircle,
+          },
+        ],
       },
     ],
   },
   {
-    href: "#paymentsGroup",
-    label: "Payments",
-    icon: Wallet,
-    children: [
+    label: "Stock",
+    items: [
       {
-        href: "/payments",
-        label: "Payment History",
+        href: "#inventoryGroup",
+        label: "Inventory",
+        icon: PackageOpen,
+        children: [
+          {
+            href: "/inventory",
+            label: "Whole Chicken Movement",
+            icon: ArrowLeftRight,
+          },
+          {
+            href: "/inventory/bodega",
+            label: "Bodega Stock Movement",
+            icon: ArrowLeftRight,
+          },
+        ],
+      },
+      {
+        href: "/expenses",
+        label: "Expenses Bodega",
+        icon: Banknote,
+      },
+    ],
+  },
+  {
+    label: "Insights",
+    items: [
+      {
+        href: "#profitGroup",
+        label: "Profit",
+        icon: DollarSign,
+        children: [
+          {
+            href: "/profit/bodega",
+            label: "Bodega Profit",
+            icon: Building2,
+          },
+          {
+            href: "/profit/products",
+            label: "Products Profit",
+            icon: PackageOpen,
+          },
+        ],
+      },
+      {
+        href: "/reports",
+        label: "Reports",
         icon: ClipboardList,
       },
-      {
-        href: "/payments/new",
-        label: "Add Payment",
-        icon: PlusCircle,
-      },
     ],
   },
   {
-    href: "#inventoryGroup",
-    label: "Inventory",
-    icon: PackageOpen,
-    children: [
+    label: "System",
+    items: [
       {
-        href: "/inventory",
-        label: "Whole Chicken Movement",
-        icon: ArrowLeftRight,
+        href: "/settings",
+        label: "Settings",
+        icon: Settings,
       },
       {
-        href: "/inventory/bodega",
-        label: "Bodega Stock Movement",
-        icon: ArrowLeftRight,
-      },
-    ],
-  },
-  {
-    href: "/expenses",
-    label: "Expenses Bodega",
-    icon: Banknote,
-  },
-  {
-    href: "#profitGroup",
-    label: "Profit",
-    icon: DollarSign,
-    children: [
-      {
-        href: "/profit/bodega",
-        label: "Bodega Profit",
-        icon: Building2,
+        href: "/audit",
+        label: "Audit Log",
+        icon: ShieldCheck,
       },
       {
-        href: "/profit/products",
-        label: "Products Profit",
-        icon: PackageOpen,
+        href: "/employees",
+        label: "Users",
+        icon: Users,
       },
     ],
-  },
-  {
-    href: "/reports",
-    label: "Reports",
-    icon: ClipboardList,
-  },
-  {
-    href: "/settings",
-    label: "Settings",
-    icon: Building2,
-  },
-  {
-    href: "/audit",
-    label: "Audit Log",
-    icon: ShieldCheck,
-  },
-  {
-    href: "/employees",
-    label: "Users",
-    icon: Users,
   },
 ];
+
+const navItems: NavItem[] = navSections.flatMap((s) => s.items);
 
 function findActiveGroupKey(pathname: string): string | null {
   for (const item of navItems) {
@@ -280,89 +328,96 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       {/* Nav scroll area */}
       <nav className="scrollbar-thin relative flex-1 overflow-y-auto px-3 py-4">
-        <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200/60">
-          Workspace
-        </p>
-        <ul className="flex flex-col gap-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
+        {navSections.map((section, sIdx) => (
+          <div key={section.label} className={cn(sIdx > 0 && "mt-5")}>
+            <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200/50">
+              {section.label}
+            </p>
+            <ul className="flex flex-col gap-0.5">
+              {section.items.map((item) => {
+                const Icon = item.icon;
 
-            if (!isGroup(item)) {
-              const active =
-                pathname === item.href || pathname.startsWith(`${item.href}/`);
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={onNavigate}
-                    className={cn("nav-item", active && "nav-item-active")}
-                  >
-                    <Icon className="h-[18px] w-[18px] shrink-0" />
-                    <span className="truncate">{item.label}</span>
-                    {active && (
-                      <span className="ml-auto h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(52,211,153,0.25)]" />
+                if (!isGroup(item)) {
+                  const active =
+                    pathname === item.href ||
+                    pathname.startsWith(`${item.href}/`);
+                  return (
+                    <li key={item.href}>
+                      <Link
+                        href={item.href}
+                        onClick={onNavigate}
+                        className={cn("nav-item", active && "nav-item-active")}
+                      >
+                        <Icon className="h-[18px] w-[18px] shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                        {active && (
+                          <span className="ml-auto h-2 w-2 rounded-full bg-emerald-300 shadow-[0_0_0_3px_rgba(52,211,153,0.25)]" />
+                        )}
+                      </Link>
+                    </li>
+                  );
+                }
+
+                const expanded = openGroup === item.href;
+                const groupActive = item.children.some(
+                  (child) =>
+                    pathname === child.href ||
+                    pathname.startsWith(`${child.href}/`),
+                );
+
+                return (
+                  <li key={item.href}>
+                    <button
+                      type="button"
+                      aria-expanded={expanded}
+                      onClick={() => handleToggle(item.href)}
+                      className={cn(
+                        "nav-item w-full text-left",
+                        groupActive && "nav-item-active",
+                      )}
+                    >
+                      <Icon className="h-[18px] w-[18px] shrink-0" />
+                      <span className="flex-1 truncate">{item.label}</span>
+                      <ChevronDown
+                        className={cn(
+                          "h-4 w-4 shrink-0 transition-transform duration-200",
+                          expanded ? "rotate-180" : "rotate-0",
+                        )}
+                      />
+                    </button>
+                    {expanded && (
+                      <ul className="relative ms-3 mt-1 list-none space-y-0.5 border-l border-white/10 ps-3">
+                        {item.children.map((child) => {
+                          const ChildIcon = child.icon;
+                          const childActive =
+                            pathname === child.href ||
+                            pathname.startsWith(`${child.href}/`);
+                          return (
+                            <li key={child.href}>
+                              <Link
+                                href={child.href}
+                                onClick={onNavigate}
+                                className={cn(
+                                  "nav-subitem",
+                                  childActive && "nav-subitem-active",
+                                )}
+                              >
+                                <ChildIcon className="h-3.5 w-3.5 shrink-0" />
+                                <span className="truncate">
+                                  {child.label}
+                                </span>
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
-                  </Link>
-                </li>
-              );
-            }
-
-            const expanded = openGroup === item.href;
-            const groupActive = item.children.some(
-              (child) =>
-                pathname === child.href ||
-                pathname.startsWith(`${child.href}/`),
-            );
-
-            return (
-              <li key={item.href}>
-                <button
-                  type="button"
-                  aria-expanded={expanded}
-                  onClick={() => handleToggle(item.href)}
-                  className={cn(
-                    "nav-item w-full text-left",
-                    groupActive && "nav-item-active",
-                  )}
-                >
-                  <Icon className="h-[18px] w-[18px] shrink-0" />
-                  <span className="flex-1 truncate">{item.label}</span>
-                  <ChevronDown
-                    className={cn(
-                      "h-4 w-4 shrink-0 transition-transform duration-200",
-                      expanded ? "rotate-180" : "rotate-0",
-                    )}
-                  />
-                </button>
-                {expanded && (
-                  <ul className="relative ms-3 mt-1 list-none space-y-0.5 border-l border-white/10 ps-3">
-                    {item.children.map((child) => {
-                      const ChildIcon = child.icon;
-                      const childActive =
-                        pathname === child.href ||
-                        pathname.startsWith(`${child.href}/`);
-                      return (
-                        <li key={child.href}>
-                          <Link
-                            href={child.href}
-                            onClick={onNavigate}
-                            className={cn(
-                              "nav-subitem",
-                              childActive && "nav-subitem-active",
-                            )}
-                          >
-                            <ChildIcon className="h-3.5 w-3.5 shrink-0" />
-                            <span className="truncate">{child.label}</span>
-                          </Link>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
       </nav>
 
       {/* Footer card */}

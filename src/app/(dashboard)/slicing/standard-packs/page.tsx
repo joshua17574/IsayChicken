@@ -1,11 +1,13 @@
-import { Plus } from "lucide-react";
+import { PackageOpen, Plus } from "lucide-react";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { SlicePagination } from "@/components/slicing/slice-pagination";
 import { StandardPackFilters } from "@/components/slicing/standard-pack-filters";
 import { StandardPackForm } from "@/components/slicing/standard-pack-form";
 import { StandardPacksTable } from "@/components/slicing/standard-packs-table";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listAvailableProducts } from "@/server/products";
@@ -28,11 +30,13 @@ export default async function StandardPacksPage({
   }
   if (!(await isDbConfigured())) {
     return (
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Standard PCS &amp; Packs
-        </h2>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Operations"
+          title="Standard PCS & Packs"
+          icon={<PackageOpen className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
           Configure MongoDB to manage standard packing.
         </div>
       </div>
@@ -53,22 +57,25 @@ export default async function StandardPacksPage({
   ]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Standard PCS &amp; Packs
-        </h2>
-        {canManage ? (
-          <StandardPackForm
-            products={products}
-            trigger={
-              <Button type="button">
-                <Plus className="h-4 w-4" /> Add New
-              </Button>
-            }
-          />
-        ) : null}
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Operations"
+        title="Standard PCS & Packs"
+        description="Define standard piece counts and packing sizes."
+        icon={<PackageOpen className="h-6 w-6" />}
+        actions={
+          canManage ? (
+            <StandardPackForm
+              products={products}
+              trigger={
+                <Button type="button">
+                  <Plus className="h-4 w-4" /> Add New
+                </Button>
+              }
+            />
+          ) : undefined
+        }
+      />
 
       <StandardPackFilters
         chickenSizeType={chickenSizeType}
@@ -76,13 +83,11 @@ export default async function StandardPacksPage({
         sizeTypes={sizeTypes}
       />
 
-      <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-4 py-2.5 no-print">
-          <strong className="text-sm font-semibold text-slate-900">
-            Standard Packing
-          </strong>
-        </div>
-        <div className="p-4">
+      <Card>
+        <CardHeader className="border-b py-4">
+          <CardTitle className="text-sm">Standard Packing</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4">
           <StandardPacksTable
             packs={list.items}
             products={products}
@@ -94,8 +99,8 @@ export default async function StandardPacksPage({
             page={list.page}
             totalPages={list.totalPages}
           />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
