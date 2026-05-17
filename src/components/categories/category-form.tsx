@@ -40,13 +40,14 @@ export function CategoryForm({
     e.preventDefault();
     setLoading(true);
     try {
-      if (category) {
-        await updateCategory(category.id, form);
-        toast.success("Category updated");
-      } else {
-        await createCategory(form);
-        toast.success("Category added");
+      const result = category
+        ? await updateCategory(category.id, form)
+        : await createCategory(form);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      toast.success(category ? "Category updated" : "Category added");
       setOpen(false);
       router.refresh();
     } catch (err) {

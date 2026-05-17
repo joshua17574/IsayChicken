@@ -21,7 +21,11 @@ export function CategoriesTable({
     if (!window.confirm("Delete this category?")) return;
     setDeletingId(c.id);
     try {
-      await deleteCategory(c.id);
+      const result = await deleteCategory(c.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`Deleted ${c.name}`);
       router.refresh();
     } catch (err) {
