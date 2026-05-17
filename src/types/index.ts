@@ -18,6 +18,33 @@ export type SerializedUser = {
   createdAt: string;
 };
 
+export type BusinessOverviewData = {
+  totalCustomers: number;
+  totalSuppliers: number;
+  totalSales: number;
+  totalDeliveries: number;
+  totalPayments: number;
+  receivables: number;
+  today: {
+    sales: number;
+    deliveries: number;
+    payments: number;
+  };
+  thisMonth: {
+    sales: number;
+    deliveries: number;
+    payments: number;
+  };
+};
+
+export type BusinessOverviewSectionKey =
+  | "customers"
+  | "suppliers"
+  | "sales"
+  | "deliveries"
+  | "payments"
+  | "receivables";
+
 export type SerializedCategory = {
   id: string;
   name: string;

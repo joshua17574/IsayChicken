@@ -69,10 +69,23 @@ export const DEFAULT_CATEGORIES = [
 
 export const BUSINESS = {
   name: "Isay Fried Chicken",
-  address: "123 Main Street, Manila, Philippines",
-  phone: "+63 900 000 0000",
+  address: "",
+  phone: "",
   currencySymbol: "₱",
   defaultTaxPercent: 12,
   defaultLowStock: 10,
   receiptFooter: "Thank you for ordering at Isay Fried Chicken!",
 };
+
+export const PAGE_LIMITS = {
+  customers: 100,
+  suppliers: 10,
+  sales: 50,
+  deliveries: 50,
+  orders: 200,
+  auditLogs: 150,
+  payments: 50,
+  products: 10,
+  users: 10,
+  expenses: 50,
+} as const;

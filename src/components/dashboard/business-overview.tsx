@@ -15,7 +15,17 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
+import {
+  ACCENT_STYLES,
+  type Accent,
+} from "@/components/dashboard/accent-styles";
 import { cn, formatCurrency } from "@/lib/utils";
+import type {
+  BusinessOverviewData,
+  BusinessOverviewSectionKey as SectionKey,
+} from "@/types";
+
+export type { BusinessOverviewData, SectionKey };
 
 const BusinessOverviewDetailDialog = dynamic(
   () =>
@@ -24,81 +34,6 @@ const BusinessOverviewDetailDialog = dynamic(
     ),
   { ssr: false },
 );
-
-export type BusinessOverviewData = {
-  totalCustomers: number;
-  totalSuppliers: number;
-  totalSales: number;
-  totalDeliveries: number;
-  totalPayments: number;
-  receivables: number;
-  today: {
-    sales: number;
-    deliveries: number;
-    payments: number;
-  };
-  thisMonth: {
-    sales: number;
-    deliveries: number;
-    payments: number;
-  };
-};
-
-export type SectionKey =
-  | "customers"
-  | "suppliers"
-  | "sales"
-  | "deliveries"
-  | "payments"
-  | "receivables";
-
-type Accent = "emerald" | "teal" | "lime" | "sky" | "slate" | "amber";
-
-function peso(value: number): string {
-  return formatCurrency(value);
-}
-
-const ACCENT_STYLES: Record<
-  Accent,
-  { tile: string; border: string; icon: string; chip: string }
-> = {
-  emerald: {
-    tile: "bg-gradient-to-br from-emerald-600 to-emerald-500 text-white",
-    border: "border-emerald-400/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-    chip: "bg-white/20 text-white",
-  },
-  teal: {
-    tile: "bg-gradient-to-br from-teal-600 to-teal-500 text-white",
-    border: "border-teal-400/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-    chip: "bg-white/20 text-white",
-  },
-  lime: {
-    tile: "bg-gradient-to-br from-lime-600 to-lime-500 text-white",
-    border: "border-lime-400/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-    chip: "bg-white/20 text-white",
-  },
-  sky: {
-    tile: "bg-gradient-to-br from-sky-600 to-sky-500 text-white",
-    border: "border-sky-400/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-    chip: "bg-white/20 text-white",
-  },
-  slate: {
-    tile: "bg-gradient-to-br from-slate-900 to-slate-700 text-white",
-    border: "border-slate-700/60",
-    icon: "bg-white/10 text-white ring-1 ring-white/15",
-    chip: "bg-white/15 text-white",
-  },
-  amber: {
-    tile: "bg-gradient-to-br from-amber-500 to-orange-500 text-white",
-    border: "border-amber-300/60",
-    icon: "bg-white/15 text-white ring-1 ring-white/30",
-    chip: "bg-white/20 text-white",
-  },
-};
 
 type SummaryCardProps = {
   title: string;
@@ -224,7 +159,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
           />
           <SummaryCard
             title="Total Sales"
-            value={peso(data.totalSales)}
+            value={formatCurrency(data.totalSales)}
             icon={ShoppingCart}
             accent="emerald"
             hint="Lifetime revenue"
@@ -232,7 +167,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
           />
           <SummaryCard
             title="Total Deliveries"
-            value={peso(data.totalDeliveries)}
+            value={formatCurrency(data.totalDeliveries)}
             icon={Package}
             accent="sky"
             hint="Lifetime"
@@ -240,7 +175,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
           />
           <SummaryCard
             title="Total Payments"
-            value={peso(data.totalPayments)}
+            value={formatCurrency(data.totalPayments)}
             icon={Coins}
             accent="slate"
             hint="Collected"
@@ -248,7 +183,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
           />
           <SummaryCard
             title="Outstanding Receivables"
-            value={peso(data.receivables)}
+            value={formatCurrency(data.receivables)}
             icon={AlertTriangle}
             accent="amber"
             hint="Needs attention"
@@ -273,17 +208,17 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
             </div>
             <MetricLineButton
               label="Sales"
-              value={peso(data.today.sales)}
+              value={formatCurrency(data.today.sales)}
               onSelect={() => setActive("sales")}
             />
             <MetricLineButton
               label="Deliveries"
-              value={peso(data.today.deliveries)}
+              value={formatCurrency(data.today.deliveries)}
               onSelect={() => setActive("deliveries")}
             />
             <MetricLineButton
               label="Payments"
-              value={peso(data.today.payments)}
+              value={formatCurrency(data.today.payments)}
               onSelect={() => setActive("payments")}
             />
           </div>
@@ -303,17 +238,17 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
             </div>
             <MetricLineButton
               label="Sales"
-              value={peso(data.thisMonth.sales)}
+              value={formatCurrency(data.thisMonth.sales)}
               onSelect={() => setActive("sales")}
             />
             <MetricLineButton
               label="Deliveries"
-              value={peso(data.thisMonth.deliveries)}
+              value={formatCurrency(data.thisMonth.deliveries)}
               onSelect={() => setActive("deliveries")}
             />
             <MetricLineButton
               label="Payments"
-              value={peso(data.thisMonth.payments)}
+              value={formatCurrency(data.thisMonth.payments)}
               onSelect={() => setActive("payments")}
             />
           </div>
