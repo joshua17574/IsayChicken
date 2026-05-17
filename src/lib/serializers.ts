@@ -48,7 +48,7 @@ export function serializeUser(doc: UserDoc): SerializedUser {
   return {
     id: id(doc._id),
     name: doc.name,
-    email: doc.email,
+    username: doc.username,
     role: doc.role,
     active: doc.active,
     branchId: doc.branchId ?? "main",

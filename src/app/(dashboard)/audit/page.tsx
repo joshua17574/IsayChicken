@@ -84,9 +84,9 @@ export default async function AuditPage() {
                     <TableCell>
                       <Badge variant="secondary">{log.action}</Badge>
                     </TableCell>
-                    <TableCell>{log.actorEmail ?? "System"}</TableCell>
+                    <TableCell>{log.actorUsername ?? "System"}</TableCell>
                     <TableCell>
-                      {log.entity ? `${log.entity}:${log.entityId ?? "—"}` : log.targetUserEmail ?? "—"}
+                      {log.entity ? `${log.entity}:${log.entityId ?? "—"}` : log.targetUsername ?? "—"}
                     </TableCell>
                     <TableCell>{log.ip ?? "—"}</TableCell>
                     <TableCell className="max-w-[360px] truncate text-xs text-muted-foreground">

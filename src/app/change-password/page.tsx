@@ -55,7 +55,7 @@ export default async function ChangePasswordPage() {
             </p>
           </div>
         </div>
-        <ChangePasswordForm email={user.email} />
+        <ChangePasswordForm username={user.username} />
       </main>
     </div>
   );

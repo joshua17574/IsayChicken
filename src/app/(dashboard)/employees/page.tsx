@@ -160,7 +160,7 @@ export default async function EmployeesPage({
               <TableRow>
                 <TableHead className="w-16">#</TableHead>
                 <TableHead>Name</TableHead>
-                <TableHead>Email</TableHead>
+                <TableHead>Username</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Joined</TableHead>
@@ -195,7 +195,7 @@ export default async function EmployeesPage({
                         <span>{u.name}</span>
                       </div>
                     </TableCell>
-                    <TableCell className="text-sm text-slate-700">{u.email}</TableCell>
+                    <TableCell className="text-sm text-slate-700">@{u.username}</TableCell>
                     <TableCell>
                       <span
                         className={cn(

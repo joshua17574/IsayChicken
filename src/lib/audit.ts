@@ -5,7 +5,7 @@ import AuditLog, { type AuditAction } from "@/models/AuditLog";
 
 export type AuditActor = {
   id?: string | null;
-  email?: string | null;
+  username?: string | null;
 };
 
 type AuditInput = {
@@ -14,7 +14,7 @@ type AuditInput = {
   entity?: string;
   entityId?: string | null;
   targetUserId?: string | null;
-  targetUserEmail?: string | null;
+  targetUsername?: string | null;
   before?: Record<string, unknown> | null;
   after?: Record<string, unknown> | null;
   metadata?: Record<string, unknown>;
@@ -26,7 +26,7 @@ export async function logAudit({
   entity,
   entityId,
   targetUserId,
-  targetUserEmail,
+  targetUsername,
   before = null,
   after = null,
   metadata = {},
@@ -41,11 +41,11 @@ export async function logAudit({
   await AuditLog.create({
     action,
     actorId: actor?.id ?? null,
-    actorEmail: actor?.email ?? null,
+    actorUsername: actor?.username ?? null,
     entity: entity ?? null,
     entityId: entityId ?? null,
     targetUserId: targetUserId ?? null,
-    targetUserEmail: targetUserEmail ?? null,
+    targetUsername: targetUsername ?? null,
     before,
     after,
     ip,

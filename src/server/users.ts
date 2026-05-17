@@ -19,9 +19,16 @@ const passwordSchema = z.string().superRefine((password, ctx) => {
   if (error) ctx.addIssue({ code: z.ZodIssueCode.custom, message: error });
 });
 
+const usernameSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(64)
+  .regex(/^[a-z0-9._-]+$/i, "Username can only contain letters, numbers, dots, underscores, and hyphens");
+
 const createSchema = z.object({
   name: z.string().trim().min(1),
-  email: z.string().email(),
+  username: usernameSchema,
   password: passwordSchema,
   role: z.enum(ROLES),
   active: z.boolean().optional().default(true),
@@ -32,7 +39,7 @@ const createSchema = z.object({
 
 const updateSchema = z.object({
   name: z.string().trim().min(1),
-  email: z.string().email(),
+  username: usernameSchema,
   password: z.string().optional().default("").superRefine((password, ctx) => {
     if (!password) return;
     const error = validatePasswordPolicy(password);
@@ -62,8 +69,8 @@ async function requireManageUsers() {
   return requirePermission(PERMISSIONS.MANAGE_USERS);
 }
 
-async function writeAuditLog({ action, actor, target, metadata = {} }: { action: AuditAction; actor: Awaited<ReturnType<typeof getCurrentUser>>; target?: { _id?: unknown; email?: string | null } | null; metadata?: Record<string, unknown> }) {
-  await AuditLog.create({ action, actorId: actor?.id ?? null, actorEmail: actor?.email ?? null, targetUserId: target?._id ? String(target._id) : null, targetUserEmail: target?.email ?? null, metadata });
+async function writeAuditLog({ action, actor, target, metadata = {} }: { action: AuditAction; actor: Awaited<ReturnType<typeof getCurrentUser>>; target?: { _id?: unknown; username?: string | null } | null; metadata?: Record<string, unknown> }) {
+  await AuditLog.create({ action, actorId: actor?.id ?? null, actorUsername: actor?.username ?? null, targetUserId: target?._id ? String(target._id) : null, targetUsername: target?.username ?? null, metadata });
 }
 
 async function assertNotLastActiveAdmin(id: string, nextRole: string, nextActive: boolean) {
@@ -131,13 +138,13 @@ export async function createUser(input: UserCreateInput): Promise<SerializedUser
   const actor = await requireManageUsers();
   const data = createSchema.parse(input);
   await dbConnect();
-  const email = data.email.toLowerCase();
-  const existing = await User.findOne({ email });
-  if (existing) throw new Error("Email already in use");
+  const username = data.username.toLowerCase();
+  const existing = await User.findOne({ username });
+  if (existing) throw new Error("Username already in use");
   const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
   const doc = await User.create({
     name: data.name,
-    email,
+    username,
     passwordHash,
     role: data.role,
     active: data.active,
@@ -161,9 +168,9 @@ export async function updateUser(id: string, input: UserUpdateInput) {
   await assertNotLastActiveAdmin(id, data.role, data.active);
   const doc = await User.findById(id);
   if (!doc) throw new Error("User not found");
-  const before = { name: doc.name, email: doc.email, role: doc.role, active: doc.active };
+  const before = { name: doc.name, username: doc.username, role: doc.role, active: doc.active };
   doc.name = data.name;
-  doc.email = data.email.toLowerCase();
+  doc.username = data.username.toLowerCase();
   doc.role = data.role;
   doc.active = data.active;
   if (typeof data.forcePasswordChange === "boolean") {

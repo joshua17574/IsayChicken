@@ -67,8 +67,8 @@ export function getLoginClientIp(req: unknown): string {
   );
 }
 
-export function buildLoginAttemptKey(email: string, req: unknown): string {
-  return `${email.trim().toLowerCase()}:${getLoginClientIp(req)}`;
+export function buildLoginAttemptKey(username: string, req: unknown): string {
+  return `${username.trim().toLowerCase()}:${getLoginClientIp(req)}`;
 }
 
 export function createLoginRateLimiter({

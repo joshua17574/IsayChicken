@@ -57,7 +57,7 @@ export function LoginForm() {
     setLoading(true);
     try {
       const res = await signIn("credentials", {
-        email: username,
+        username,
         password,
         redirect: false,
       });

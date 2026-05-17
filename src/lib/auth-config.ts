@@ -21,7 +21,7 @@ if (cookieAcrossDevTunnel && process.env.NODE_ENV === "production") {
 type AppUser = {
   id: string;
   name: string;
-  email: string;
+  username: string;
   role: Role;
   forcePasswordChange?: boolean;
   /** @deprecated read by mustChangePassword for backward compat only */
@@ -31,6 +31,7 @@ type AppUser = {
 type AuthToken = JWT & {
   role?: Role;
   uid?: string;
+  username?: string;
   forcePasswordChange?: boolean;
 };
 
@@ -85,6 +86,7 @@ export const authConfig = {
         const appUser = user as AppUser;
         t.role = appUser.role;
         t.uid = appUser.id;
+        t.username = appUser.username;
         t.forcePasswordChange = mustChangePassword(appUser);
       }
       return token;
@@ -93,6 +95,7 @@ export const authConfig = {
       const t = token as AuthToken;
       if (session.user) {
         session.user.id = t.uid ?? "";
+        session.user.username = t.username ?? "";
         session.user.role = (t.role ?? "cashier") as Role;
         session.user.forcePasswordChange = Boolean(t.forcePasswordChange);
       }

@@ -1,7 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 
-const adminUsername = process.env.E2E_ADMIN_EMAIL ?? "isay";
+const adminUsername =
+  process.env.E2E_ADMIN_USERNAME ?? process.env.E2E_ADMIN_EMAIL ?? "isay";
 const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "AdminPass123!";
 const rotatedPassword = process.env.E2E_ROTATED_PASSWORD ?? "AdminPass124!";
 

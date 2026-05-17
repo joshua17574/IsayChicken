@@ -74,11 +74,11 @@ In production, the seed script fails fast unless every seeded user has an explic
 | Role | Default username | Password source |
 | --- | --- | --- |
 | Admin | `isay` | Generated locally or `SEED_ADMIN_PASSWORD` |
-| Manager | `manager@isaychicken.com` | Generated locally or `SEED_MANAGER_PASSWORD` |
-| Cashier | `cashier@isaychicken.com` | Generated locally or `SEED_CASHIER_PASSWORD` |
-| Kitchen | `kitchen@isaychicken.com` | Generated locally or `SEED_KITCHEN_PASSWORD` |
+| Manager | `manager` | Generated locally or `SEED_MANAGER_PASSWORD` |
+| Cashier | `cashier` | Generated locally or `SEED_CASHIER_PASSWORD` |
+| Kitchen | `kitchen` | Generated locally or `SEED_KITCHEN_PASSWORD` |
 
-Names and usernames can be customized with matching `SEED_*_NAME` and `SEED_*_EMAIL` env vars.
+Names and usernames can be customized with matching `SEED_*_NAME` and `SEED_*_USERNAME` env vars.
 
 ## Security notes
 
@@ -112,10 +112,11 @@ See [`.env.example`](.env.example). Required:
 
 Optional:
 
-- `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` — overrides for the seeded admin account. The value is used as the login username.
-- `SEED_MANAGER_EMAIL`, `SEED_MANAGER_PASSWORD`, `SEED_MANAGER_NAME` — overrides for the seeded manager account
-- `SEED_CASHIER_EMAIL`, `SEED_CASHIER_PASSWORD`, `SEED_CASHIER_NAME` — overrides for the seeded cashier account
-- `SEED_KITCHEN_EMAIL`, `SEED_KITCHEN_PASSWORD`, `SEED_KITCHEN_NAME` — overrides for the seeded kitchen account
+- `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` — overrides for the seeded admin account
+- `SEED_MANAGER_USERNAME`, `SEED_MANAGER_PASSWORD`, `SEED_MANAGER_NAME` — overrides for the seeded manager account
+- `SEED_CASHIER_USERNAME`, `SEED_CASHIER_PASSWORD`, `SEED_CASHIER_NAME` — overrides for the seeded cashier account
+- `SEED_KITCHEN_USERNAME`, `SEED_KITCHEN_PASSWORD`, `SEED_KITCHEN_NAME` — overrides for the seeded kitchen account
+- The legacy `SEED_*_EMAIL` variables are still honored as fallbacks for `SEED_*_USERNAME`
 - `PAYMONGO_SECRET_KEY`, `PAYMONGO_PUBLIC_KEY`, `PAYMONGO_WEBHOOK_SECRET` — sandbox/production PayMongo credentials
 - `TRUST_PROXY_HEADERS` — set to `true` behind a trusted reverse proxy
 

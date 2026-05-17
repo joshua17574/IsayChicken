@@ -17,7 +17,7 @@ import { BCRYPT_ROUNDS } from "../src/lib/password-policy";
 type SeedUserConfig = {
   role: "admin" | "manager" | "cashier" | "kitchen";
   name: string;
-  email: string;
+  username: string;
   passwordEnv: string;
   password: string;
   generated: boolean;
@@ -39,18 +39,22 @@ function seedPassword(envName: string, label: string) {
 function seedUserConfig({
   role,
   defaultName,
-  defaultEmail,
+  defaultUsername,
 }: {
   role: SeedUserConfig["role"];
   defaultName: string;
-  defaultEmail: string;
+  defaultUsername: string;
 }): SeedUserConfig {
   const prefix = `SEED_${role.toUpperCase()}`;
   const password = seedPassword(`${prefix}_PASSWORD`, role);
   return {
     role,
     name: process.env[`${prefix}_NAME`] || defaultName,
-    email: (process.env[`${prefix}_EMAIL`] || defaultEmail).toLowerCase(),
+    username: (
+      process.env[`${prefix}_USERNAME`] ||
+      process.env[`${prefix}_EMAIL`] ||
+      defaultUsername
+    ).toLowerCase(),
     passwordEnv: `${prefix}_PASSWORD`,
     ...password,
   };
@@ -89,23 +93,23 @@ async function main() {
   console.log(`Seeded ${DEFAULT_CATEGORIES.length} categories`);
 
   const seedUsers = [
-    seedUserConfig({ role: "admin", defaultName: "Admin", defaultEmail: "isay" }),
-    seedUserConfig({ role: "manager", defaultName: "Manager Mia", defaultEmail: "manager@isaychicken.com" }),
-    seedUserConfig({ role: "cashier", defaultName: "Cashier Pam", defaultEmail: "cashier@isaychicken.com" }),
-    seedUserConfig({ role: "kitchen", defaultName: "Kitchen Karl", defaultEmail: "kitchen@isaychicken.com" }),
+    seedUserConfig({ role: "admin", defaultName: "Admin", defaultUsername: "isay" }),
+    seedUserConfig({ role: "manager", defaultName: "Manager Mia", defaultUsername: "manager" }),
+    seedUserConfig({ role: "cashier", defaultName: "Cashier Pam", defaultUsername: "cashier" }),
+    seedUserConfig({ role: "kitchen", defaultName: "Kitchen Karl", defaultUsername: "kitchen" }),
   ];
   const createdUsers: SeedUserConfig[] = [];
 
   for (const seedUser of seedUsers) {
-    const existing = await User.findOne({ email: seedUser.email });
+    const existing = await User.findOne({ username: seedUser.username });
     if (existing) {
-      console.log(`${seedUser.role} user already exists: ${seedUser.email}`);
+      console.log(`${seedUser.role} user already exists: ${seedUser.username}`);
       continue;
     }
 
     await User.create({
       name: seedUser.name,
-      email: seedUser.email,
+      username: seedUser.username,
       passwordHash: await bcrypt.hash(seedUser.password, BCRYPT_ROUNDS),
       role: seedUser.role,
       active: true,
@@ -117,14 +121,14 @@ async function main() {
       branchId,
     });
     createdUsers.push(seedUser);
-    console.log(`Created ${seedUser.role}: ${seedUser.email}`);
+    console.log(`Created ${seedUser.role}: ${seedUser.username}`);
   }
 
   if (createdUsers.length) {
     console.log("\nSeed credentials created. Store generated passwords now; they are not recoverable.");
     for (const user of createdUsers) {
       const password = user.generated ? user.password : `[from ${user.passwordEnv}]`;
-      console.log(`${user.role}: ${user.email} / ${password}`);
+      console.log(`${user.role}: ${user.username} / ${password}`);
     }
     console.log("");
   }

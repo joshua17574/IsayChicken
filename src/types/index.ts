@@ -10,7 +10,7 @@ import type {
 export type SerializedUser = {
   id: string;
   name: string;
-  email: string;
+  username: string;
   role: Role;
   active: boolean;
   branchId: string;

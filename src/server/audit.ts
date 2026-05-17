@@ -7,10 +7,10 @@ import AuditLog from "@/models/AuditLog";
 export type SerializedAuditLog = {
   id: string;
   action: string;
-  actorEmail: string | null;
+  actorUsername: string | null;
   entity: string | null;
   entityId: string | null;
-  targetUserEmail: string | null;
+  targetUsername: string | null;
   ip: string | null;
   metadata: Record<string, unknown>;
   ts: string;
@@ -27,10 +27,10 @@ export async function listAuditLogs(limit = 100): Promise<SerializedAuditLog[]> 
   return docs.map((doc) => ({
     id: String(doc._id),
     action: doc.action,
-    actorEmail: doc.actorEmail ?? null,
+    actorUsername: doc.actorUsername ?? null,
     entity: doc.entity ?? (doc.targetUserId ? "user" : null),
     entityId: doc.entityId ?? doc.targetUserId ?? null,
-    targetUserEmail: doc.targetUserEmail ?? null,
+    targetUsername: doc.targetUsername ?? null,
     ip: doc.ip ?? null,
     metadata: (doc.metadata ?? {}) as Record<string, unknown>,
     ts: (doc.ts ?? doc.createdAt ?? new Date()).toISOString(),
