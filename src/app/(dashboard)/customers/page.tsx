@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 export default async function CustomersPage({
   searchParams,
 }: {
-  searchParams: { name?: string; page?: string; limit?: string };
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -39,9 +39,10 @@ export default async function CustomersPage({
     );
   }
 
-  const name = (searchParams.name ?? "").trim();
-  const page = Number(searchParams.page) || 1;
-  const limit = Number(searchParams.limit) || 100;
+  const params = await searchParams;
+  const name = (params.name ?? "").trim();
+  const page = Number(params.page) || 1;
+  const limit = Number(params.limit) || 100;
 
   const [{ items, page: currentPage, totalPages, limit: currentLimit }, names] =
     await Promise.all([
