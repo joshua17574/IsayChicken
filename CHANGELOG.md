@@ -14,7 +14,6 @@ All notable changes to Isay Fried Chicken POS are documented here.
 - Multi-branch data isolation with branch-scoped models, queries, and admin branch switching.
 - CSV and PDF report exports.
 - Mutating-action rate limits for password changes, orders, and PayMongo checkout.
-- Dockerfile and Docker Compose setup with MongoDB.
 - Thermal receipt printer Web Serial scaffold.
 - Lazy-loaded dashboard charts to keep the POS bundle lighter.
 - POS keyboard shortcuts, stock-aware cart feedback, and improved accessible labels.
