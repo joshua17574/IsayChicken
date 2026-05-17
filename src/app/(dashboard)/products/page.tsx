@@ -1,8 +1,10 @@
-import { Plus, Printer } from "lucide-react";
+import { Package, Plus, Printer } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProductFilters } from "@/components/products/product-filters";
 import { ProductForm } from "@/components/products/product-form";
 import { ProductPagination } from "@/components/products/product-pagination";
@@ -28,8 +30,15 @@ export default async function ProductsPage({
   if (!canAccess(user.role, ["admin", "manager"])) redirect("/dashboard");
   if (!(await isDbConfigured())) {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
-        Configure MongoDB to manage products.
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Catalog"
+          title="Whole Chicken Products"
+          icon={<Package className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
+          Configure MongoDB to manage products.
+        </div>
       </div>
     );
   }
@@ -50,30 +59,22 @@ export default async function ProductsPage({
   if (category) printParams.set("category", category);
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-        Product List
-      </h2>
-
-      <ProductFilters
-        categories={categoryNames}
-        category={category}
-        limit={limit}
-      />
-
-      <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-4 py-3">
-          <h5 className="text-base font-semibold text-slate-900">
-            All Product Info
-          </h5>
-          <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Catalog"
+        title="Whole Chicken Products"
+        description="Manage your whole chicken product inventory."
+        icon={<Package className="h-6 w-6" />}
+        actions={
+          <div className="flex items-center gap-2">
             <Link
               href={`/products/print?${printParams.toString()}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 rounded-md bg-slate-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-slate-600"
             >
-              <Printer className="h-4 w-4" /> Print
+              <Button variant="outline" type="button">
+                <Printer className="h-4 w-4" /> Print
+              </Button>
             </Link>
             <ProductForm
               categories={categories}
@@ -85,9 +86,23 @@ export default async function ProductsPage({
               }
             />
           </div>
-        </div>
+        }
+      />
 
-        <div className="p-4">
+      <ProductFilters
+        categories={categoryNames}
+        category={category}
+        limit={limit}
+      />
+
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-3 border-b py-4">
+          <CardTitle className="text-sm">All Product Info</CardTitle>
+          <span className="text-xs text-muted-foreground">
+            {list.items.length} product{list.items.length !== 1 && "s"}
+          </span>
+        </CardHeader>
+        <CardContent className="p-4">
           <ProductsTable
             products={list.items}
             categories={categories}
@@ -99,8 +114,8 @@ export default async function ProductsPage({
             searchParams={params}
             basePath="/products"
           />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

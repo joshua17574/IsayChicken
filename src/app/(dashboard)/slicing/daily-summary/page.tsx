@@ -1,7 +1,10 @@
+import { History } from "lucide-react";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { DailySummaryFilters } from "@/components/slicing/daily-summary-filters";
 import { DailySummaryTable } from "@/components/slicing/daily-summary-table";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listAvailableProducts } from "@/server/products";
@@ -24,11 +27,13 @@ export default async function SliceDailySummaryPage({
   }
   if (!(await isDbConfigured())) {
     return (
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Slice Daily Summary
-        </h2>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Operations"
+          title="Slice Daily Summary"
+          icon={<History className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
           Configure MongoDB to view slicing summaries.
         </div>
       </div>
@@ -49,10 +54,13 @@ export default async function SliceDailySummaryPage({
   ]);
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-        Slice Daily Summary
-      </h2>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Operations"
+        title="Slice Daily Summary"
+        description="Aggregated daily slicing totals at a glance."
+        icon={<History className="h-6 w-6" />}
+      />
 
       <DailySummaryFilters
         startDate={startDate}
@@ -61,13 +69,11 @@ export default async function SliceDailySummaryPage({
         products={products}
       />
 
-      <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="border-b border-slate-200 px-4 py-2.5 no-print">
-          <strong className="text-sm font-semibold text-slate-900">
-            Daily Slice Totals
-          </strong>
-        </div>
-        <div className="p-4">
+      <Card>
+        <CardHeader className="border-b py-4">
+          <CardTitle className="text-sm">Daily Slice Totals</CardTitle>
+        </CardHeader>
+        <CardContent className="p-4">
           <DailySummaryTable
             rows={rows}
             totals={{
@@ -79,8 +85,8 @@ export default async function SliceDailySummaryPage({
               bags: totals.bags,
             }}
           />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

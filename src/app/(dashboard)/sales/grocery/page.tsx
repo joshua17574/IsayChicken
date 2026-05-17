@@ -1,6 +1,9 @@
+import { ShoppingBasket } from "lucide-react";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { SaleGroceryForm } from "@/components/sales/sale-grocery-form";
+import { Card, CardContent } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listCustomers } from "@/server/customers";
@@ -16,11 +19,13 @@ export default async function SaleGroceryPage() {
   }
   if (!(await isDbConfigured())) {
     return (
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Sale Grocery
-        </h2>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Revenue"
+          title="Sale Grocery"
+          icon={<ShoppingBasket className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
           Configure MongoDB to record grocery sales.
         </div>
       </div>
@@ -33,21 +38,19 @@ export default async function SaleGroceryPage() {
   ]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Sale Grocery
-        </h2>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Revenue"
+        title="Sale Grocery"
+        description="Record grocery sales from bodega stock."
+        icon={<ShoppingBasket className="h-6 w-6" />}
+      />
 
-      <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
-        <div className="mb-3 border-b border-slate-200 pb-2">
-          <strong className="text-sm font-semibold text-slate-900">
-            New Grocery Sale
-          </strong>
-        </div>
-        <SaleGroceryForm customers={customers} products={products} />
-      </div>
+      <Card>
+        <CardContent className="p-6">
+          <SaleGroceryForm customers={customers} products={products} />
+        </CardContent>
+      </Card>
     </div>
   );
 }

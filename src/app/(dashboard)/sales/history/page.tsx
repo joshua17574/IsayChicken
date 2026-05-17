@@ -1,8 +1,11 @@
+import { History } from "lucide-react";
 import { redirect } from "next/navigation";
 
+import { PageHeader } from "@/components/layout/page-header";
 import { SalesHistoryFilters } from "@/components/sales/sales-history-filters";
 import { SalesHistoryTable } from "@/components/sales/sales-history-table";
 import { SalesPagination } from "@/components/sales/sales-pagination";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listCustomers } from "@/server/customers";
@@ -27,11 +30,13 @@ export default async function SalesHistoryPage({
   }
   if (!(await isDbConfigured())) {
     return (
-      <div className="space-y-4">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Sales History
-        </h2>
-        <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-sm">
+      <div className="space-y-6">
+        <PageHeader
+          eyebrow="Revenue"
+          title="Sales History"
+          icon={<History className="h-6 w-6" />}
+        />
+        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
           Configure MongoDB to browse sales history.
         </div>
       </div>
@@ -55,12 +60,13 @@ export default async function SalesHistoryPage({
   ]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-2xl font-semibold tracking-tight text-slate-900">
-          Sales History
-        </h2>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        eyebrow="Revenue"
+        title="Sales History"
+        description="Browse and search past sales transactions."
+        icon={<History className="h-6 w-6" />}
+      />
 
       <SalesHistoryFilters
         startDate={startDate}
@@ -70,19 +76,17 @@ export default async function SalesHistoryPage({
         customers={customers}
       />
 
-      <div className="rounded-lg border border-slate-200 bg-white shadow-sm">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2.5 no-print">
-          <strong className="text-sm font-semibold text-slate-900">
-            Sales History
-          </strong>
-          <div className="text-xs text-slate-500">
+      <Card>
+        <CardHeader className="flex-row items-center justify-between gap-3 border-b py-4">
+          <CardTitle className="text-sm">Sales History</CardTitle>
+          <div className="text-xs text-muted-foreground">
             {totals.count} {totals.count === 1 ? "sale" : "sales"} ·{" "}
-            <span className="font-semibold text-slate-900">
+            <span className="font-semibold text-foreground">
               ₱{decFmt.format(totals.totalAmount)}
             </span>
           </div>
-        </div>
-        <div className="p-4">
+        </CardHeader>
+        <CardContent className="p-4">
           <SalesHistoryTable
             sales={list.items}
             canManage={canManage}
@@ -93,8 +97,8 @@ export default async function SalesHistoryPage({
             page={list.page}
             totalPages={list.totalPages}
           />
-        </div>
-      </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
