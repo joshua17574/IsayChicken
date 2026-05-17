@@ -6,6 +6,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { getActiveBranchId } from "@/lib/branch";
+import { moneySchema } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import {
   sessionOptions,
@@ -21,11 +22,13 @@ import SliceRecord from "@/models/SliceRecord";
 import StandardPack from "@/models/StandardPack";
 import type { SerializedProduct } from "@/types";
 
+const moneyInputSchema = z.coerce.number().pipe(moneySchema);
+
 const productSchema = z.object({
   name: z.string().min(1, "Name is required"),
   category: z.string().min(1, "Category is required"),
-  price: z.coerce.number().min(0),
-  cost: z.coerce.number().min(0).default(0),
+  price: moneyInputSchema,
+  cost: moneyInputSchema.default(0),
   stock: z.coerce.number().min(0).default(0),
   lowStockAlert: z.coerce.number().min(0).default(10),
   imageUrl: z.string().optional().default(""),

@@ -1,3 +1,5 @@
+import { add, asMoney, mul, sub } from "@/lib/money";
+
 export type SaleItemInput = {
   productId?: string;
   productName: string;
@@ -34,10 +36,6 @@ export type TrustedSaleTotals = {
   total: number;
 };
 
-function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
-}
-
 export function buildTrustedSaleTotals({
   items,
   products,
@@ -66,22 +64,20 @@ export function buildTrustedSaleTotals({
       productName: product.name,
       category: product.category,
       quantity,
-      price: roundMoney(product.price),
-      lineTotal: roundMoney(product.price * quantity),
+      price: asMoney(product.price),
+      lineTotal: mul(product.price, quantity),
       remarks: item.remarks ?? "",
     };
   });
 
-  const subtotal = roundMoney(
-    trustedItems.reduce((sum, item) => sum + item.lineTotal, 0),
-  );
-  const safeDiscount = roundMoney(Number(discount) || 0);
+  const subtotal = add(...trustedItems.map((item) => item.lineTotal));
+  const safeDiscount = asMoney(discount);
   if (safeDiscount > subtotal) throw new Error("Sale discount exceeds subtotal");
 
   return {
     items: trustedItems,
     subtotal,
     discount: safeDiscount,
-    total: roundMoney(subtotal - safeDiscount),
+    total: sub(subtotal, safeDiscount),
   };
 }

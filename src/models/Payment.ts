@@ -1,5 +1,6 @@
 import { Schema, Types, model, models, type Model } from "mongoose";
 import { PAYMENT_METHODS, type PaymentMethod } from "@/lib/constants";
+import { moneyField } from "@/lib/money";
 
 export type PaymentProvider = "manual" | "paymongo";
 export type PaymentProviderStatus = "pending" | "paid" | "failed" | "expired" | "refunded";
@@ -24,7 +25,7 @@ const PaymentSchema = new Schema<PaymentDoc>(
   {
     orderId: { type: Schema.Types.ObjectId, ref: "Order", required: true },
     method: { type: String, enum: PAYMENT_METHODS, required: true },
-    amount: { type: Number, required: true, min: 0 },
+    amount: moneyField({ required: true }),
     reference: { type: String, default: "" },
     provider: { type: String, enum: ["manual", "paymongo"], default: "manual", index: true },
     providerStatus: {

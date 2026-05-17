@@ -1,4 +1,5 @@
 import { Schema, model, models, type Model } from "mongoose";
+import { moneyField } from "@/lib/money";
 
 export type CustomerType = "Outlet" | "Sale" | "Credit";
 
@@ -32,7 +33,7 @@ const CustomerSchema = new Schema<CustomerDoc>(
     },
     notes: { type: String, default: "" },
     totalOrders: { type: Number, default: 0 },
-    totalSpent: { type: Number, default: 0 },
+    totalSpent: moneyField({ default: 0 }),
   },
   { timestamps: true },
 );

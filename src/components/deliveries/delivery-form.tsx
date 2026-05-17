@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { fromDecimalString, toDecimalString } from "@/lib/money";
 import { createDelivery, updateDelivery } from "@/server/deliveries";
 import type { SerializedDelivery, SerializedSupplier } from "@/types";
 
@@ -76,7 +77,7 @@ export function DeliveryForm({
     delivery ? String(delivery.totalPieces) : "0",
   );
   const [totalAmount, setTotalAmount] = useState<string>(
-    delivery ? String(delivery.totalAmount) : "0",
+    delivery ? toDecimalString(delivery.totalAmount) : "0.00",
   );
   const [deliveryDate, setDeliveryDate] = useState<string>(
     delivery ? isoToDateInput(delivery.deliveryDate) : todayIsoDate(),
@@ -109,7 +110,7 @@ export function DeliveryForm({
         totalBags: Number(totalBags) || 0,
         totalKilos: Number(totalKilos) || 0,
         totalPieces: Number(totalPieces) || 0,
-        totalAmount: Number(totalAmount) || 0,
+        totalAmount: fromDecimalString(totalAmount || "0"),
         deliveryDate,
         remarks,
       };

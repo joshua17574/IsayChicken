@@ -1,4 +1,5 @@
 import { Schema, model, models, type Model } from "mongoose";
+import { moneyField } from "@/lib/money";
 
 export interface PurchaseItemDoc {
   name: string;
@@ -22,8 +23,8 @@ const PurchaseItemSchema = new Schema<PurchaseItemDoc>(
   {
     name: { type: String, required: true, trim: true },
     quantity: { type: Number, required: true, min: 0 },
-    unitPrice: { type: Number, required: true, min: 0 },
-    subtotal: { type: Number, required: true, min: 0 },
+    unitPrice: moneyField({ required: true }),
+    subtotal: moneyField({ required: true }),
   },
   { _id: false },
 );
@@ -33,7 +34,7 @@ const PurchaseBatchSchema = new Schema<PurchaseBatchDoc>(
     date: { type: Date, required: true, index: true },
     items: { type: [PurchaseItemSchema], default: [] },
     totalItems: { type: Number, required: true, min: 0, default: 0 },
-    totalAmount: { type: Number, required: true, min: 0, default: 0 },
+    totalAmount: moneyField({ required: true, default: 0 }),
     notes: { type: String, default: "" },
   },
   { timestamps: true },

@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import { fromDecimalString } from "@/lib/money";
 import { buildTrustedSaleTotals } from "@/server/sale-calculations";
 
 const chickenPack = {
   id: "64f000000000000000000001",
   name: "Chicken Pack",
   category: "Bodega",
-  price: 120,
+  price: fromDecimalString("120.00"),
   stock: 10,
   available: true,
 };
@@ -15,7 +16,7 @@ const groceryItem = {
   id: "64f000000000000000000002",
   name: "Grocery Item",
   category: "Grocery",
-  price: 35.5,
+  price: fromDecimalString("35.50"),
   stock: 3,
   available: true,
 };
@@ -37,7 +38,7 @@ describe("buildTrustedSaleTotals", () => {
         },
       ],
       products,
-      discount: 10,
+      discount: fromDecimalString("10.00"),
     });
 
     expect(totals.items).toEqual([
@@ -46,14 +47,42 @@ describe("buildTrustedSaleTotals", () => {
         productName: "Chicken Pack",
         category: "Bodega",
         quantity: 2,
-        price: 120,
-        lineTotal: 240,
+        price: 12_000,
+        lineTotal: 24_000,
         remarks: "ok",
       },
     ]);
-    expect(totals.subtotal).toBe(240);
-    expect(totals.discount).toBe(10);
-    expect(totals.total).toBe(230);
+    expect(totals.subtotal).toBe(24_000);
+    expect(totals.discount).toBe(1_000);
+    expect(totals.total).toBe(23_000);
+  });
+
+  it("keeps multi-item totals in centavos", () => {
+    const totals = buildTrustedSaleTotals({
+      items: [
+        {
+          productId: chickenPack.id,
+          productName: chickenPack.name,
+          category: chickenPack.category,
+          quantity: 1,
+          price: chickenPack.price,
+          lineTotal: chickenPack.price,
+        },
+        {
+          productId: groceryItem.id,
+          productName: groceryItem.name,
+          category: groceryItem.category,
+          quantity: 3,
+          price: groceryItem.price,
+          lineTotal: fromDecimalString("106.50"),
+        },
+      ],
+      products,
+      discount: fromDecimalString("6.50"),
+    });
+
+    expect(totals.subtotal).toBe(22_650);
+    expect(totals.total).toBe(22_000);
   });
 
   it("rejects unavailable or insufficient-stock products", () => {
@@ -66,7 +95,7 @@ describe("buildTrustedSaleTotals", () => {
             category: groceryItem.category,
             quantity: 4,
             price: groceryItem.price,
-            lineTotal: 142,
+            lineTotal: fromDecimalString("142.00"),
           },
         ],
         products,
@@ -85,11 +114,11 @@ describe("buildTrustedSaleTotals", () => {
             category: groceryItem.category,
             quantity: 1,
             price: groceryItem.price,
-            lineTotal: 35.5,
+            lineTotal: fromDecimalString("35.50"),
           },
         ],
         products,
-        discount: 40,
+        discount: fromDecimalString("40.00"),
       }),
     ).toThrow("Sale discount exceeds subtotal");
   });

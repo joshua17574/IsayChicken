@@ -9,6 +9,7 @@ import {
   type PaymentMethod,
   type PaymentStatus,
 } from "@/lib/constants";
+import { moneyField } from "@/lib/money";
 
 export interface OrderItemDoc {
   productId: Types.ObjectId;
@@ -56,7 +57,7 @@ export interface OrderDoc {
 const SplitPaymentSchema = new Schema<SplitPaymentDoc>(
   {
     method: { type: String, enum: PAYMENT_METHODS, required: true },
-    amount: { type: Number, required: true, min: 0 },
+    amount: moneyField({ required: true }),
   },
   { _id: false },
 );
@@ -65,12 +66,12 @@ const OrderItemSchema = new Schema<OrderItemDoc>(
   {
     productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
     name: { type: String, required: true },
-    price: { type: Number, required: true, min: 0 },
-    cost: { type: Number, required: true, default: 0 },
+    price: moneyField({ required: true }),
+    cost: moneyField({ required: true, default: 0 }),
     quantity: { type: Number, required: true, min: 1 },
     note: { type: String, default: "" },
-    discount: { type: Number, default: 0, min: 0 },
-    subtotal: { type: Number, required: true, min: 0 },
+    discount: moneyField({ default: 0 }),
+    subtotal: moneyField({ required: true }),
   },
   { _id: false },
 );
@@ -107,13 +108,13 @@ const OrderSchema = new Schema<OrderDoc>(
     },
     paymentMethod: { type: String, enum: PAYMENT_METHODS },
     splitPayments: { type: [SplitPaymentSchema], default: [] },
-    amountReceived: { type: Number, default: 0 },
-    change: { type: Number, default: 0 },
-    subtotal: { type: Number, required: true, default: 0 },
-    discount: { type: Number, required: true, default: 0 },
-    tax: { type: Number, required: true, default: 0 },
+    amountReceived: moneyField({ default: 0 }),
+    change: moneyField({ default: 0 }),
+    subtotal: moneyField({ required: true, default: 0 }),
+    discount: moneyField({ required: true, default: 0 }),
+    tax: moneyField({ required: true, default: 0 }),
     taxPercent: { type: Number, required: true, default: 0 },
-    total: { type: Number, required: true, default: 0 },
+    total: moneyField({ required: true, default: 0 }),
     cashierId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     cashierName: { type: String, default: "" },
     notes: { type: String, default: "" },

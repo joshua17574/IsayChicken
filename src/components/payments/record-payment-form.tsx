@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { fromDecimalString } from "@/lib/money";
 import { createCustomerPayment } from "@/server/customerPayments";
 import type { SerializedCustomer } from "@/types";
 
@@ -60,8 +61,8 @@ export function RecordPaymentForm({
       toast.error("Payment date is required");
       return;
     }
-    const numericAmount = Number(amount);
-    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+    const numericAmount = fromDecimalString(amount || "0");
+    if (numericAmount <= 0) {
       toast.error("Amount must be greater than zero");
       return;
     }

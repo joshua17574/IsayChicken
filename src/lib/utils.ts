@@ -1,19 +1,15 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 
+import { format as formatMoney } from "@/lib/money";
+
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
-const PHP = new Intl.NumberFormat("en-PH", {
-  style: "currency",
-  currency: "PHP",
-  minimumFractionDigits: 2,
-});
-
-export function formatCurrency(value: number): string {
+export function formatCurrency(value: number, locale = "en-PH", currency = "PHP"): string {
   if (!Number.isFinite(value)) return "₱0.00";
-  return PHP.format(value);
+  return formatMoney(value, locale, currency);
 }
 
 export function formatDate(value: Date | string | number): string {

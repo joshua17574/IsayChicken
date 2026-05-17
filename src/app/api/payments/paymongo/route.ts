@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
+import { asMoney } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { checkRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import Order from "@/models/Order";
@@ -33,7 +34,7 @@ export async function POST(request: Request) {
   const order = await Order.findById(parsed.data.orderId);
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
 
-  const amountInCentavos = Math.round(order.total * 100);
+  const amountInCentavos = asMoney(order.total);
   const secret = process.env.PAYMONGO_SECRET_KEY;
   let providerPaymentId = `mock_${order._id}_${Date.now()}`;
   let checkoutUrl = `${process.env.NEXTAUTH_URL ?? "http://localhost:3000"}/orders/${order._id}?payment=mock-paymongo`;

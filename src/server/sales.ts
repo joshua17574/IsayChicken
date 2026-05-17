@@ -5,6 +5,7 @@ import { Types, type PipelineStage } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { moneySchema } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import {
   sessionOptions,
@@ -22,13 +23,15 @@ import type {
   SerializedSaleLine,
 } from "@/types";
 
+const moneyInputSchema = z.coerce.number().pipe(moneySchema);
+
 const saleItemSchema = z.object({
   productId: z.string().optional().default(""),
   productName: z.string().min(1, "Product is required"),
   category: z.string().optional().default(""),
   quantity: z.coerce.number().min(0).default(0),
-  price: z.coerce.number().min(0).default(0),
-  lineTotal: z.coerce.number().min(0).default(0),
+  price: moneyInputSchema.default(0),
+  lineTotal: moneyInputSchema.default(0),
   remarks: z.string().optional().default(""),
 });
 
@@ -39,7 +42,7 @@ const saleSchema = z.object({
   customerName: z.string().min(1, "Customer is required"),
   source: z.enum(SALE_SOURCES).default("whole"),
   items: z.array(saleItemSchema).min(1, "At least one item is required"),
-  discount: z.coerce.number().min(0).default(0),
+  discount: moneyInputSchema.default(0),
   notes: z.string().optional().default(""),
 });
 

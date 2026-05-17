@@ -22,7 +22,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 import type {
   BusinessOverviewData,
   SectionKey,
@@ -49,14 +49,8 @@ type SectionDetail = {
   primary: { href: string; label: string };
 };
 
-const PHP_FORMATTER = new Intl.NumberFormat("en-PH", {
-  style: "currency",
-  currency: "PHP",
-  minimumFractionDigits: 2,
-});
-
 function peso(value: number): string {
-  return PHP_FORMATTER.format(value);
+  return formatCurrency(value);
 }
 
 const ACCENT_STYLES: Record<

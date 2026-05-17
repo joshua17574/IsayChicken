@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import { fromDecimalString, toDecimalString } from "@/lib/money";
 import { createProduct, updateProduct } from "@/server/products";
 import type { SerializedCategory, SerializedProduct } from "@/types";
 
@@ -38,8 +39,8 @@ export function ProductForm({
   const [form, setForm] = useState({
     name: product?.name ?? "",
     category: product?.category ?? (categories[0]?.name ?? "Fried Chicken"),
-    price: product?.price ?? 0,
-    cost: product?.cost ?? 0,
+    price: product ? toDecimalString(product.price) : "0.00",
+    cost: product ? toDecimalString(product.cost) : "0.00",
     stock: product?.stock ?? 0,
     lowStockAlert: product?.lowStockAlert ?? defaultLowStockAlert,
     imageUrl: product?.imageUrl ?? "",
@@ -51,11 +52,16 @@ export function ProductForm({
     e.preventDefault();
     setLoading(true);
     try {
+      const payload = {
+        ...form,
+        price: fromDecimalString(form.price),
+        cost: fromDecimalString(form.cost),
+      };
       if (product) {
-        await updateProduct(product.id, form);
+        await updateProduct(product.id, payload);
         toast.success("Product updated");
       } else {
-        await createProduct(form);
+        await createProduct(payload);
         toast.success("Product created");
       }
       setOpen(false);
@@ -120,9 +126,7 @@ export function ProductForm({
                 step="0.01"
                 min="0"
                 value={form.price}
-                onChange={(e) =>
-                  setForm({ ...form, price: Number(e.target.value) })
-                }
+                onChange={(e) => setForm({ ...form, price: e.target.value })}
                 required
               />
             </div>
@@ -133,9 +137,7 @@ export function ProductForm({
                 step="0.01"
                 min="0"
                 value={form.cost}
-                onChange={(e) =>
-                  setForm({ ...form, cost: Number(e.target.value) })
-                }
+                onChange={(e) => setForm({ ...form, cost: e.target.value })}
               />
             </div>
             <div>

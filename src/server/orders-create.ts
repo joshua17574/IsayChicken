@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { getActiveBranchId } from "@/lib/branch";
 import { ORDER_TYPES, PAYMENT_METHODS } from "@/lib/constants";
+import { moneySchema } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { checkRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import {
@@ -25,21 +26,23 @@ import Settings from "@/models/Settings";
 import { buildTrustedOrderTotals } from "@/server/order-calculations";
 import type { SerializedOrder } from "@/types";
 
+const moneyInputSchema = z.coerce.number().pipe(moneySchema);
+
 const itemSchema = z.object({
   productId: z.string().refine((value) => Types.ObjectId.isValid(value), {
     message: "Invalid product",
   }),
   name: z.string().optional(),
-  price: z.coerce.number().min(0).optional(),
-  cost: z.coerce.number().min(0).optional(),
+  price: moneyInputSchema.optional(),
+  cost: moneyInputSchema.optional(),
   quantity: z.coerce.number().int().min(1),
   note: z.string().optional().default(""),
-  discount: z.coerce.number().min(0).default(0),
+  discount: moneyInputSchema.default(0),
 });
 
 const splitPaymentSchema = z.object({
   method: z.enum(PAYMENT_METHODS),
-  amount: z.coerce.number().min(0),
+  amount: moneyInputSchema,
 });
 
 const createSchema = z.object({
@@ -56,9 +59,9 @@ const createSchema = z.object({
   orderType: z.enum(ORDER_TYPES).default("dine-in"),
   paymentMethod: z.enum(PAYMENT_METHODS).optional(),
   splitPayments: z.array(splitPaymentSchema).optional().default([]),
-  amountReceived: z.coerce.number().min(0).default(0),
+  amountReceived: moneyInputSchema.default(0),
   notes: z.string().optional().default(""),
-  discount: z.coerce.number().min(0).default(0),
+  discount: moneyInputSchema.default(0),
   taxPercent: z.coerce.number().min(0).default(0),
 });
 

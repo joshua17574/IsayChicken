@@ -1,3 +1,4 @@
+import { asMoney } from "@/lib/money";
 import type { CategoryDoc } from "@/models/Category";
 import type { CustomerDoc } from "@/models/Customer";
 import type { InventoryLogDoc } from "@/models/InventoryLog";
@@ -70,8 +71,8 @@ export function serializeProduct(doc: ProductDoc): SerializedProduct {
     name: doc.name,
     category: doc.category,
     categoryId: doc.categoryId ? id(doc.categoryId) : null,
-    price: doc.price,
-    cost: doc.cost,
+    price: asMoney(doc.price),
+    cost: asMoney(doc.cost),
     stock: doc.stock,
     lowStockAlert: doc.lowStockAlert,
     imageUrl: doc.imageUrl ?? "",
@@ -102,7 +103,7 @@ export function serializeCustomer(doc: CustomerDoc): SerializedCustomer {
     type: doc.type ?? "Sale",
     notes: doc.notes,
     totalOrders: doc.totalOrders,
-    totalSpent: doc.totalSpent,
+    totalSpent: asMoney(doc.totalSpent),
     createdAt: doc.createdAt.toISOString(),
   };
 }
@@ -111,12 +112,12 @@ export function serializeOrderItem(item: OrderItemDoc): SerializedOrderItem {
   return {
     productId: id(item.productId),
     name: item.name,
-    price: item.price,
-    cost: item.cost,
+    price: asMoney(item.price),
+    cost: asMoney(item.cost),
     quantity: item.quantity,
     note: item.note,
-    discount: item.discount,
-    subtotal: item.subtotal,
+    discount: asMoney(item.discount),
+    subtotal: asMoney(item.subtotal),
   };
 }
 
@@ -134,15 +135,15 @@ export function serializeOrder(doc: OrderDoc): SerializedOrder {
     paymentMethod: doc.paymentMethod,
     splitPayments: (doc.splitPayments ?? []).map((p) => ({
       method: p.method,
-      amount: p.amount,
+      amount: asMoney(p.amount),
     })),
-    amountReceived: doc.amountReceived,
-    change: doc.change,
-    subtotal: doc.subtotal,
-    discount: doc.discount,
-    tax: doc.tax,
+    amountReceived: doc.amountReceived ? asMoney(doc.amountReceived) : undefined,
+    change: doc.change ? asMoney(doc.change) : undefined,
+    subtotal: asMoney(doc.subtotal),
+    discount: asMoney(doc.discount),
+    tax: asMoney(doc.tax),
     taxPercent: doc.taxPercent,
-    total: doc.total,
+    total: asMoney(doc.total),
     cashierId: doc.cashierId ? id(doc.cashierId) : null,
     cashierName: doc.cashierName,
     notes: doc.notes,
@@ -177,8 +178,8 @@ export function serializePurchaseItem(
   return {
     name: item.name,
     quantity: item.quantity,
-    unitPrice: item.unitPrice,
-    subtotal: item.subtotal,
+    unitPrice: asMoney(item.unitPrice),
+    subtotal: asMoney(item.subtotal),
   };
 }
 
@@ -190,7 +191,7 @@ export function serializePurchaseBatch(
     date: doc.date.toISOString(),
     items: doc.items.map(serializePurchaseItem),
     totalItems: doc.totalItems,
-    totalAmount: doc.totalAmount,
+    totalAmount: asMoney(doc.totalAmount),
     notes: doc.notes ?? "",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
@@ -207,7 +208,7 @@ export function serializeDelivery(doc: DeliveryDoc): SerializedDelivery {
     totalBags: doc.totalBags,
     totalKilos: doc.totalKilos,
     totalPieces: doc.totalPieces,
-    totalAmount: doc.totalAmount,
+    totalAmount: asMoney(doc.totalAmount),
     deliveryDate: doc.deliveryDate.toISOString(),
     remarks: doc.remarks ?? "",
     createdAt: doc.createdAt.toISOString(),
@@ -261,8 +262,8 @@ export function serializeSaleItem(item: SaleItemDoc): SerializedSaleItem {
     productName: item.productName,
     category: item.category ?? "",
     quantity: item.quantity,
-    price: item.price,
-    lineTotal: item.lineTotal,
+    price: asMoney(item.price),
+    lineTotal: asMoney(item.lineTotal),
     remarks: item.remarks ?? "",
   };
 }
@@ -276,9 +277,9 @@ export function serializeSale(doc: SaleDoc): SerializedSale {
     customerName: doc.customerName ?? "",
     source: doc.source,
     items: (doc.items ?? []).map(serializeSaleItem),
-    subtotal: doc.subtotal,
-    discount: doc.discount,
-    total: doc.total,
+    subtotal: asMoney(doc.subtotal),
+    discount: asMoney(doc.discount),
+    total: asMoney(doc.total),
     cashierId: doc.cashierId ? id(doc.cashierId) : null,
     cashierName: doc.cashierName ?? "",
     notes: doc.notes ?? "",
@@ -295,7 +296,7 @@ export function serializeCustomerPayment(
     customerId: doc.customerId ? id(doc.customerId) : null,
     customerName: doc.customerName ?? "",
     paymentDate: doc.paymentDate.toISOString(),
-    amount: doc.amount,
+    amount: asMoney(doc.amount),
     referenceNo: doc.referenceNo ?? "",
     receiptImageUrl: doc.receiptImageUrl ?? "",
     remarks: doc.remarks ?? "",
@@ -313,7 +314,7 @@ export function serializeExpenseBodega(
     id: id(doc._id),
     name: doc.name ?? "",
     expenseDate: doc.expenseDate.toISOString(),
-    amount: doc.amount,
+    amount: asMoney(doc.amount),
     remarks: doc.remarks ?? "",
     cashierId: doc.cashierId ? id(doc.cashierId) : null,
     cashierName: doc.cashierName ?? "",

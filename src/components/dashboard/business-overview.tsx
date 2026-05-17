@@ -15,7 +15,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+import { cn, formatCurrency } from "@/lib/utils";
 
 const BusinessOverviewDetailDialog = dynamic(
   () =>
@@ -54,14 +54,8 @@ export type SectionKey =
 
 type Accent = "emerald" | "teal" | "lime" | "sky" | "slate" | "amber";
 
-const PHP_FORMATTER = new Intl.NumberFormat("en-PH", {
-  style: "currency",
-  currency: "PHP",
-  minimumFractionDigits: 2,
-});
-
 function peso(value: number): string {
-  return PHP_FORMATTER.format(value);
+  return formatCurrency(value);
 }
 
 const ACCENT_STYLES: Record<

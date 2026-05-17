@@ -17,6 +17,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { add, fromDecimalString, mul, toDecimalString } from "@/lib/money";
 import { formatCurrency } from "@/lib/utils";
 import {
   createPurchaseBatch,
@@ -32,6 +33,16 @@ type LineItem = {
 
 function emptyLine(): LineItem {
   return { name: "", quantity: "1", unitPrice: "0" };
+}
+
+function moneyInputOrZero(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return fromDecimalString("0");
+  try {
+    return fromDecimalString(trimmed);
+  } catch {
+    return fromDecimalString("0");
+  }
 }
 
 function isoToDateInput(iso: string): string {
@@ -70,23 +81,21 @@ export function PurchaseForm({
       ? batch.items.map((it) => ({
           name: it.name,
           quantity: String(it.quantity),
-          unitPrice: String(it.unitPrice),
+          unitPrice: toDecimalString(it.unitPrice),
         }))
       : [emptyLine()],
   );
 
   const totals = useMemo(() => {
     let totalItems = 0;
-    let totalAmount = 0;
-    for (const item of items) {
+    const subtotals = items.map((item) => {
       const qty = Number(item.quantity) || 0;
-      const price = Number(item.unitPrice) || 0;
       totalItems += qty;
-      totalAmount += qty * price;
-    }
+      return mul(moneyInputOrZero(item.unitPrice), qty);
+    });
     return {
       totalItems,
-      totalAmount: Math.round(totalAmount * 100) / 100,
+      totalAmount: add(...subtotals),
     };
   }, [items]);
 
@@ -117,7 +126,7 @@ export function PurchaseForm({
       .map((item) => ({
         name: item.name.trim(),
         quantity: Number(item.quantity) || 0,
-        unitPrice: Number(item.unitPrice) || 0,
+        unitPrice: fromDecimalString(item.unitPrice || "0"),
       }))
       .filter((item) => item.name && item.quantity > 0);
     if (payloadItems.length === 0) {
@@ -207,8 +216,8 @@ export function PurchaseForm({
                 <tbody>
                   {items.map((item, idx) => {
                     const qty = Number(item.quantity) || 0;
-                    const price = Number(item.unitPrice) || 0;
-                    const subtotal = qty * price;
+                    const price = moneyInputOrZero(item.unitPrice);
+                    const subtotal = mul(price, qty);
                     return (
                       <tr
                         key={idx}

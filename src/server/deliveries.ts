@@ -5,11 +5,14 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { moneySchema } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeDelivery } from "@/lib/serializers";
 import Delivery from "@/models/Delivery";
 import Supplier from "@/models/Supplier";
 import type { SerializedDelivery } from "@/types";
+
+const moneyInputSchema = z.coerce.number().pipe(moneySchema);
 
 const schema = z.object({
   supplierId: z.string().optional().default(""),
@@ -19,7 +22,7 @@ const schema = z.object({
   totalBags: z.coerce.number().min(0).default(0),
   totalKilos: z.coerce.number().min(0).default(0),
   totalPieces: z.coerce.number().min(0).default(0),
-  totalAmount: z.coerce.number().min(0).default(0),
+  totalAmount: moneyInputSchema.default(0),
   deliveryDate: z.string().min(1, "Delivery date is required"),
   remarks: z.string().optional().default(""),
 });

@@ -8,17 +8,21 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  add,
+  asMoney,
+  fromDecimalString,
+  mul,
+  sub,
+  toDecimalString,
+} from "@/lib/money";
+import { formatCurrency } from "@/lib/utils";
 import { createSale } from "@/server/sales";
 import type {
   SaleSource,
   SerializedCustomer,
   SerializedProduct,
 } from "@/types";
-
-const decFmt = new Intl.NumberFormat("en-PH", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 type CartRow = {
   productId: string;
@@ -28,6 +32,16 @@ type CartRow = {
   quantity: string;
   available: number;
 };
+
+function moneyInputOrZero(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return fromDecimalString("0");
+  try {
+    return fromDecimalString(trimmed);
+  } catch {
+    return fromDecimalString("0");
+  }
+}
 
 function todayDate(): string {
   const d = new Date();
@@ -60,18 +74,20 @@ export function SaleForm({
 
   const grandTotal = useMemo(
     () =>
-      rows.reduce((sum, row) => {
-        const qty = Number(row.quantity) || 0;
-        const price = Number(row.price) || 0;
-        return sum + qty * price;
-      }, 0),
+      add(
+        ...rows.map((row) =>
+          mul(moneyInputOrZero(row.price), Number(row.quantity) || 0),
+        ),
+      ),
     [rows],
   );
 
-  const finalTotal = useMemo(
-    () => Math.max(0, grandTotal - (Number(discount) || 0)),
-    [grandTotal, discount],
-  );
+  const finalTotal = useMemo(() => {
+    const discountValue = moneyInputOrZero(discount);
+    return discountValue >= grandTotal
+      ? asMoney(0)
+      : sub(grandTotal, discountValue);
+  }, [grandTotal, discount]);
 
   function handleAdd() {
     const product = products.find((p) => p.id === selectedProductId);
@@ -102,7 +118,7 @@ export function SaleForm({
           productId: product.id,
           productName: product.name,
           category: product.category,
-          price: product.price.toFixed(2),
+          price: toDecimalString(product.price),
           quantity: String(qty),
           available: product.stock,
         },
@@ -141,14 +157,14 @@ export function SaleForm({
     try {
       const items = rows.map((row) => {
         const quantity = Number(row.quantity) || 0;
-        const price = Number(row.price) || 0;
+        const price = moneyInputOrZero(row.price);
         return {
           productId: row.productId,
           productName: row.productName,
           category: row.category,
           quantity,
           price,
-          lineTotal: quantity * price,
+          lineTotal: mul(price, quantity),
           remarks: "",
         };
       });
@@ -158,7 +174,7 @@ export function SaleForm({
         customerName: customer.name,
         source,
         items,
-        discount: Number(discount) || 0,
+        discount: moneyInputOrZero(discount),
         notes,
         receiptNumber: "",
       });
@@ -267,7 +283,7 @@ export function SaleForm({
         <div className="md:col-span-2">
           <Label className="text-xs">Price / Pack</Label>
           <Input
-            value={selectedProductId ? decFmt.format(selectedPrice) : ""}
+            value={selectedProductId ? formatCurrency(selectedPrice) : ""}
             readOnly
             className="bg-slate-100"
           />
@@ -338,7 +354,7 @@ export function SaleForm({
             ) : (
               rows.map((row, idx) => {
                 const qty = Number(row.quantity) || 0;
-                const price = Number(row.price) || 0;
+                const price = moneyInputOrZero(row.price);
                 return (
                   <tr
                     key={row.productId}
@@ -383,7 +399,7 @@ export function SaleForm({
                       />
                     </td>
                     <td className="border border-slate-300 px-3 py-2 text-right align-middle font-semibold text-slate-900">
-                      {decFmt.format(qty * price)}
+                      {formatCurrency(mul(price, qty))}
                     </td>
                     <td className="border border-slate-300 px-3 py-2 align-middle">
                       <Button
@@ -405,10 +421,10 @@ export function SaleForm({
 
       <div className="flex flex-wrap items-center justify-end gap-3">
         <div className="text-sm text-slate-600">
-          Subtotal: {decFmt.format(grandTotal)}
+          Subtotal: {formatCurrency(grandTotal)}
         </div>
         <div className="text-base font-bold text-slate-900">
-          Grand Total: ₱{decFmt.format(finalTotal)}
+          Grand Total: {formatCurrency(finalTotal)}
         </div>
         <Button
           type="submit"
