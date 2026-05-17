@@ -20,7 +20,6 @@ import {
   Receipt,
   Scissors,
   Settings,
-  Sparkles,
   ShoppingBag,
   ShoppingBasket,
   ShieldCheck,
@@ -419,17 +418,6 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           </div>
         ))}
       </nav>
-
-      {/* Footer card */}
-      <div className="relative m-3 mt-0 rounded-2xl border border-white/10 bg-white/5 p-3 backdrop-blur">
-        <div className="flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-emerald-200/80">
-          <Sparkles className="h-3.5 w-3.5" />
-          Tip
-        </div>
-        <p className="mt-1 text-xs text-emerald-50/85">
-          Press <kbd className="rounded bg-white/15 px-1 py-0.5 font-mono text-[10px]">/</kbd> on any page to focus search.
-        </p>
-      </div>
     </aside>
   );
 }
