@@ -6,7 +6,7 @@ import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { getBodegaProfitReport } from "@/server/profit";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function BodegaProfitPage({
   searchParams,

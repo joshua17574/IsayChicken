@@ -8,7 +8,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { getSettings } from "@/server/settings";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export default async function SettingsPage() {
   const me = await getCurrentUser();
