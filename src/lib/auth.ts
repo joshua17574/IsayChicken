@@ -17,14 +17,32 @@ const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const ACCOUNT_LOCKOUT_MS = 15 * 60 * 1000;
 
 async function recordFailedLogin(userId: string) {
-  const user = await User.findById(userId);
-  if (!user) return;
-  const failedLoginAttempts = (user.failedLoginAttempts ?? 0) + 1;
-  user.failedLoginAttempts = failedLoginAttempts;
-  if (failedLoginAttempts >= MAX_FAILED_LOGIN_ATTEMPTS) {
-    user.lockedUntil = new Date(Date.now() + ACCOUNT_LOCKOUT_MS);
-  }
-  await user.save();
+  // Atomic increment + lockout via an aggregation pipeline so two parallel
+  // wrong-password attempts can't both read the same pre-increment value.
+  const lockoutUntil = new Date(Date.now() + ACCOUNT_LOCKOUT_MS);
+  await User.findOneAndUpdate(
+    { _id: userId },
+    [
+      {
+        $set: {
+          failedLoginAttempts: {
+            $add: [{ $ifNull: ["$failedLoginAttempts", 0] }, 1],
+          },
+        },
+      },
+      {
+        $set: {
+          lockedUntil: {
+            $cond: [
+              { $gte: ["$failedLoginAttempts", MAX_FAILED_LOGIN_ATTEMPTS] },
+              lockoutUntil,
+              { $ifNull: ["$lockedUntil", null] },
+            ],
+          },
+        },
+      },
+    ],
+  );
 }
 
 async function clearFailedLoginState(userId: string) {

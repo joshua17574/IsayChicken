@@ -71,7 +71,7 @@ export async function createOrder(
   input: CreateOrderInput,
 ): Promise<SerializedOrder> {
   const user = await requireUser(["admin", "manager", "cashier"]);
-  const limited = checkRateLimit({
+  const limited = await checkRateLimit({
     key: rateLimitKey("order-create", user.id),
     limit: 30,
     windowMs: 60_000,

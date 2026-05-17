@@ -24,7 +24,7 @@ export async function POST(request: Request) {
   if (!currentUser) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const limited = checkRateLimit({ key: rateLimitKey("change-password", currentUser.id), limit: 5, windowMs: 60_000 });
+  const limited = await checkRateLimit({ key: rateLimitKey("change-password", currentUser.id), limit: 5, windowMs: 60_000 });
   if (!limited.allowed) {
     return NextResponse.json({ error: "Too many attempts" }, { status: 429 });
   }

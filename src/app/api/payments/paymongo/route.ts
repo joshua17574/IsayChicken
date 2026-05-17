@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   if (!user || !["admin", "manager", "cashier"].includes(user.role)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
-  const limited = checkRateLimit({ key: rateLimitKey("paymongo-payment", user.id), limit: 20, windowMs: 60_000 });
+  const limited = await checkRateLimit({ key: rateLimitKey("paymongo-payment", user.id), limit: 20, windowMs: 60_000 });
   if (!limited.allowed) {
     return NextResponse.json({ error: "Too many payment attempts" }, { status: 429 });
   }

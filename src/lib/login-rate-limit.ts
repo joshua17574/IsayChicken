@@ -49,17 +49,22 @@ function shouldTrustProxyHeaders() {
 }
 
 export function getLoginClientIp(req: unknown): string {
+  if (!shouldTrustProxyHeaders()) {
+    // Any caller can spoof x-real-ip, x-forwarded-for, and cf-connecting-ip.
+    // Without an explicit trusted-proxy declaration we refuse to read them and
+    // collapse everyone to a single bucket — honest over precise.
+    return "unknown";
+  }
+
   const headers = (req as HeaderSource | undefined)?.headers;
-  const directIp =
-    readHeader(headers, "x-real-ip") ??
-    readHeader(headers, "cf-connecting-ip") ??
-    "unknown";
-
-  if (!shouldTrustProxyHeaders()) return directIp;
-
   const forwardedFor = readHeader(headers, "x-forwarded-for");
   const forwardedIp = forwardedFor?.split(",")[0]?.trim();
-  return forwardedIp || directIp;
+  return (
+    forwardedIp ||
+    readHeader(headers, "x-real-ip") ||
+    readHeader(headers, "cf-connecting-ip") ||
+    "unknown"
+  );
 }
 
 export function buildLoginAttemptKey(email: string, req: unknown): string {
