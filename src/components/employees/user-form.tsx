@@ -54,8 +54,8 @@ export function UserForm({
         await updateUser(user.id, form);
         toast.success("User updated");
       } else {
-        if (form.password.length < 6) {
-          toast.error("Password must be at least 6 characters");
+        if (form.password.length < 3) {
+          toast.error("Password must be at least 3 characters");
           setLoading(false);
           return;
         }
@@ -110,7 +110,7 @@ export function UserForm({
               onChange={(e) =>
                 setForm({ ...form, password: e.target.value })
               }
-              placeholder={user ? "•••••" : "Min 6 characters"}
+              placeholder={user ? "•••••" : "Min 3 characters"}
             />
           </div>
           <div>
