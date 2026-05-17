@@ -6,6 +6,7 @@ import { buildTrustedOrderTotals } from "@/server/order-calculations";
 const product = {
   id: "507f1f77bcf86cd799439011",
   name: "Chicken Meal",
+  category: "Meals",
   price: fromDecimalString("120.00"),
   cost: fromDecimalString("70.00"),
   stock: 5,
@@ -56,6 +57,7 @@ describe("buildTrustedOrderTotals", () => {
     const secondProduct = {
       id: "507f1f77bcf86cd799439012",
       name: "Rice",
+      category: "Sides",
       price: fromDecimalString("9.99"),
       cost: fromDecimalString("4.50"),
       stock: 10,

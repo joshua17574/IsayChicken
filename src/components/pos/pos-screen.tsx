@@ -118,6 +118,10 @@ export function PosScreen({
   const [lastOrder, setLastOrder] = useState<SerializedOrder | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  // Stable idempotency key for the current cart. Generated lazily on the
+  // first submit attempt and held until the order succeeds or the cart is
+  // cleared, so a rage-clicked "Place Order" only ever creates one order.
+  const clientOrderIdRef = useRef<string | null>(null);
 
   const filteredProducts = useMemo(() => {
     let arr = products.filter((p) => p.available);
@@ -278,8 +282,12 @@ export function PosScreen({
       }
     }
     setSubmitting(true);
+    if (!clientOrderIdRef.current) {
+      clientOrderIdRef.current = crypto.randomUUID();
+    }
     try {
       const order = await createOrder({
+        clientOrderId: clientOrderIdRef.current,
         items: cart.map((c) => ({
           productId: c.productId,
           name: c.name,
@@ -310,6 +318,7 @@ export function PosScreen({
       setConfirmOpen(false);
       setReceiptOpen(true);
       clearCart();
+      clientOrderIdRef.current = null;
       router.refresh();
       toast.success(`Order ${order.orderNumber} placed`);
     } catch (err) {

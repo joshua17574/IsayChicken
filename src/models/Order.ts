@@ -14,6 +14,8 @@ import { moneyField } from "@/lib/money";
 export interface OrderItemDoc {
   productId: Types.ObjectId;
   name: string;
+  /** Snapshot of the product's category at the time of sale so historical reports don't shift when a product is recategorized. */
+  category: string;
   price: number;
   cost: number;
   quantity: number;
@@ -30,6 +32,12 @@ export interface SplitPaymentDoc {
 export interface OrderDoc {
   _id: string;
   orderNumber: string;
+  /**
+   * Client-supplied idempotency key. When the client retries the same order
+   * (e.g. a double-click on "Place Order" or a network retry) we look up the
+   * existing order by this key instead of creating a duplicate.
+   */
+  clientOrderId?: string | null;
   items: OrderItemDoc[];
   customerName?: string;
   customerId?: Types.ObjectId | null;
@@ -66,6 +74,7 @@ const OrderItemSchema = new Schema<OrderItemDoc>(
   {
     productId: { type: Schema.Types.ObjectId, ref: "Product", required: true },
     name: { type: String, required: true },
+    category: { type: String, default: "" },
     price: moneyField({ required: true }),
     cost: moneyField({ required: true, default: 0 }),
     quantity: { type: Number, required: true, min: 1 },
@@ -79,6 +88,7 @@ const OrderItemSchema = new Schema<OrderItemDoc>(
 const OrderSchema = new Schema<OrderDoc>(
   {
     orderNumber: { type: String, required: true, unique: true, index: true },
+    clientOrderId: { type: String, default: null },
     items: { type: [OrderItemSchema], default: [] },
     customerName: { type: String, default: "" },
     customerId: {
@@ -126,6 +136,15 @@ const OrderSchema = new Schema<OrderDoc>(
 OrderSchema.index({ branchId: 1, createdAt: -1, status: 1 });
 OrderSchema.index({ branchId: 1, customerId: 1, createdAt: -1 });
 OrderSchema.index({ branchId: 1, paymentMethod: 1, createdAt: -1 });
+// Partial unique index keeps legacy orders (no clientOrderId) writable while
+// rejecting any duplicate replay of a new client-supplied key.
+OrderSchema.index(
+  { clientOrderId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { clientOrderId: { $type: "string" } },
+  },
+);
 
 const Order: Model<OrderDoc> =
   (models.Order as Model<OrderDoc>) || model<OrderDoc>("Order", OrderSchema);

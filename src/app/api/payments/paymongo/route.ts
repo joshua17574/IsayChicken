@@ -34,6 +34,27 @@ export async function POST(request: Request) {
   const order = await Order.findById(parsed.data.orderId);
   if (!order) return NextResponse.json({ error: "Order not found" }, { status: 404 });
 
+  // Idempotency: if a PayMongo checkout was already created for this order
+  // and is still pending, reuse it instead of generating a second link. The
+  // optional `Idempotency-Key` request header is honored both for our reuse
+  // lookup and forwarded to PayMongo so retried requests don't create
+  // duplicate Links on their side either.
+  const idempotencyKey = request.headers.get("Idempotency-Key")?.trim() || null;
+  const existing = await Payment.findOne({
+    orderId: order._id,
+    provider: "paymongo",
+    providerStatus: "pending",
+  })
+    .sort({ createdAt: -1 })
+    .lean();
+  if (existing && existing.checkoutUrl) {
+    return NextResponse.json({
+      paymentId: String(existing._id),
+      checkoutUrl: existing.checkoutUrl,
+      idempotent: true,
+    });
+  }
+
   const amountInCentavos = asMoney(order.total);
   const secret = process.env.PAYMONGO_SECRET_KEY;
   let providerPaymentId = `mock_${order._id}_${Date.now()}`;
@@ -41,12 +62,14 @@ export async function POST(request: Request) {
   let metadata: Record<string, unknown> = { sandbox: !secret };
 
   if (secret) {
+    const headers: Record<string, string> = {
+      Authorization: `Basic ${Buffer.from(`${secret}:`).toString("base64")}`,
+      "Content-Type": "application/json",
+    };
+    if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
     const response = await fetch("https://api.paymongo.com/v1/links", {
       method: "POST",
-      headers: {
-        Authorization: `Basic ${Buffer.from(`${secret}:`).toString("base64")}`,
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify({
         data: {
           attributes: {

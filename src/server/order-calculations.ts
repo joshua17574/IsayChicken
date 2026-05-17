@@ -11,6 +11,7 @@ export type OrderItemInput = {
 export type TrustedOrderProduct = {
   id: string;
   name: string;
+  category: string;
   price: number;
   cost: number;
   stock: number;
@@ -20,6 +21,7 @@ export type TrustedOrderProduct = {
 export type TrustedOrderItem = {
   productId: string;
   name: string;
+  category: string;
   price: number;
   cost: number;
   quantity: number;
@@ -92,6 +94,7 @@ export function buildTrustedOrderTotals({
     return {
       productId: product.id,
       name: product.name,
+      category: product.category ?? "",
       price: asMoney(product.price),
       cost: asMoney(product.cost),
       quantity: item.quantity,
