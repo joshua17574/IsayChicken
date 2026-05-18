@@ -21,7 +21,11 @@ export function CustomersTable({
     if (!window.confirm("Delete this customer?")) return;
     setDeletingId(c.id);
     try {
-      await deleteCustomer(c.id);
+      const result = await deleteCustomer(c.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`Deleted ${c.name}`);
       router.refresh();
     } catch (err) {

@@ -45,13 +45,14 @@ export function CustomerForm({
     e.preventDefault();
     setLoading(true);
     try {
-      if (customer) {
-        await updateCustomer(customer.id, form);
-        toast.success("Customer updated");
-      } else {
-        await createCustomer(form);
-        toast.success("Customer added");
+      const result = customer
+        ? await updateCustomer(customer.id, form)
+        : await createCustomer(form);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      toast.success(customer ? "Customer updated" : "Customer added");
       setOpen(false);
       router.refresh();
     } catch (err) {

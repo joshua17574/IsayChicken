@@ -114,13 +114,14 @@ export function DeliveryForm({
         deliveryDate,
         remarks,
       };
-      if (delivery) {
-        await updateDelivery(delivery.id, payload);
-        toast.success("Delivery updated");
-      } else {
-        await createDelivery(payload);
-        toast.success("Delivery added");
+      const result = delivery
+        ? await updateDelivery(delivery.id, payload)
+        : await createDelivery(payload);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      toast.success(delivery ? "Delivery updated" : "Delivery added");
       setOpen(false);
       router.refresh();
     } catch (err) {

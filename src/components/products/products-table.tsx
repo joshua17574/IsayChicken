@@ -28,7 +28,11 @@ export function ProductsTable({
     if (!window.confirm("Delete this product?")) return;
     setPendingId(p.id);
     try {
-      await deleteProduct(p.id);
+      const result = await deleteProduct(p.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`Deleted ${p.name}`);
       router.refresh();
     } catch (err) {

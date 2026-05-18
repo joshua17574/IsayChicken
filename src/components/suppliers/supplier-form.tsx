@@ -41,13 +41,14 @@ export function SupplierForm({
     e.preventDefault();
     setLoading(true);
     try {
-      if (supplier) {
-        await updateSupplier(supplier.id, form);
-        toast.success("Supplier updated");
-      } else {
-        await createSupplier(form);
-        toast.success("Supplier added");
+      const result = supplier
+        ? await updateSupplier(supplier.id, form)
+        : await createSupplier(form);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      toast.success(supplier ? "Supplier updated" : "Supplier added");
       setOpen(false);
       router.refresh();
     } catch (err) {

@@ -38,7 +38,11 @@ export function PurchasesTable({
     if (!window.confirm("Delete this batch?")) return;
     setDeletingId(batch.id);
     try {
-      await deletePurchaseBatch(batch.id);
+      const result = await deletePurchaseBatch(batch.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Purchase batch deleted");
       router.refresh();
     } catch (err) {

@@ -47,6 +47,19 @@ export type PurchaseSummary = {
   grandTotal: number;
 };
 
+export type PurchaseMutationResult =
+  | { ok: true; batch: SerializedPurchaseBatch }
+  | { ok: false; error: string };
+
+export type PurchaseDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 function buildFilter(filter: PurchaseFilter): Record<string, unknown> {
   const where: Record<string, unknown> = {};
   const dateRange: Record<string, Date> = {};
@@ -158,68 +171,87 @@ export async function getPurchaseBatch(
 
 export async function createPurchaseBatch(
   input: PurchaseBatchFormInput,
-): Promise<SerializedPurchaseBatch> {
-  await requireUser(["admin", "manager"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const date = new Date(`${data.date}T00:00:00.000Z`);
-  if (Number.isNaN(date.getTime())) throw new Error("Invalid date");
-  const { totalItems, totalAmount, normalized } = computeTotals(data.items);
-  const items = normalized.map((computed, idx) => {
-    const item = data.items[idx];
-    if (!item) throw new Error("Purchase item was not normalized");
-    return {
-      name: item.name,
-      quantity: computed.quantity,
-      unitPrice: computed.unitPrice,
-      subtotal: computed.subtotal,
-    };
-  });
-  const doc = await PurchaseBatch.create({
-    date,
-    items,
-    totalItems,
-    totalAmount,
-    notes: data.notes,
-  });
-  revalidatePath("/purchases");
-  return serializePurchaseBatch(doc.toObject() as never);
+): Promise<PurchaseMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const date = new Date(`${data.date}T00:00:00.000Z`);
+    if (Number.isNaN(date.getTime())) {
+      return { ok: false, error: "Invalid date" };
+    }
+    const { totalItems, totalAmount, normalized } = computeTotals(data.items);
+    const items = normalized.map((computed, idx) => {
+      const item = data.items[idx];
+      if (!item) throw new Error("Purchase item was not normalized");
+      return {
+        name: item.name,
+        quantity: computed.quantity,
+        unitPrice: computed.unitPrice,
+        subtotal: computed.subtotal,
+      };
+    });
+    const doc = await PurchaseBatch.create({
+      date,
+      items,
+      totalItems,
+      totalAmount,
+      notes: data.notes,
+    });
+    revalidatePath("/purchases");
+    return { ok: true, batch: serializePurchaseBatch(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create purchase batch") };
+  }
 }
 
 export async function updatePurchaseBatch(
   id: string,
   input: PurchaseBatchFormInput,
-): Promise<SerializedPurchaseBatch> {
-  await requireUser(["admin", "manager"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const existing = await PurchaseBatch.findById(id);
-  if (!existing) throw new Error("Purchase batch not found");
-  const date = new Date(`${data.date}T00:00:00.000Z`);
-  if (Number.isNaN(date.getTime())) throw new Error("Invalid date");
-  const { totalItems, totalAmount, normalized } = computeTotals(data.items);
-  existing.date = date;
-  existing.items = normalized.map((computed, idx) => {
-    const item = data.items[idx];
-    if (!item) throw new Error("Purchase item was not normalized");
-    return {
-      name: item.name,
-      quantity: computed.quantity,
-      unitPrice: computed.unitPrice,
-      subtotal: computed.subtotal,
-    };
-  });
-  existing.totalItems = totalItems;
-  existing.totalAmount = totalAmount;
-  existing.notes = data.notes;
-  await existing.save();
-  revalidatePath("/purchases");
-  return serializePurchaseBatch(existing.toObject() as never);
+): Promise<PurchaseMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const existing = await PurchaseBatch.findById(id);
+    if (!existing) return { ok: false, error: "Purchase batch not found" };
+    const date = new Date(`${data.date}T00:00:00.000Z`);
+    if (Number.isNaN(date.getTime())) {
+      return { ok: false, error: "Invalid date" };
+    }
+    const { totalItems, totalAmount, normalized } = computeTotals(data.items);
+    existing.date = date;
+    existing.items = normalized.map((computed, idx) => {
+      const item = data.items[idx];
+      if (!item) throw new Error("Purchase item was not normalized");
+      return {
+        name: item.name,
+        quantity: computed.quantity,
+        unitPrice: computed.unitPrice,
+        subtotal: computed.subtotal,
+      };
+    });
+    existing.totalItems = totalItems;
+    existing.totalAmount = totalAmount;
+    existing.notes = data.notes;
+    await existing.save();
+    revalidatePath("/purchases");
+    return { ok: true, batch: serializePurchaseBatch(existing.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update purchase batch") };
+  }
 }
 
-export async function deletePurchaseBatch(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
-  await dbConnect();
-  await PurchaseBatch.findByIdAndDelete(id);
-  revalidatePath("/purchases");
+export async function deletePurchaseBatch(
+  id: string,
+): Promise<PurchaseDeleteResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    await dbConnect();
+    await PurchaseBatch.findByIdAndDelete(id);
+    revalidatePath("/purchases");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete purchase batch") };
+  }
 }

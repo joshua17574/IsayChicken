@@ -42,7 +42,11 @@ export function ExpensesBodegaTable({
     if (!window.confirm("Delete this expense?")) return;
     setDeletingId(row.id);
     try {
-      await deleteExpenseBodega(row.id);
+      const result = await deleteExpenseBodega(row.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Expense deleted");
       router.refresh();
     } catch (err) {

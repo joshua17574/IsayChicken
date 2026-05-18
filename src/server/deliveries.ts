@@ -52,6 +52,19 @@ export type DeliverySummary = {
   totalAmount: number;
 };
 
+export type DeliveryMutationResult =
+  | { ok: true; delivery: SerializedDelivery }
+  | { ok: false; error: string };
+
+export type DeliveryDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
@@ -179,69 +192,84 @@ export async function getDelivery(
 
 export async function createDelivery(
   input: DeliveryFormInput,
-): Promise<SerializedDelivery> {
-  await requireUser(["admin", "manager"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const supplier = await resolveSupplier({
-    supplierId: data.supplierId,
-    supplierName: data.supplierName,
-  });
-  const deliveryDate = new Date(`${data.deliveryDate}T00:00:00.000Z`);
-  if (Number.isNaN(deliveryDate.getTime())) {
-    throw new Error("Invalid delivery date");
+): Promise<DeliveryMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const supplier = await resolveSupplier({
+      supplierId: data.supplierId,
+      supplierName: data.supplierName,
+    });
+    const deliveryDate = new Date(`${data.deliveryDate}T00:00:00.000Z`);
+    if (Number.isNaN(deliveryDate.getTime())) {
+      return { ok: false, error: "Invalid delivery date" };
+    }
+    const doc = await Delivery.create({
+      supplier: supplier.id,
+      supplierName: supplier.name,
+      deliveryCode: data.deliveryCode,
+      receiptNumber: data.receiptNumber,
+      totalBags: data.totalBags,
+      totalKilos: data.totalKilos,
+      totalPieces: data.totalPieces,
+      totalAmount: data.totalAmount,
+      deliveryDate,
+      remarks: data.remarks,
+    });
+    revalidatePath("/deliveries");
+    return { ok: true, delivery: serializeDelivery(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create delivery") };
   }
-  const doc = await Delivery.create({
-    supplier: supplier.id,
-    supplierName: supplier.name,
-    deliveryCode: data.deliveryCode,
-    receiptNumber: data.receiptNumber,
-    totalBags: data.totalBags,
-    totalKilos: data.totalKilos,
-    totalPieces: data.totalPieces,
-    totalAmount: data.totalAmount,
-    deliveryDate,
-    remarks: data.remarks,
-  });
-  revalidatePath("/deliveries");
-  return serializeDelivery(doc.toObject() as never);
 }
 
 export async function updateDelivery(
   id: string,
   input: DeliveryFormInput,
-): Promise<SerializedDelivery> {
-  await requireUser(["admin", "manager"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const existing = await Delivery.findById(id);
-  if (!existing) throw new Error("Delivery not found");
-  const supplier = await resolveSupplier({
-    supplierId: data.supplierId,
-    supplierName: data.supplierName,
-  });
-  const deliveryDate = new Date(`${data.deliveryDate}T00:00:00.000Z`);
-  if (Number.isNaN(deliveryDate.getTime())) {
-    throw new Error("Invalid delivery date");
+): Promise<DeliveryMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const existing = await Delivery.findById(id);
+    if (!existing) return { ok: false, error: "Delivery not found" };
+    const supplier = await resolveSupplier({
+      supplierId: data.supplierId,
+      supplierName: data.supplierName,
+    });
+    const deliveryDate = new Date(`${data.deliveryDate}T00:00:00.000Z`);
+    if (Number.isNaN(deliveryDate.getTime())) {
+      return { ok: false, error: "Invalid delivery date" };
+    }
+    existing.supplier = supplier.id;
+    existing.supplierName = supplier.name;
+    existing.deliveryCode = data.deliveryCode;
+    existing.receiptNumber = data.receiptNumber;
+    existing.totalBags = data.totalBags;
+    existing.totalKilos = data.totalKilos;
+    existing.totalPieces = data.totalPieces;
+    existing.totalAmount = data.totalAmount;
+    existing.deliveryDate = deliveryDate;
+    existing.remarks = data.remarks;
+    await existing.save();
+    revalidatePath("/deliveries");
+    return { ok: true, delivery: serializeDelivery(existing.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update delivery") };
   }
-  existing.supplier = supplier.id;
-  existing.supplierName = supplier.name;
-  existing.deliveryCode = data.deliveryCode;
-  existing.receiptNumber = data.receiptNumber;
-  existing.totalBags = data.totalBags;
-  existing.totalKilos = data.totalKilos;
-  existing.totalPieces = data.totalPieces;
-  existing.totalAmount = data.totalAmount;
-  existing.deliveryDate = deliveryDate;
-  existing.remarks = data.remarks;
-  await existing.save();
-  revalidatePath("/deliveries");
-  return serializeDelivery(existing.toObject() as never);
 }
 
-export async function deleteDelivery(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
-  await dbConnect();
-  await Delivery.findByIdAndDelete(id);
-  revalidatePath("/deliveries");
+export async function deleteDelivery(
+  id: string,
+): Promise<DeliveryDeleteResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    await dbConnect();
+    await Delivery.findByIdAndDelete(id);
+    revalidatePath("/deliveries");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete delivery") };
+  }
 }

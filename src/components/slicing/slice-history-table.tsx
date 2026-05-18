@@ -50,7 +50,11 @@ export function SliceHistoryTable({
     if (!window.confirm("Delete this slicing record?")) return;
     setDeletingId(record.id);
     try {
-      await deleteSliceRecord(record.id);
+      const result = await deleteSliceRecord(record.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Slicing record deleted");
       router.refresh();
     } catch (err) {

@@ -17,7 +17,7 @@ export const revalidate = 60;
 export default async function SuppliersPage({
   searchParams,
 }: {
-  searchParams: { name?: string; page?: string; limit?: string };
+  searchParams: Promise<{ name?: string; page?: string; limit?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -39,9 +39,10 @@ export default async function SuppliersPage({
     );
   }
 
-  const name = (searchParams.name ?? "").trim();
-  const page = Number(searchParams.page) || 1;
-  const limit = Number(searchParams.limit) || 10;
+  const sp = await searchParams;
+  const name = (sp.name ?? "").trim();
+  const page = Number(sp.page) || 1;
+  const limit = Number(sp.limit) || 10;
 
   const [{ items, page: currentPage, totalPages, limit: currentLimit }, names] =
     await Promise.all([

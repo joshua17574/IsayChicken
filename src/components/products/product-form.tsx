@@ -57,13 +57,14 @@ export function ProductForm({
         price: fromDecimalString(form.price),
         cost: fromDecimalString(form.cost),
       };
-      if (product) {
-        await updateProduct(product.id, payload);
-        toast.success("Product updated");
-      } else {
-        await createProduct(payload);
-        toast.success("Product created");
+      const result = product
+        ? await updateProduct(product.id, payload)
+        : await createProduct(payload);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      toast.success(product ? "Product updated" : "Product created");
       setOpen(false);
       router.refresh();
     } catch (err) {

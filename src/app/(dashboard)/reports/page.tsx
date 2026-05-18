@@ -84,7 +84,7 @@ function resolveRange(range: string): { from: Date; to: Date; label: string } {
 export default async function ReportsPage({
   searchParams,
 }: {
-  searchParams: { range?: string };
+  searchParams: Promise<{ range?: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -96,7 +96,8 @@ export default async function ReportsPage({
       </div>
     );
   }
-  const range = searchParams.range || "7d";
+  const sp = await searchParams;
+  const range = sp.range || "7d";
   const { from, to, label } = resolveRange(range);
   const [summary, byDay] = await Promise.all([
     getSalesSummary({ from, to }),

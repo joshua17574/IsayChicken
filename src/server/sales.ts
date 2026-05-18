@@ -73,6 +73,19 @@ export type SaleTotals = {
   grandTotal: number;
 };
 
+export type SaleMutationResult =
+  | { ok: true; sale: SerializedSale }
+  | { ok: false; error: string };
+
+export type SaleDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 function parseDateRange(
   startDate?: string,
   endDate?: string,
@@ -340,132 +353,192 @@ async function nextReceiptNumber(): Promise<string> {
 
 export async function createSale(
   input: SaleFormInput,
-): Promise<SerializedSale> {
-  const user = await requireUser(["admin", "manager", "cashier"]);
-  const data = saleSchema.parse(input);
-  await dbConnect();
-  const saleDate = new Date(data.saleDate);
-  if (Number.isNaN(saleDate.getTime())) {
-    throw new Error("Invalid sale date");
-  }
-  const customerId =
-    data.customerId && Types.ObjectId.isValid(data.customerId)
-      ? new Types.ObjectId(data.customerId)
-      : null;
-  const productIds = data.items.map((item) => {
-    if (!item.productId || !Types.ObjectId.isValid(item.productId)) {
-      throw new Error("Invalid product");
+): Promise<SaleMutationResult> {
+  try {
+    const user = await requireUser(["admin", "manager", "cashier"]);
+    const data = saleSchema.parse(input);
+    await dbConnect();
+    const saleDate = new Date(data.saleDate);
+    if (Number.isNaN(saleDate.getTime())) {
+      return { ok: false, error: "Invalid sale date" };
     }
-    return new Types.ObjectId(item.productId);
-  });
-  const productDocs = await Product.find({ _id: { $in: productIds } }).lean();
-  const totals = buildTrustedSaleTotals({
-    items: data.items,
-    products: productDocs.map((product) => ({
-      id: String(product._id),
-      name: product.name,
-      category: product.category,
-      price: product.price,
-      stock: product.stock,
-      available: product.available,
-    })),
-    discount: data.discount,
-  });
-  const receiptNumber = data.receiptNumber.trim() || (await nextReceiptNumber());
+    const customerId =
+      data.customerId && Types.ObjectId.isValid(data.customerId)
+        ? new Types.ObjectId(data.customerId)
+        : null;
+    const productIds: Types.ObjectId[] = [];
+    for (const item of data.items) {
+      if (!item.productId || !Types.ObjectId.isValid(item.productId)) {
+        return { ok: false, error: "Invalid product" };
+      }
+      productIds.push(new Types.ObjectId(item.productId));
+    }
+    const productDocs = await Product.find({ _id: { $in: productIds } }).lean();
+    const totals = buildTrustedSaleTotals({
+      items: data.items,
+      products: productDocs.map((product) => ({
+        id: String(product._id),
+        name: product.name,
+        category: product.category,
+        price: product.price,
+        stock: product.stock,
+        available: product.available,
+      })),
+      discount: data.discount,
+    });
+    const receiptNumber = data.receiptNumber.trim() || (await nextReceiptNumber());
 
-  let saleObject: unknown = null;
-  await withOptionalTransaction(async (session) => {
-    const [doc] = await Sale.create(
-      [
-        {
-          receiptNumber,
-          saleDate,
-          customerId,
-          customerName: data.customerName.trim(),
-          source: data.source,
-          items: totals.items.map((item) => ({
-            ...item,
-            productId: new Types.ObjectId(item.productId),
-          })),
-          subtotal: totals.subtotal,
-          discount: totals.discount,
-          total: totals.total,
-          cashierId: user.id ? new Types.ObjectId(user.id) : null,
-          cashierName: user.name,
-          notes: data.notes ?? "",
-        },
-      ],
-      sessionOptions(session),
-    );
-    if (!doc) throw new Error("Sale was not created");
-
-    for (const item of totals.items) {
-      const product = await Product.findOneAndUpdate(
-        {
-          _id: new Types.ObjectId(item.productId),
-          available: true,
-          stock: { $gte: item.quantity },
-        },
+    let saleObject: unknown = null;
+    await withOptionalTransaction(async (session) => {
+      const [doc] = await Sale.create(
         [
           {
-            $set: {
-              stock: { $subtract: ["$stock", item.quantity] },
-              available: {
-                $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
+            receiptNumber,
+            saleDate,
+            customerId,
+            customerName: data.customerName.trim(),
+            source: data.source,
+            items: totals.items.map((item) => ({
+              ...item,
+              productId: new Types.ObjectId(item.productId),
+            })),
+            subtotal: totals.subtotal,
+            discount: totals.discount,
+            total: totals.total,
+            cashierId: user.id ? new Types.ObjectId(user.id) : null,
+            cashierName: user.name,
+            notes: data.notes ?? "",
+          },
+        ],
+        sessionOptions(session),
+      );
+      if (!doc) throw new Error("Sale was not created");
+
+      for (const item of totals.items) {
+        const product = await Product.findOneAndUpdate(
+          {
+            _id: new Types.ObjectId(item.productId),
+            available: true,
+            stock: { $gte: item.quantity },
+          },
+          [
+            {
+              $set: {
+                stock: { $subtract: ["$stock", item.quantity] },
+                available: {
+                  $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
+                },
               },
             },
-          },
-        ],
-        { new: false, ...sessionOptions(session) },
-      );
-      if (!product) throw new Error(`${item.productName} has insufficient stock`);
-      const previousStock = product.stock;
-      const newStock = previousStock - item.quantity;
-      await InventoryLog.create(
-        [
-          {
-            productId: product._id,
-            productName: product.name,
-            action: "sale",
-            quantity: -item.quantity,
-            previousStock,
-            newStock,
-            reason: `Sale receipt ${receiptNumber}`,
-            userId: user.id || null,
-            userName: user.name,
-          },
-        ],
-        sessionOptions(session),
-      );
+          ],
+          { new: false, ...sessionOptions(session) },
+        );
+        if (!product) throw new Error(`${item.productName} has insufficient stock`);
+        const previousStock = product.stock;
+        const newStock = previousStock - item.quantity;
+        await InventoryLog.create(
+          [
+            {
+              productId: product._id,
+              productName: product.name,
+              action: "sale",
+              quantity: -item.quantity,
+              previousStock,
+              newStock,
+              reason: `Sale receipt ${receiptNumber}`,
+              userId: user.id || null,
+              userName: user.name,
+            },
+          ],
+          sessionOptions(session),
+        );
+      }
+
+      if (customerId) {
+        await Customer.findByIdAndUpdate(
+          customerId,
+          { $inc: { totalOrders: 1, totalSpent: totals.total } },
+          sessionOptions(session),
+        );
+      }
+
+      saleObject = doc.toObject();
+    });
+    if (!saleObject) {
+      return { ok: false, error: "Sale was not created" };
     }
 
-    if (customerId) {
-      await Customer.findByIdAndUpdate(
-        customerId,
-        { $inc: { totalOrders: 1, totalSpent: totals.total } },
-        sessionOptions(session),
-      );
-    }
-
-    saleObject = doc.toObject();
-  });
-  if (!saleObject) throw new Error("Sale was not created");
-
-  revalidatePath("/sales");
-  revalidatePath("/sales/grocery");
-  revalidatePath("/sales/history");
-  revalidatePath("/sales/per-item");
-  revalidatePath("/inventory");
-  revalidatePath("/products");
-  revalidatePath("/customers");
-  return serializeSale(saleObject as never);
+    revalidatePath("/sales");
+    revalidatePath("/sales/grocery");
+    revalidatePath("/sales/history");
+    revalidatePath("/sales/per-item");
+    revalidatePath("/inventory");
+    revalidatePath("/products");
+    revalidatePath("/customers");
+    return { ok: true, sale: serializeSale(saleObject as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create sale") };
+  }
 }
 
-export async function deleteSale(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
-  await dbConnect();
-  await Sale.findByIdAndDelete(id);
-  revalidatePath("/sales");
-  revalidatePath("/sales/history");
-  revalidatePath("/sales/per-item");
+export async function deleteSale(id: string): Promise<SaleDeleteResult> {
+  try {
+    const user = await requireUser(["admin", "manager"]);
+    await dbConnect();
+    let deleted = false;
+    await withOptionalTransaction(async (session) => {
+      const sale = await Sale.findById(id).session(session);
+      if (!sale) return;
+      // Reverse inventory side-effects so MongoDB stays consistent with the
+      // removed sale: restore product stock and log a reversal entry.
+      for (const item of sale.items) {
+        if (!item.productId) continue;
+        const product = await Product.findById(item.productId).session(session);
+        if (!product) continue;
+        const previousStock = product.stock;
+        product.stock = previousStock + item.quantity;
+        if (product.stock > 0 && !product.available) product.available = true;
+        await product.save(sessionOptions(session));
+        await InventoryLog.create(
+          [
+            {
+              productId: product._id,
+              productName: product.name,
+              action: "adjustment",
+              quantity: item.quantity,
+              previousStock,
+              newStock: product.stock,
+              reason: `Sale deletion (receipt ${sale.receiptNumber || id})`,
+              userId: user.id || null,
+              userName: user.name,
+            },
+          ],
+          sessionOptions(session),
+        );
+      }
+      // Reverse customer rollup so totalOrders / totalSpent reflect reality.
+      if (sale.customerId) {
+        await Customer.findByIdAndUpdate(
+          sale.customerId,
+          { $inc: { totalOrders: -1, totalSpent: -sale.total } },
+          sessionOptions(session),
+        );
+      }
+      await sale.deleteOne(sessionOptions(session));
+      deleted = true;
+    });
+    if (!deleted) {
+      return { ok: true };
+    }
+    revalidatePath("/sales");
+    revalidatePath("/sales/history");
+    revalidatePath("/sales/per-item");
+    revalidatePath("/sales/grocery");
+    revalidatePath("/inventory");
+    revalidatePath("/products");
+    revalidatePath("/customers");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete sale") };
+  }
 }

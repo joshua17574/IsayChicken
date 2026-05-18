@@ -69,7 +69,7 @@ export function RecordPaymentForm({
     const customer = customers.find((c) => c.id === customerId);
     setLoading(true);
     try {
-      await createCustomerPayment({
+      const result = await createCustomerPayment({
         customerId,
         customerName: customer?.name ?? "",
         paymentDate,
@@ -78,6 +78,10 @@ export function RecordPaymentForm({
         receiptImageUrl,
         remarks,
       });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Payment saved");
       setAmount("");
       setReferenceNo("");

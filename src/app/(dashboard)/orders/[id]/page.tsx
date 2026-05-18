@@ -31,7 +31,7 @@ export const dynamic = "force-dynamic";
 export default async function OrderDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -45,8 +45,9 @@ export default async function OrderDetailPage({
       </div>
     );
   }
+  const { id } = await params;
   const [order, settings] = await Promise.all([
-    getOrder(params.id),
+    getOrder(id),
     getSettings(),
   ]);
   if (!order) notFound();

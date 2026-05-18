@@ -139,7 +139,7 @@ export function SaleGroceryForm({
     }
     setLoading(true);
     try {
-      await createSale({
+      const result = await createSale({
         saleDate,
         customerId: customer.id,
         customerName: customer.name,
@@ -149,6 +149,10 @@ export function SaleGroceryForm({
         notes: "",
         receiptNumber: "",
       });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Sale saved");
       setRows([emptyRow()]);
       router.refresh();

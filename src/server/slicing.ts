@@ -61,6 +61,27 @@ export type SliceRecordTotals = {
   bags: number;
 };
 
+export type SliceRecordMutationResult =
+  | { ok: true; record: SerializedSliceRecord }
+  | { ok: false; error: string };
+
+export type SliceRecordDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+export type StandardPackMutationResult =
+  | { ok: true; pack: SerializedStandardPack }
+  | { ok: false; error: string };
+
+export type StandardPackDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 function buildSliceFilter(
   filter: SliceRecordFilter,
 ): Record<string, unknown> {
@@ -240,88 +261,103 @@ export async function getSliceRecord(
 
 export async function createSliceRecord(
   input: SliceRecordFormInput,
-): Promise<SerializedSliceRecord> {
-  await requireUser(["admin", "manager"]);
-  const data = sliceSchema.parse(input);
-  await dbConnect();
-  const main = await resolveProduct({
-    id: data.mainProductId,
-    name: data.mainProductName,
-  });
-  const sliced = await resolveProduct({
-    id: data.slicedProductId,
-    name: data.slicedProductName,
-  });
-  const slicingDate = new Date(data.slicingDate);
-  if (Number.isNaN(slicingDate.getTime())) {
-    throw new Error("Invalid slicing date");
+): Promise<SliceRecordMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = sliceSchema.parse(input);
+    await dbConnect();
+    const main = await resolveProduct({
+      id: data.mainProductId,
+      name: data.mainProductName,
+    });
+    const sliced = await resolveProduct({
+      id: data.slicedProductId,
+      name: data.slicedProductName,
+    });
+    const slicingDate = new Date(data.slicingDate);
+    if (Number.isNaN(slicingDate.getTime())) {
+      return { ok: false, error: "Invalid slicing date" };
+    }
+    const doc = await SliceRecord.create({
+      mainProduct: main.id,
+      mainProductName: main.name,
+      slicedProduct: sliced.id,
+      slicedProductName: sliced.name,
+      quantityToSlice: data.quantityToSlice,
+      actualSlicedPcs: data.actualSlicedPcs,
+      standardPacking: data.standardPacking,
+      actualPacks: data.actualPacks,
+      variance: data.variance,
+      kilos: data.kilos,
+      bags: data.bags,
+      butal: data.butal,
+      slicingDate,
+    });
+    revalidatePath("/slicing/history");
+    revalidatePath("/slicing/daily-summary");
+    return { ok: true, record: serializeSliceRecord(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create slicing record") };
   }
-  const doc = await SliceRecord.create({
-    mainProduct: main.id,
-    mainProductName: main.name,
-    slicedProduct: sliced.id,
-    slicedProductName: sliced.name,
-    quantityToSlice: data.quantityToSlice,
-    actualSlicedPcs: data.actualSlicedPcs,
-    standardPacking: data.standardPacking,
-    actualPacks: data.actualPacks,
-    variance: data.variance,
-    kilos: data.kilos,
-    bags: data.bags,
-    butal: data.butal,
-    slicingDate,
-  });
-  revalidatePath("/slicing/history");
-  revalidatePath("/slicing/daily-summary");
-  return serializeSliceRecord(doc.toObject() as never);
 }
 
 export async function updateSliceRecord(
   id: string,
   input: SliceRecordFormInput,
-): Promise<SerializedSliceRecord> {
-  await requireUser(["admin", "manager"]);
-  const data = sliceSchema.parse(input);
-  await dbConnect();
-  const existing = await SliceRecord.findById(id);
-  if (!existing) throw new Error("Slicing record not found");
-  const main = await resolveProduct({
-    id: data.mainProductId,
-    name: data.mainProductName,
-  });
-  const sliced = await resolveProduct({
-    id: data.slicedProductId,
-    name: data.slicedProductName,
-  });
-  const slicingDate = new Date(data.slicingDate);
-  if (Number.isNaN(slicingDate.getTime())) {
-    throw new Error("Invalid slicing date");
+): Promise<SliceRecordMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = sliceSchema.parse(input);
+    await dbConnect();
+    const existing = await SliceRecord.findById(id);
+    if (!existing) return { ok: false, error: "Slicing record not found" };
+    const main = await resolveProduct({
+      id: data.mainProductId,
+      name: data.mainProductName,
+    });
+    const sliced = await resolveProduct({
+      id: data.slicedProductId,
+      name: data.slicedProductName,
+    });
+    const slicingDate = new Date(data.slicingDate);
+    if (Number.isNaN(slicingDate.getTime())) {
+      return { ok: false, error: "Invalid slicing date" };
+    }
+    existing.mainProduct = main.id;
+    existing.mainProductName = main.name;
+    existing.slicedProduct = sliced.id;
+    existing.slicedProductName = sliced.name;
+    existing.quantityToSlice = data.quantityToSlice;
+    existing.actualSlicedPcs = data.actualSlicedPcs;
+    existing.standardPacking = data.standardPacking;
+    existing.actualPacks = data.actualPacks;
+    existing.variance = data.variance;
+    existing.kilos = data.kilos;
+    existing.bags = data.bags;
+    existing.butal = data.butal;
+    existing.slicingDate = slicingDate;
+    await existing.save();
+    revalidatePath("/slicing/history");
+    revalidatePath("/slicing/daily-summary");
+    return { ok: true, record: serializeSliceRecord(existing.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update slicing record") };
   }
-  existing.mainProduct = main.id;
-  existing.mainProductName = main.name;
-  existing.slicedProduct = sliced.id;
-  existing.slicedProductName = sliced.name;
-  existing.quantityToSlice = data.quantityToSlice;
-  existing.actualSlicedPcs = data.actualSlicedPcs;
-  existing.standardPacking = data.standardPacking;
-  existing.actualPacks = data.actualPacks;
-  existing.variance = data.variance;
-  existing.kilos = data.kilos;
-  existing.bags = data.bags;
-  existing.butal = data.butal;
-  existing.slicingDate = slicingDate;
-  await existing.save();
-  revalidatePath("/slicing/history");
-  revalidatePath("/slicing/daily-summary");
-  return serializeSliceRecord(existing.toObject() as never);
 }
 
-export async function deleteSliceRecord(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
-  await dbConnect();
-  await SliceRecord.findByIdAndDelete(id);
-  revalidatePath("/slicing/history");
-  revalidatePath("/slicing/daily-summary");
+export async function deleteSliceRecord(
+  id: string,
+): Promise<SliceRecordDeleteResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    await dbConnect();
+    await SliceRecord.findByIdAndDelete(id);
+    revalidatePath("/slicing/history");
+    revalidatePath("/slicing/daily-summary");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete slicing record") };
+  }
 }
 
 // ----------------- Standard Packs -----------------
@@ -409,63 +445,78 @@ export async function getStandardPack(
 
 export async function createStandardPack(
   input: StandardPackFormInput,
-): Promise<SerializedStandardPack> {
-  await requireUser(["admin", "manager"]);
-  const data = packSchema.parse(input);
-  await dbConnect();
-  const whole = await resolveProduct({
-    id: data.wholeChickenId,
-    name: data.wholeChickenName,
-  });
-  const product = await resolveProduct({
-    id: data.productId,
-    name: data.productName,
-  });
-  const doc = await StandardPack.create({
-    wholeChicken: whole.id,
-    wholeChickenName: whole.name,
-    product: product.id,
-    productName: product.name,
-    standardPacking: data.standardPacking,
-    standardSlice: data.standardSlice,
-    chickenSizeType: data.chickenSizeType.trim() || "-",
-  });
-  revalidatePath("/slicing/standard-packs");
-  return serializeStandardPack(doc.toObject() as never);
+): Promise<StandardPackMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = packSchema.parse(input);
+    await dbConnect();
+    const whole = await resolveProduct({
+      id: data.wholeChickenId,
+      name: data.wholeChickenName,
+    });
+    const product = await resolveProduct({
+      id: data.productId,
+      name: data.productName,
+    });
+    const doc = await StandardPack.create({
+      wholeChicken: whole.id,
+      wholeChickenName: whole.name,
+      product: product.id,
+      productName: product.name,
+      standardPacking: data.standardPacking,
+      standardSlice: data.standardSlice,
+      chickenSizeType: data.chickenSizeType.trim() || "-",
+    });
+    revalidatePath("/slicing/standard-packs");
+    return { ok: true, pack: serializeStandardPack(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create standard pack") };
+  }
 }
 
 export async function updateStandardPack(
   id: string,
   input: StandardPackFormInput,
-): Promise<SerializedStandardPack> {
-  await requireUser(["admin", "manager"]);
-  const data = packSchema.parse(input);
-  await dbConnect();
-  const existing = await StandardPack.findById(id);
-  if (!existing) throw new Error("Standard pack not found");
-  const whole = await resolveProduct({
-    id: data.wholeChickenId,
-    name: data.wholeChickenName,
-  });
-  const product = await resolveProduct({
-    id: data.productId,
-    name: data.productName,
-  });
-  existing.wholeChicken = whole.id;
-  existing.wholeChickenName = whole.name;
-  existing.product = product.id;
-  existing.productName = product.name;
-  existing.standardPacking = data.standardPacking;
-  existing.standardSlice = data.standardSlice;
-  existing.chickenSizeType = data.chickenSizeType.trim() || "-";
-  await existing.save();
-  revalidatePath("/slicing/standard-packs");
-  return serializeStandardPack(existing.toObject() as never);
+): Promise<StandardPackMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = packSchema.parse(input);
+    await dbConnect();
+    const existing = await StandardPack.findById(id);
+    if (!existing) return { ok: false, error: "Standard pack not found" };
+    const whole = await resolveProduct({
+      id: data.wholeChickenId,
+      name: data.wholeChickenName,
+    });
+    const product = await resolveProduct({
+      id: data.productId,
+      name: data.productName,
+    });
+    existing.wholeChicken = whole.id;
+    existing.wholeChickenName = whole.name;
+    existing.product = product.id;
+    existing.productName = product.name;
+    existing.standardPacking = data.standardPacking;
+    existing.standardSlice = data.standardSlice;
+    existing.chickenSizeType = data.chickenSizeType.trim() || "-";
+    await existing.save();
+    revalidatePath("/slicing/standard-packs");
+    return { ok: true, pack: serializeStandardPack(existing.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update standard pack") };
+  }
 }
 
-export async function deleteStandardPack(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
-  await dbConnect();
-  await StandardPack.findByIdAndDelete(id);
-  revalidatePath("/slicing/standard-packs");
+export async function deleteStandardPack(
+  id: string,
+): Promise<StandardPackDeleteResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    await dbConnect();
+    await StandardPack.findByIdAndDelete(id);
+    revalidatePath("/slicing/standard-packs");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete standard pack") };
+  }
 }
