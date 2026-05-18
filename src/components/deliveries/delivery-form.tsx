@@ -64,6 +64,7 @@ export function DeliveryForm({
   const [deliveryCode, setDeliveryCode] = useState<string>(
     delivery?.deliveryCode ?? "",
   );
+  const [drNumber, setDrNumber] = useState<string>(delivery?.drNumber ?? "");
   const [receiptNumber, setReceiptNumber] = useState<string>(
     delivery?.receiptNumber ?? "",
   );
@@ -106,6 +107,7 @@ export function DeliveryForm({
         supplierId,
         supplierName: supplierName.trim(),
         deliveryCode: deliveryCode.trim(),
+        drNumber: drNumber.trim(),
         receiptNumber: receiptNumber.trim(),
         totalBags: Number(totalBags) || 0,
         totalKilos: Number(totalKilos) || 0,
@@ -185,6 +187,14 @@ export function DeliveryForm({
                 value={deliveryCode}
                 onChange={(e) => setDeliveryCode(e.target.value)}
                 placeholder="e.g. 354"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">DR Number</Label>
+              <Input
+                value={drNumber}
+                onChange={(e) => setDrNumber(e.target.value)}
+                placeholder="Delivery receipt number"
               />
             </div>
             <div>
