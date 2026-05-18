@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { DeliveryForm } from "@/components/deliveries/delivery-form";
 import { ReceiveDeliveryDialog } from "@/components/deliveries/receive-delivery-dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   Dialog,
   DialogContent,
@@ -102,24 +103,28 @@ export function DeliveriesTable({
   };
 }) {
   const router = useRouter();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<SerializedDelivery | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
 
-  async function handleDelete(delivery: SerializedDelivery) {
-    if (!window.confirm("Delete this delivery?")) return;
-    setDeletingId(delivery.id);
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const result = await deleteDelivery(delivery.id);
+      const result = await deleteDelivery(pendingDelete.id);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
       toast.success("Delivery deleted");
+      setPendingDelete(null);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed";
       toast.error(message);
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -228,8 +233,7 @@ export function DeliveriesTable({
                           size="sm"
                           className="bg-red-600 text-white hover:bg-red-700"
                           title="Delete"
-                          disabled={deletingId === delivery.id}
-                          onClick={() => handleDelete(delivery)}
+                          onClick={() => setPendingDelete(delivery)}
                         >
                           <Trash2 className="h-4 w-4" /> Delete
                         </Button>
@@ -266,6 +270,28 @@ export function DeliveriesTable({
           </tfoot>
         ) : null}
       </table>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete this delivery?"
+        description={
+          pendingDelete ? (
+            <span>
+              Delivery from{" "}
+              <strong className="text-slate-800">
+                {pendingDelete.supplierName}
+              </strong>{" "}
+              on {formatDeliveryDate(pendingDelete.deliveryDate)} will be
+              removed.
+            </span>
+          ) : null
+        }
+        confirmLabel="Delete delivery"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

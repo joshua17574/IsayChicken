@@ -3,6 +3,15 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Toolbar, ToolbarField } from "@/components/ui/toolbar";
+
 const LIMIT_OPTIONS = [25, 50, 100, 200];
 
 export function CustomerFilters({
@@ -33,43 +42,46 @@ export function CustomerFilters({
   }
 
   return (
-    <form
-      className="mb-3 flex flex-wrap items-center gap-4"
-      onSubmit={(e) => e.preventDefault()}
-    >
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        Filter by Name:
-        <select
-          name="name"
-          value={currentName}
-          onChange={(e) => updateParam("name", e.target.value)}
+    <Toolbar as="form">
+      <ToolbarField label="Filter by name" htmlFor="customer-name-filter">
+        <Select
+          value={currentName || "__all__"}
           disabled={pending}
-          className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+          onValueChange={(value) =>
+            updateParam("name", value === "__all__" ? "" : value)
+          }
         >
-          <option value="">-- All --</option>
-          {names.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-2 text-sm text-slate-700">
-        Show:
-        <select
-          name="limit"
-          value={currentLimit}
-          onChange={(e) => updateParam("limit", e.target.value)}
+          <SelectTrigger id="customer-name-filter" className="w-[220px]">
+            <SelectValue placeholder="All customers" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all__">All customers</SelectItem>
+            {names.map((n) => (
+              <SelectItem key={n} value={n}>
+                {n}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </ToolbarField>
+      <ToolbarField label="Show" htmlFor="customer-limit-filter">
+        <Select
+          value={String(currentLimit)}
           disabled={pending}
-          className="h-9 rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:outline-none focus:ring-2 focus:ring-brand-400"
+          onValueChange={(value) => updateParam("limit", value)}
         >
-          {LIMIT_OPTIONS.map((opt) => (
-            <option key={opt} value={opt}>
-              {opt}
-            </option>
-          ))}
-        </select>
-      </label>
-    </form>
+          <SelectTrigger id="customer-limit-filter" className="w-[110px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LIMIT_OPTIONS.map((opt) => (
+              <SelectItem key={opt} value={String(opt)}>
+                {opt} rows
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </ToolbarField>
+    </Toolbar>
   );
 }

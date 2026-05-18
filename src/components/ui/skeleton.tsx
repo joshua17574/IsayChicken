@@ -6,7 +6,10 @@ function Skeleton({
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("animate-pulse rounded-md bg-slate-200/70", className)}
+      className={cn(
+        "shimmer-after relative overflow-hidden rounded-md bg-slate-200/70",
+        className,
+      )}
       {...props}
     />
   );

@@ -1,11 +1,22 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Pencil, Trash2, Truck } from "lucide-react";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { SupplierForm } from "@/components/suppliers/supplier-form";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { RowActionButton, RowActions } from "@/components/ui/row-actions";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { deleteSupplier } from "@/server/suppliers";
 import type { SerializedSupplier } from "@/types";
 
@@ -15,100 +26,119 @@ export function SuppliersTable({
   suppliers: SerializedSupplier[];
 }) {
   const router = useRouter();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<SerializedSupplier | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
 
-  async function handleDelete(s: SerializedSupplier) {
-    if (!window.confirm("Delete this supplier?")) return;
-    setDeletingId(s.id);
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const result = await deleteSupplier(s.id);
+      const result = await deleteSupplier(pendingDelete.id);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
-      toast.success(`Deleted ${s.name}`);
+      toast.success(`Deleted ${pendingDelete.name}`);
+      setPendingDelete(null);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed";
       toast.error(message);
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
+  if (suppliers.length === 0) {
+    return (
+      <EmptyState
+        icon={Truck}
+        title="No suppliers yet"
+        description="Add suppliers so you can record deliveries and purchases."
+        tone="brand"
+      />
+    );
+  }
+
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full border-collapse border border-slate-300 text-center text-sm">
-        <thead>
-          <tr className="bg-slate-900 text-white">
-            <th className="border border-slate-300 px-3 py-2 font-semibold">Name</th>
-            <th className="border border-slate-300 px-3 py-2 font-semibold">Email</th>
-            <th className="border border-slate-300 px-3 py-2 font-semibold">Phone</th>
-            <th className="border border-slate-300 px-3 py-2 font-semibold">Address</th>
-            <th className="border border-slate-300 px-3 py-2 font-semibold">Action</th>
-          </tr>
-        </thead>
-        <tbody>
-          {suppliers.length === 0 ? (
-            <tr>
-              <td
-                colSpan={5}
-                className="border border-slate-300 px-3 py-6 text-slate-500"
-              >
-                No suppliers found.
-              </td>
-            </tr>
-          ) : (
-            suppliers.map((s, idx) => (
-              <tr
-                key={s.id}
-                className={[
-                  "transition-colors hover:bg-slate-100",
-                  idx % 2 === 0 ? "bg-white" : "bg-slate-50",
-                ].join(" ")}
-              >
-                <td className="border border-slate-300 px-3 py-2 text-slate-900">
+    <>
+      <div className="overflow-hidden rounded-xl border border-slate-200/80">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Name</TableHead>
+              <TableHead>Email</TableHead>
+              <TableHead>Phone</TableHead>
+              <TableHead>Address</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {suppliers.map((s) => (
+              <TableRow key={s.id}>
+                <TableCell className="font-medium text-slate-900">
                   {s.name}
-                </td>
-                <td className="border border-slate-300 px-3 py-2 text-slate-700">
-                  {s.email || ""}
-                </td>
-                <td className="border border-slate-300 px-3 py-2 text-slate-700">
-                  {s.phone || ""}
-                </td>
-                <td className="border border-slate-300 px-3 py-2 text-slate-700">
-                  {s.address || ""}
-                </td>
-                <td className="border border-slate-300 px-3 py-2">
-                  <div className="flex items-center justify-center gap-1.5">
+                </TableCell>
+                <TableCell className="text-sm text-slate-700">
+                  {s.email || (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell className="text-sm text-slate-700">
+                  {s.phone || (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell className="max-w-[280px] truncate text-sm text-slate-700">
+                  {s.address || (
+                    <span className="text-muted-foreground">—</span>
+                  )}
+                </TableCell>
+                <TableCell>
+                  <RowActions>
                     <SupplierForm
                       supplier={s}
                       trigger={
-                        <button
-                          type="button"
-                          title="Edit"
-                          className="inline-flex h-8 items-center justify-center rounded-md bg-amber-400 px-2 text-white shadow-sm transition-colors hover:bg-amber-500"
-                        >
-                          <Pencil className="h-4 w-4" />
-                        </button>
+                        <RowActionButton
+                          tone="edit"
+                          label={`Edit ${s.name}`}
+                          icon={<Pencil className="h-4 w-4" />}
+                        />
                       }
                     />
-                    <button
-                      type="button"
-                      title="Delete"
-                      disabled={deletingId === s.id}
-                      onClick={() => handleDelete(s)}
-                      className="inline-flex h-8 items-center justify-center rounded-md bg-red-600 px-2 text-white shadow-sm transition-colors hover:bg-red-700 disabled:opacity-50"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
+                    <RowActionButton
+                      tone="destructive"
+                      label={`Delete ${s.name}`}
+                      icon={<Trash2 className="h-4 w-4" />}
+                      onClick={() => setPendingDelete(s)}
+                    />
+                  </RowActions>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete this supplier?"
+        description={
+          pendingDelete ? (
+            <span>
+              <strong className="text-slate-800">{pendingDelete.name}</strong>{" "}
+              will be removed from your directory.
+            </span>
+          ) : null
+        }
+        confirmLabel="Delete supplier"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
+    </>
   );
 }

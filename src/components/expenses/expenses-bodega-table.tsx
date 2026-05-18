@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EXPENSE_CATEGORY_LABELS } from "@/lib/constants";
 import { deleteExpenseBodega } from "@/server/expensesBodega";
 import type { SerializedExpenseBodega } from "@/types";
@@ -37,24 +38,27 @@ export function ExpensesBodegaTable({
   canManage: boolean;
 }) {
   const router = useRouter();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] =
+    useState<SerializedExpenseBodega | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  async function handleDelete(row: SerializedExpenseBodega) {
-    if (!window.confirm("Delete this expense?")) return;
-    setDeletingId(row.id);
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const result = await deleteExpenseBodega(row.id);
+      const result = await deleteExpenseBodega(pendingDelete.id);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
       toast.success("Expense deleted");
+      setPendingDelete(null);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed";
       toast.error(message);
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -135,8 +139,7 @@ export function ExpensesBodegaTable({
                         variant="outline"
                         className="border-red-200 text-red-700 hover:bg-red-50"
                         title="Delete"
-                        disabled={deletingId === row.id}
-                        onClick={() => handleDelete(row)}
+                        onClick={() => setPendingDelete(row)}
                       >
                         <Trash2 className="h-4 w-4" /> Delete
                       </Button>
@@ -164,6 +167,25 @@ export function ExpensesBodegaTable({
           </tfoot>
         ) : null}
       </table>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete this expense?"
+        description={
+          pendingDelete ? (
+            <span>
+              <strong className="text-slate-800">{pendingDelete.name}</strong>{" "}
+              ({EXPENSE_CATEGORY_LABELS[pendingDelete.category]}) will be
+              permanently removed.
+            </span>
+          ) : null
+        }
+        confirmLabel="Delete expense"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

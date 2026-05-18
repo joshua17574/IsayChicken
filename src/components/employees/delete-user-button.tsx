@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteUser } from "@/server/users";
 
 export function DeleteUserButton({
@@ -20,13 +21,10 @@ export function DeleteUserButton({
   disabled?: boolean;
 }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  async function handleClick() {
-    const ok = window.confirm(
-      `Permanently delete ${userName} (@${username})? This removes the account and cannot be undone. To temporarily revoke access without deleting, use Deactivate instead.`,
-    );
-    if (!ok) return;
+  async function handleConfirm() {
     setLoading(true);
     try {
       const result = await deleteUser(userId);
@@ -35,6 +33,7 @@ export function DeleteUserButton({
         return;
       }
       toast.success(`${userName} deleted`);
+      setOpen(false);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed";
@@ -45,20 +44,39 @@ export function DeleteUserButton({
   }
 
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      className="border-red-300 text-red-700 hover:bg-red-100"
-      title="Delete user"
-      onClick={handleClick}
-      disabled={disabled || loading}
-    >
-      {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
-      ) : (
-        <Trash className="h-4 w-4" />
-      )}
-    </Button>
+    <>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="border-red-300 text-red-700 hover:bg-red-100"
+        title="Delete user"
+        onClick={() => setOpen(true)}
+        disabled={disabled || loading}
+      >
+        {loading ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <Trash className="h-4 w-4" />
+        )}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!loading) setOpen(next);
+        }}
+        title={`Permanently delete ${userName}?`}
+        description={
+          <span>
+            This removes <strong className="text-slate-800">@{username}</strong>{" "}
+            and cannot be undone. To revoke access without deleting, use{" "}
+            <strong>Deactivate</strong> instead.
+          </span>
+        }
+        confirmLabel="Delete user"
+        loading={loading}
+        onConfirm={handleConfirm}
+      />
+    </>
   );
 }

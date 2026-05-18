@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { PurchaseForm } from "@/components/purchases/purchase-form";
 import { ReceivePurchaseDialog } from "@/components/purchases/receive-purchase-dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PURCHASE_STATUS_LABELS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils";
 import { deletePurchaseBatch } from "@/server/purchases";
@@ -38,24 +39,27 @@ export function PurchasesTable({
   grandTotal: number;
 }) {
   const router = useRouter();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] =
+    useState<SerializedPurchaseBatch | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  async function handleDelete(batch: SerializedPurchaseBatch) {
-    if (!window.confirm("Delete this batch?")) return;
-    setDeletingId(batch.id);
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const result = await deletePurchaseBatch(batch.id);
+      const result = await deletePurchaseBatch(pendingDelete.id);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
       toast.success("Purchase batch deleted");
+      setPendingDelete(null);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed";
       toast.error(message);
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -143,8 +147,7 @@ export function PurchasesTable({
                       size="sm"
                       className="bg-red-600 text-white hover:bg-red-700"
                       title="Delete"
-                      disabled={deletingId === batch.id}
-                      onClick={() => handleDelete(batch)}
+                      onClick={() => setPendingDelete(batch)}
                     >
                       <Trash2 className="h-4 w-4" /> Delete
                     </Button>
@@ -171,6 +174,27 @@ export function PurchasesTable({
           </tfoot>
         ) : null}
       </table>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete this purchase batch?"
+        description={
+          pendingDelete ? (
+            <span>
+              Batch{" "}
+              <strong className="text-slate-800">
+                {pendingDelete.drNumber || pendingDelete.supplierName || "—"}
+              </strong>{" "}
+              from {formatBatchDate(pendingDelete.date)} will be removed.
+            </span>
+          ) : null
+        }
+        confirmLabel="Delete batch"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }
