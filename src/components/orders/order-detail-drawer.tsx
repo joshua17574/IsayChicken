@@ -114,8 +114,12 @@ export function OrderDetailDrawer({
     if (!order) return;
     setAdvancing(true);
     try {
-      const updated = await updateOrderStatus(order.id, next);
-      setOrder(updated);
+      const result = await updateOrderStatus(order.id, next);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      setOrder(result.data);
       toast.success(`Order marked ${next}`);
       router.refresh();
     } catch (err) {

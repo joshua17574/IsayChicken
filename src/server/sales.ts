@@ -5,8 +5,10 @@ import { Types, type PipelineStage } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { moneySchema } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
+import { checkRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import {
   sessionOptions,
   withOptionalTransaction,
@@ -485,6 +487,17 @@ export async function createSale(
 export async function deleteSale(id: string): Promise<SaleDeleteResult> {
   try {
     const user = await requireUser(["admin", "manager"]);
+    const limited = await checkRateLimit({
+      key: rateLimitKey("sale.delete", user.id),
+      limit: 10,
+      windowMs: 60_000,
+    });
+    if (!limited.allowed) {
+      return {
+        ok: false,
+        error: "Too many delete attempts. Please wait and try again.",
+      };
+    }
     await dbConnect();
     let deleted = false;
     await withOptionalTransaction(async (session) => {
@@ -526,6 +539,18 @@ export async function deleteSale(id: string): Promise<SaleDeleteResult> {
         );
       }
       await sale.deleteOne(sessionOptions(session));
+      await logAudit({
+        action: "sale.delete",
+        actor: user,
+        entity: "sale",
+        entityId: String(sale._id),
+        before: {
+          receiptNumber: sale.receiptNumber,
+          customerName: sale.customerName,
+          total: sale.total,
+          itemsCount: sale.items.length,
+        },
+      });
       deleted = true;
     });
     if (!deleted) {

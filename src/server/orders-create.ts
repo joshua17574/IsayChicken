@@ -17,6 +17,12 @@ import {
 } from "@/lib/mongodb-transaction";
 import { serializeOrder } from "@/lib/serializers";
 import { generateOrderNumber } from "@/lib/utils";
+import {
+  type ActionResult,
+  actionError,
+  actionErrorFrom,
+  actionOk,
+} from "@/server/action-result";
 import Customer from "@/models/Customer";
 import InventoryLog from "@/models/InventoryLog";
 import Order from "@/models/Order";
@@ -79,218 +85,224 @@ function isDuplicateKeyError(
 
 export type CreateOrderInput = z.infer<typeof createSchema>;
 
+export type CreateOrderResult = ActionResult<SerializedOrder>;
+
 export async function createOrder(
   input: CreateOrderInput,
-): Promise<SerializedOrder> {
-  const user = await requireUser(["admin", "manager", "cashier"]);
-  const limited = await checkRateLimit({
-    key: rateLimitKey("order-create", user.id),
-    limit: 30,
-    windowMs: 60_000,
-  });
-  if (!limited.allowed) {
-    throw new Error("Too many order attempts. Please wait and try again.");
-  }
-  const data = createSchema.parse(input);
-  await dbConnect();
-  const branchId = await getActiveBranchId();
-
-  if (data.clientOrderId) {
-    const existing = await Order.findOne({
-      branchId,
-      clientOrderId: data.clientOrderId,
-    });
-    if (existing) {
-      return serializeOrder(existing.toObject() as never);
-    }
-  }
-
-  const settings = await Settings.findOne({ branchId }).lean();
-  const taxPercent = settings?.taxPercent ?? 0;
-  const paymentMethods = settings?.paymentMethods ?? {
-    cash: true,
-    gcash: true,
-    card: true,
-    split: true,
-  };
-
-  const productIds = data.items.map((item) => new Types.ObjectId(item.productId));
-  const productDocs = await Product.find({ _id: { $in: productIds }, branchId }).lean();
-  const totals = buildTrustedOrderTotals({
-    items: data.items,
-    products: productDocs.map((product) => ({
-      id: String(product._id),
-      name: product.name,
-      price: product.price,
-      cost: product.cost,
-      stock: product.stock,
-      available: product.available,
-    })),
-    orderDiscount: data.discount,
-    taxPercent,
-    paymentMethod: data.paymentMethod,
-    splitPayments: data.splitPayments,
-    amountReceived: data.amountReceived,
-    enabledPaymentMethods: paymentMethods,
-  });
-
-  const productCategoryById = new Map(
-    productDocs.map((product) => [String(product._id), product.category ?? ""]),
-  );
-
-  let orderObject: unknown = null;
-  let duplicateClientOrderId = false;
+): Promise<CreateOrderResult> {
   try {
-    await withOptionalTransaction(async (session) => {
-      const [order] = await Order.create(
-        [
-          {
-            orderNumber: generateOrderNumber(),
-            clientOrderId: data.clientOrderId ?? null,
-            items: totals.items.map((item) => ({
-              ...item,
-              productId: new Types.ObjectId(item.productId),
-              category: productCategoryById.get(item.productId) ?? "",
-            })),
-            customerName: data.customerName,
-            customerId: data.customerId ? new Types.ObjectId(data.customerId) : null,
-            tableNumber: data.tableNumber,
-            orderType: data.orderType,
-            status: "pending",
-            paymentStatus: totals.paymentStatus,
-            paymentMethod: data.paymentMethod,
-            splitPayments:
-              data.paymentMethod === "split" ? totals.splitPayments : [],
-            amountReceived: totals.amountReceived,
-            change: totals.change,
-            subtotal: totals.subtotal,
-            discount: totals.discount,
-            tax: totals.tax,
-            taxPercent: totals.taxPercent,
-            total: totals.total,
-            cashierId: user.id ? new Types.ObjectId(user.id) : null,
-            cashierName: user.name,
-            notes: data.notes,
-            branchId,
-          },
-        ],
-        sessionOptions(session),
-      );
-      if (!order) throw new Error("Order was not created");
+    const user = await requireUser(["admin", "manager", "cashier"]);
+    const limited = await checkRateLimit({
+      key: rateLimitKey("order-create", user.id),
+      limit: 30,
+      windowMs: 60_000,
+    });
+    if (!limited.allowed) {
+      return actionError("Too many order attempts. Please wait and try again.");
+    }
+    const data = createSchema.parse(input);
+    await dbConnect();
+    const branchId = await getActiveBranchId();
 
-      for (const item of totals.items) {
-        const product = await Product.findOneAndUpdate(
-          {
-            _id: new Types.ObjectId(item.productId),
-            available: true,
-            stock: { $gte: item.quantity },
-            branchId,
-          },
+    if (data.clientOrderId) {
+      const existing = await Order.findOne({
+        branchId,
+        clientOrderId: data.clientOrderId,
+      });
+      if (existing) {
+        return actionOk(serializeOrder(existing.toObject() as never));
+      }
+    }
+
+    const settings = await Settings.findOne({ branchId }).lean();
+    const taxPercent = settings?.taxPercent ?? 0;
+    const paymentMethods = settings?.paymentMethods ?? {
+      cash: true,
+      gcash: true,
+      card: true,
+      split: true,
+    };
+
+    const productIds = data.items.map((item) => new Types.ObjectId(item.productId));
+    const productDocs = await Product.find({ _id: { $in: productIds }, branchId }).lean();
+    const totals = buildTrustedOrderTotals({
+      items: data.items,
+      products: productDocs.map((product) => ({
+        id: String(product._id),
+        name: product.name,
+        price: product.price,
+        cost: product.cost,
+        stock: product.stock,
+        available: product.available,
+      })),
+      orderDiscount: data.discount,
+      taxPercent,
+      paymentMethod: data.paymentMethod,
+      splitPayments: data.splitPayments,
+      amountReceived: data.amountReceived,
+      enabledPaymentMethods: paymentMethods,
+    });
+
+    const productCategoryById = new Map(
+      productDocs.map((product) => [String(product._id), product.category ?? ""]),
+    );
+
+    let orderObject: unknown = null;
+    let duplicateClientOrderId = false;
+    try {
+      await withOptionalTransaction(async (session) => {
+        const [order] = await Order.create(
           [
             {
-              $set: {
-                stock: { $subtract: ["$stock", item.quantity] },
-                available: {
-                  $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
+              orderNumber: generateOrderNumber(),
+              clientOrderId: data.clientOrderId ?? null,
+              items: totals.items.map((item) => ({
+                ...item,
+                productId: new Types.ObjectId(item.productId),
+                category: productCategoryById.get(item.productId) ?? "",
+              })),
+              customerName: data.customerName,
+              customerId: data.customerId ? new Types.ObjectId(data.customerId) : null,
+              tableNumber: data.tableNumber,
+              orderType: data.orderType,
+              status: "pending",
+              paymentStatus: totals.paymentStatus,
+              paymentMethod: data.paymentMethod,
+              splitPayments:
+                data.paymentMethod === "split" ? totals.splitPayments : [],
+              amountReceived: totals.amountReceived,
+              change: totals.change,
+              subtotal: totals.subtotal,
+              discount: totals.discount,
+              tax: totals.tax,
+              taxPercent: totals.taxPercent,
+              total: totals.total,
+              cashierId: user.id ? new Types.ObjectId(user.id) : null,
+              cashierName: user.name,
+              notes: data.notes,
+              branchId,
+            },
+          ],
+          sessionOptions(session),
+        );
+        if (!order) throw new Error("Order was not created");
+
+        for (const item of totals.items) {
+          const product = await Product.findOneAndUpdate(
+            {
+              _id: new Types.ObjectId(item.productId),
+              available: true,
+              stock: { $gte: item.quantity },
+              branchId,
+            },
+            [
+              {
+                $set: {
+                  stock: { $subtract: ["$stock", item.quantity] },
+                  available: {
+                    $gt: [{ $subtract: ["$stock", item.quantity] }, 0],
+                  },
                 },
               },
-            },
-          ],
-          { new: false, ...sessionOptions(session) },
-        );
-        if (!product) throw new Error(`${item.name} has insufficient stock`);
-        const previousStock = product.stock;
-        const newStock = previousStock - item.quantity;
-        await InventoryLog.create(
-          [
-            {
-              productId: product._id,
-              productName: product.name,
-              action: "sale",
-              quantity: -item.quantity,
-              previousStock,
-              newStock,
-              reason: `Sale on order ${order.orderNumber}`,
-              userId: user.id || null,
-              userName: user.name,
-              branchId,
-            },
-          ],
-          sessionOptions(session),
-        );
-      }
+            ],
+            { new: false, ...sessionOptions(session) },
+          );
+          if (!product) throw new Error(`${item.name} has insufficient stock`);
+          const previousStock = product.stock;
+          const newStock = previousStock - item.quantity;
+          await InventoryLog.create(
+            [
+              {
+                productId: product._id,
+                productName: product.name,
+                action: "sale",
+                quantity: -item.quantity,
+                previousStock,
+                newStock,
+                reason: `Sale on order ${order.orderNumber}`,
+                userId: user.id || null,
+                userName: user.name,
+                branchId,
+              },
+            ],
+            sessionOptions(session),
+          );
+        }
 
-      if (totals.paymentStatus === "paid" && data.paymentMethod) {
-        const payments =
-          data.paymentMethod === "split"
-            ? totals.splitPayments
-            : [{ method: data.paymentMethod, amount: totals.amountReceived }];
-        await Payment.create(
-          payments
-            .filter((payment) => payment.amount > 0)
-            .map((payment) => ({
-              orderId: order._id,
-              method: payment.method,
-              amount: payment.amount,
-              branchId,
-            })),
-          sessionOptions(session),
-        );
-      }
+        if (totals.paymentStatus === "paid" && data.paymentMethod) {
+          const payments =
+            data.paymentMethod === "split"
+              ? totals.splitPayments
+              : [{ method: data.paymentMethod, amount: totals.amountReceived }];
+          await Payment.create(
+            payments
+              .filter((payment) => payment.amount > 0)
+              .map((payment) => ({
+                orderId: order._id,
+                method: payment.method,
+                amount: payment.amount,
+                branchId,
+              })),
+            sessionOptions(session),
+          );
+        }
 
-      if (data.customerId) {
-        await Customer.findByIdAndUpdate(
-          data.customerId,
-          { $inc: { totalOrders: 1, totalSpent: totals.total } },
-          sessionOptions(session),
-        );
-      }
+        if (data.customerId) {
+          await Customer.findByIdAndUpdate(
+            data.customerId,
+            { $inc: { totalOrders: 1, totalSpent: totals.total } },
+            sessionOptions(session),
+          );
+        }
 
-      await logAudit({
-        action: "order.create",
-        actor: user,
-        entity: "order",
-        entityId: String(order._id),
-        after: {
-          orderNumber: order.orderNumber,
-          total: order.total,
-          status: order.status,
-          paymentStatus: order.paymentStatus,
-        },
+        await logAudit({
+          action: "order.create",
+          actor: user,
+          entity: "order",
+          entityId: String(order._id),
+          after: {
+            orderNumber: order.orderNumber,
+            total: order.total,
+            status: order.status,
+            paymentStatus: order.paymentStatus,
+          },
+        });
+
+        orderObject = order.toObject();
       });
-
-      orderObject = order.toObject();
-    });
-  } catch (error) {
-    if (
-      data.clientOrderId &&
-      isDuplicateKeyError(error) &&
-      error.keyPattern?.clientOrderId
-    ) {
-      duplicateClientOrderId = true;
-    } else {
-      throw error;
+    } catch (error) {
+      if (
+        data.clientOrderId &&
+        isDuplicateKeyError(error) &&
+        error.keyPattern?.clientOrderId
+      ) {
+        duplicateClientOrderId = true;
+      } else {
+        throw error;
+      }
     }
-  }
 
-  if (duplicateClientOrderId && data.clientOrderId) {
-    const existing = await Order.findOne({
-      branchId,
-      clientOrderId: data.clientOrderId,
-    });
-    if (existing) {
-      return serializeOrder(existing.toObject() as never);
+    if (duplicateClientOrderId && data.clientOrderId) {
+      const existing = await Order.findOne({
+        branchId,
+        clientOrderId: data.clientOrderId,
+      });
+      if (existing) {
+        return actionOk(serializeOrder(existing.toObject() as never));
+      }
     }
+
+    if (!orderObject) return actionError("Order was not created");
+
+    revalidatePath("/orders");
+    revalidatePath("/kitchen");
+    revalidatePath("/dashboard");
+    revalidatePath("/inventory");
+    revalidatePath("/products");
+    revalidatePath("/reports");
+
+    return actionOk(serializeOrder(orderObject as never));
+  } catch (err) {
+    return actionErrorFrom(err, "Failed to create order");
   }
-
-  if (!orderObject) throw new Error("Order was not created");
-
-  revalidatePath("/orders");
-  revalidatePath("/kitchen");
-  revalidatePath("/dashboard");
-  revalidatePath("/inventory");
-  revalidatePath("/products");
-  revalidatePath("/reports");
-
-  return serializeOrder(orderObject as never);
 }

@@ -37,13 +37,17 @@ export function ProductStockInForm({
     e.preventDefault();
     setLoading(true);
     try {
-      await stockInProduct({
+      const result = await stockInProduct({
         productId,
         pcs: form.pcs,
         bags: form.bags,
         kilos: form.kilos,
         remarks: form.remarks,
       });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`Stock added to ${productName}`);
       setOpen(false);
       setForm({ pcs: 0, bags: 0, kilos: 0, remarks: "" });

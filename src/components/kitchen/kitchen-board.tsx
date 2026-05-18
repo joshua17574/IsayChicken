@@ -95,7 +95,11 @@ export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
   async function advance(orderId: string, next: OrderStatus) {
     setPendingId(orderId);
     try {
-      await updateOrderStatus(orderId, next);
+      const result = await updateOrderStatus(orderId, next);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`Order marked ${next}`);
       startTransition(() => router.refresh());
     } catch (err) {

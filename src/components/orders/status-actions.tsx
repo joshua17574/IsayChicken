@@ -25,7 +25,11 @@ export function StatusActions({
   async function setStatus(status: OrderStatus) {
     setLoading(status);
     try {
-      await updateOrderStatus(id, status);
+      const result = await updateOrderStatus(id, status);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`Order marked as ${ORDER_STATUS_LABELS[status]}`);
       router.refresh();
     } catch (err) {

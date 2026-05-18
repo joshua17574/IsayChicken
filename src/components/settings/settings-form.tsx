@@ -139,7 +139,11 @@ export function SettingsForm({
     e.preventDefault();
     setLoading(true);
     try {
-      await updateSettings(form);
+      const result = await updateSettings(form);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Settings saved");
       router.refresh();
     } catch (err) {
