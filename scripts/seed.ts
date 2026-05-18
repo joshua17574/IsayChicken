@@ -7,8 +7,6 @@ import mongoose from "mongoose";
 loadDotenv({ path: ".env.local" });
 
 import Branch from "../src/models/Branch";
-import Category from "../src/models/Category";
-import Product from "../src/models/Product";
 import Settings from "../src/models/Settings";
 import User from "../src/models/User";
 import { BCRYPT_ROUNDS } from "../src/lib/password-policy";
@@ -82,25 +80,6 @@ async function main() {
     console.log("Created default settings");
   }
 
-  const defaultCategories = [
-    "Fried Chicken",
-    "Rice Meals",
-    "Burgers",
-    "Snacks",
-    "Drinks",
-    "Add-ons",
-    "Combos",
-  ];
-
-  for (const name of defaultCategories) {
-    await Category.updateOne(
-      { name },
-      { $setOnInsert: { name, active: true } },
-      { upsert: true },
-    );
-  }
-  console.log(`Seeded ${defaultCategories.length} categories`);
-
   const seedUsers = [
     seedUserConfig({ role: "admin", defaultName: "Admin", defaultUsername: "isay" }),
     seedUserConfig({ role: "manager", defaultName: "Manager Mia", defaultUsername: "manager" }),
@@ -141,32 +120,6 @@ async function main() {
     }
     console.log("");
   }
-
-  const products = [
-    { name: "1pc Fried Chicken with Rice", category: "Rice Meals", price: 99, cost: 55, stock: 50, description: "Crispy chicken, rice, and gravy." },
-    { name: "2pc Fried Chicken with Rice", category: "Rice Meals", price: 179, cost: 95, stock: 35, description: "Two crispy chicken pieces, rice, gravy." },
-    { name: "Chicken Bucket (6pc)", category: "Fried Chicken", price: 499, cost: 280, stock: 15, description: "A bucket of 6 crispy chicken pieces." },
-    { name: "Spicy Fried Chicken", category: "Fried Chicken", price: 119, cost: 65, stock: 30, description: "Hot and spicy chicken piece." },
-    { name: "Regular Fries", category: "Snacks", price: 49, cost: 18, stock: 60, description: "Crispy golden fries." },
-    { name: "Large Fries", category: "Snacks", price: 79, cost: 30, stock: 40, description: "Family-sized crispy fries." },
-    { name: "Chicken Burger", category: "Burgers", price: 89, cost: 45, stock: 25, description: "Crispy chicken patty with sauce." },
-    { name: "Rice", category: "Add-ons", price: 25, cost: 8, stock: 80, description: "Steamed rice." },
-    { name: "Gravy", category: "Add-ons", price: 15, cost: 4, stock: 100, description: "Signature savory gravy." },
-    { name: "Soft Drink", category: "Drinks", price: 39, cost: 15, stock: 70, description: "Ice-cold soft drink." },
-    { name: "Iced Tea", category: "Drinks", price: 35, cost: 12, stock: 60, description: "House-brewed iced tea." },
-    { name: "Combo Meal A", category: "Combos", price: 149, cost: 78, stock: 25, description: "1pc Chicken + Rice + Drink" },
-    { name: "Combo Meal B", category: "Combos", price: 199, cost: 100, stock: 20, description: "2pc Chicken + Rice + Drink" },
-    { name: "Family Meal", category: "Combos", price: 599, cost: 320, stock: 8, description: "Bucket + 4 rice + Drinks. Feeds 4." },
-  ];
-
-  for (const p of products) {
-    await Product.updateOne(
-      { name: p.name, branchId },
-      { $setOnInsert: { ...p, lowStockAlert: 10, available: true, imageUrl: "", branchId } },
-      { upsert: true },
-    );
-  }
-  console.log(`Seeded ${products.length} products`);
 
   await mongoose.disconnect();
   console.log("Done");
