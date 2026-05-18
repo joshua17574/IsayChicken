@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PRODUCT_UNIT_LABELS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils";
 import { deleteRecipe } from "@/server/recipes";
@@ -14,24 +15,28 @@ import type { SerializedRecipe } from "@/types";
 
 export function RecipesTable({ rows }: { rows: SerializedRecipe[] }) {
   const router = useRouter();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<SerializedRecipe | null>(
+    null,
+  );
+  const [deleting, setDeleting] = useState(false);
 
-  async function handleDelete(row: SerializedRecipe) {
-    if (!window.confirm(`Delete recipe "${row.name}"?`)) return;
-    setDeletingId(row.id);
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const result = await deleteRecipe(row.id);
+      const result = await deleteRecipe(pendingDelete.id);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
       toast.success("Recipe deleted");
+      setPendingDelete(null);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed";
       toast.error(message);
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -128,8 +133,7 @@ export function RecipesTable({ rows }: { rows: SerializedRecipe[] }) {
                       size="sm"
                       variant="outline"
                       className="border-red-200 text-red-700 hover:bg-red-50"
-                      disabled={deletingId === row.id}
-                      onClick={() => handleDelete(row)}
+                      onClick={() => setPendingDelete(row)}
                     >
                       <Trash2 className="h-4 w-4" /> Delete
                     </Button>
@@ -140,6 +144,24 @@ export function RecipesTable({ rows }: { rows: SerializedRecipe[] }) {
           )}
         </tbody>
       </table>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete this recipe?"
+        description={
+          pendingDelete ? (
+            <span>
+              <strong className="text-slate-800">{pendingDelete.name}</strong>{" "}
+              and its ingredient list will be permanently removed.
+            </span>
+          ) : null
+        }
+        confirmLabel="Delete recipe"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

@@ -1,11 +1,12 @@
 "use client";
 
-import { Loader2, Trash2 } from "lucide-react";
+import { Loader2, UserMinus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deactivateUser } from "@/server/users";
 
 export function DeactivateUserButton({
@@ -18,13 +19,10 @@ export function DeactivateUserButton({
   disabled?: boolean;
 }) {
   const router = useRouter();
+  const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  async function handleClick() {
-    const ok = window.confirm(
-      `Deactivate ${userName}? They will no longer be able to sign in.`,
-    );
-    if (!ok) return;
+  async function handleConfirm() {
     setLoading(true);
     try {
       const result = await deactivateUser(userId);
@@ -33,6 +31,7 @@ export function DeactivateUserButton({
         return;
       }
       toast.success(`${userName} deactivated`);
+      setOpen(false);
       router.refresh();
     } catch (err) {
       const message =
@@ -44,20 +43,34 @@ export function DeactivateUserButton({
   }
 
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant="outline"
-      className="border-red-200 text-red-700 hover:bg-red-50"
-      title="Deactivate user"
-      onClick={handleClick}
-      disabled={disabled || loading}
-    >
-      {loading ? (
-        <Loader2 className="h-4 w-4 animate-spin" />
-      ) : (
-        <Trash2 className="h-4 w-4" />
-      )}
-    </Button>
+    <>
+      <Button
+        type="button"
+        size="sm"
+        variant="outline"
+        className="border-amber-200 text-amber-700 hover:bg-amber-50"
+        title="Deactivate user"
+        onClick={() => setOpen(true)}
+        disabled={disabled || loading}
+      >
+        {loading ? (
+          <Loader2 className="h-4 w-4 animate-spin" />
+        ) : (
+          <UserMinus className="h-4 w-4" />
+        )}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!loading) setOpen(next);
+        }}
+        title={`Deactivate ${userName}?`}
+        description="They will no longer be able to sign in until reactivated."
+        confirmLabel="Deactivate"
+        tone="warning"
+        loading={loading}
+        onConfirm={handleConfirm}
+      />
+    </>
   );
 }

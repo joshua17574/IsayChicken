@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { SliceForm } from "@/components/slicing/slice-form";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteSliceRecord } from "@/server/slicing";
 import type { SerializedProduct, SerializedSliceRecord } from "@/types";
 
@@ -44,24 +45,27 @@ export function SliceHistoryTable({
   };
 }) {
   const router = useRouter();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] =
+    useState<SerializedSliceRecord | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  async function handleDelete(record: SerializedSliceRecord) {
-    if (!window.confirm("Delete this slicing record?")) return;
-    setDeletingId(record.id);
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const result = await deleteSliceRecord(record.id);
+      const result = await deleteSliceRecord(pendingDelete.id);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
       toast.success("Slicing record deleted");
+      setPendingDelete(null);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed";
       toast.error(message);
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -184,8 +188,7 @@ export function SliceHistoryTable({
                         size="sm"
                         className="bg-red-600 text-white hover:bg-red-700"
                         title="Delete"
-                        disabled={deletingId === record.id}
-                        onClick={() => handleDelete(record)}
+                        onClick={() => setPendingDelete(record)}
                       >
                         <Trash2 className="h-4 w-4" /> Delete
                       </Button>
@@ -229,6 +232,27 @@ export function SliceHistoryTable({
           </tfoot>
         ) : null}
       </table>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete this slicing record?"
+        description={
+          pendingDelete ? (
+            <span>
+              Slicing record for{" "}
+              <strong className="text-slate-800">
+                {pendingDelete.mainProductName}
+              </strong>{" "}
+              will be removed.
+            </span>
+          ) : null
+        }
+        confirmLabel="Delete record"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PRODUCT_UNIT_LABELS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils";
 import { deleteProductionRun } from "@/server/productionRuns";
@@ -29,29 +30,27 @@ export function ProductionRunsTable({
   canDelete: boolean;
 }) {
   const router = useRouter();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] =
+    useState<SerializedProductionRun | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  async function handleDelete(row: SerializedProductionRun) {
-    if (
-      !window.confirm(
-        `Delete production run for "${row.recipeName}" on ${formatDate(row.runDate)}?`,
-      )
-    )
-      return;
-    setDeletingId(row.id);
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const result = await deleteProductionRun(row.id);
+      const result = await deleteProductionRun(pendingDelete.id);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
       toast.success("Production run deleted");
+      setPendingDelete(null);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed";
       toast.error(message);
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -146,8 +145,7 @@ export function ProductionRunsTable({
                         size="sm"
                         variant="outline"
                         className="border-red-200 text-red-700 hover:bg-red-50"
-                        disabled={deletingId === row.id}
-                        onClick={() => handleDelete(row)}
+                        onClick={() => setPendingDelete(row)}
                       >
                         <Trash2 className="h-4 w-4" /> Delete
                       </Button>
@@ -159,6 +157,27 @@ export function ProductionRunsTable({
           )}
         </tbody>
       </table>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete this production run?"
+        description={
+          pendingDelete ? (
+            <span>
+              Run for{" "}
+              <strong className="text-slate-800">
+                {pendingDelete.recipeName}
+              </strong>{" "}
+              on {formatDate(pendingDelete.runDate)} will be removed.
+            </span>
+          ) : null
+        }
+        confirmLabel="Delete run"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

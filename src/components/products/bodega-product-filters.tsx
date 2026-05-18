@@ -3,6 +3,21 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Toolbar,
+  ToolbarActions,
+  ToolbarField,
+  ToolbarSearch,
+} from "@/components/ui/toolbar";
+
 const LIMIT_OPTIONS = [10, 25, 50, 100];
 
 export function BodegaProductFilters({
@@ -43,62 +58,63 @@ export function BodegaProductFilters({
   }
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      className="mb-3 flex flex-wrap items-end gap-4 text-sm"
-    >
-      <label className="flex flex-col gap-1">
-        <span>Search Product</span>
-        <input
-          type="text"
-          name="product_name"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Enter keyword..."
-          className="w-48 rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-        />
-      </label>
-      <label className="flex flex-col gap-1">
-        <span>Category</span>
-        <select
-          name="category_id"
-          value={category}
-          onChange={(e) => update({ category_id: e.target.value })}
-          disabled={isPending}
-          className="w-48 rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-        >
-          <option value="">All</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex flex-col gap-1">
-        <span>Show</span>
-        <select
-          name="limit"
-          value={String(limit)}
-          onChange={(e) => update({ limit: e.target.value })}
-          disabled={isPending}
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-        >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <span className="sr-only">entries</span>
-      </label>
-      <button
-        type="submit"
-        disabled={isPending}
-        className="inline-flex items-center rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-60"
-      >
-        Search
-      </button>
-    </form>
+    <Toolbar as="form">
+      <form onSubmit={handleSubmit} className="contents">
+        <ToolbarField label="Search product" htmlFor="bodega-search-input">
+          <ToolbarSearch
+            id="bodega-search-input"
+            name="product_name"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            placeholder="Enter keyword..."
+            containerClassName="w-56"
+          />
+        </ToolbarField>
+        <ToolbarField label="Category" htmlFor="bodega-category-filter">
+          <Select
+            value={category || "__all__"}
+            disabled={isPending}
+            onValueChange={(value) =>
+              update({ category_id: value === "__all__" ? "" : value })
+            }
+          >
+            <SelectTrigger id="bodega-category-filter" className="w-[200px]">
+              <SelectValue placeholder="All" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="__all__">All</SelectItem>
+              {categories.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </ToolbarField>
+        <ToolbarField label="Show" htmlFor="bodega-limit-filter">
+          <Select
+            value={String(limit)}
+            disabled={isPending}
+            onValueChange={(value) => update({ limit: value })}
+          >
+            <SelectTrigger id="bodega-limit-filter" className="w-[110px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {LIMIT_OPTIONS.map((n) => (
+                <SelectItem key={n} value={String(n)}>
+                  {n} rows
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </ToolbarField>
+        <ToolbarActions>
+          <Button type="submit" disabled={isPending}>
+            Search
+          </Button>
+        </ToolbarActions>
+      </form>
+    </Toolbar>
   );
 }

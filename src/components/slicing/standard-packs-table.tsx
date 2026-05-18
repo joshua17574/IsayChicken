@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { StandardPackForm } from "@/components/slicing/standard-pack-form";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { deleteStandardPack } from "@/server/slicing";
 import type { SerializedProduct, SerializedStandardPack } from "@/types";
 
@@ -28,24 +29,27 @@ export function StandardPacksTable({
   startIndex: number;
 }) {
   const router = useRouter();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] =
+    useState<SerializedStandardPack | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
-  async function handleDelete(pack: SerializedStandardPack) {
-    if (!window.confirm("Delete this standard pack?")) return;
-    setDeletingId(pack.id);
+  async function confirmDelete() {
+    if (!pendingDelete) return;
+    setDeleting(true);
     try {
-      const result = await deleteStandardPack(pack.id);
+      const result = await deleteStandardPack(pendingDelete.id);
       if (!result.ok) {
         toast.error(result.error);
         return;
       }
       toast.success("Standard pack deleted");
+      setPendingDelete(null);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Delete failed";
       toast.error(message);
     } finally {
-      setDeletingId(null);
+      setDeleting(false);
     }
   }
 
@@ -135,8 +139,7 @@ export function StandardPacksTable({
                         size="sm"
                         className="bg-red-600 text-white hover:bg-red-700"
                         title="Delete"
-                        disabled={deletingId === pack.id}
-                        onClick={() => handleDelete(pack)}
+                        onClick={() => setPendingDelete(pack)}
                       >
                         <Trash2 className="h-4 w-4" /> Delete
                       </Button>
@@ -148,6 +151,27 @@ export function StandardPacksTable({
           )}
         </tbody>
       </table>
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        onOpenChange={(open) => {
+          if (!open) setPendingDelete(null);
+        }}
+        title="Delete this standard pack?"
+        description={
+          pendingDelete ? (
+            <span>
+              Standard pack for{" "}
+              <strong className="text-slate-800">
+                {pendingDelete.productName}
+              </strong>{" "}
+              will be removed.
+            </span>
+          ) : null
+        }
+        confirmLabel="Delete pack"
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

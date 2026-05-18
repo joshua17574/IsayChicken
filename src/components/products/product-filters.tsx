@@ -3,6 +3,15 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useTransition } from "react";
 
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Toolbar, ToolbarField } from "@/components/ui/toolbar";
+
 const LIMIT_OPTIONS = [10, 25, 50, 100];
 
 export function ProductFilters({
@@ -31,41 +40,46 @@ export function ProductFilters({
   }
 
   return (
-    <form className="mb-3 flex flex-wrap items-center gap-4 text-sm">
-      <label className="flex items-center gap-2">
-        <span>Filter by Category:</span>
-        <select
-          name="category"
-          value={category}
-          onChange={(e) => update({ category: e.target.value })}
+    <Toolbar as="form">
+      <ToolbarField label="Filter by category" htmlFor="product-category-filter">
+        <Select
+          value={category || "__all__"}
           disabled={isPending}
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          onValueChange={(value) =>
+            update({ category: value === "__all__" ? "" : value })
+          }
         >
-          <option value="">-- All --</option>
-          {categories.map((c) => (
-            <option key={c} value={c}>
-              {c}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className="flex items-center gap-2">
-        <span>Show</span>
-        <select
-          name="limit"
+          <SelectTrigger id="product-category-filter" className="w-[220px]">
+            <SelectValue placeholder="All categories" />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="__all__">All categories</SelectItem>
+            {categories.map((c) => (
+              <SelectItem key={c} value={c}>
+                {c}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </ToolbarField>
+      <ToolbarField label="Show" htmlFor="product-limit-filter">
+        <Select
           value={String(limit)}
-          onChange={(e) => update({ limit: e.target.value })}
           disabled={isPending}
-          className="rounded border border-slate-300 bg-white px-2 py-1 text-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+          onValueChange={(value) => update({ limit: value })}
         >
-          {LIMIT_OPTIONS.map((n) => (
-            <option key={n} value={n}>
-              {n}
-            </option>
-          ))}
-        </select>
-        <span>entries</span>
-      </label>
-    </form>
+          <SelectTrigger id="product-limit-filter" className="w-[110px]">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {LIMIT_OPTIONS.map((n) => (
+              <SelectItem key={n} value={String(n)}>
+                {n} rows
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </ToolbarField>
+    </Toolbar>
   );
 }
