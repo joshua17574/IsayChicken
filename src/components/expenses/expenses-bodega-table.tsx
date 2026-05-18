@@ -7,6 +7,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { EXPENSE_CATEGORY_LABELS } from "@/lib/constants";
 import { deleteExpenseBodega } from "@/server/expensesBodega";
 import type { SerializedExpenseBodega } from "@/types";
 
@@ -68,6 +69,9 @@ export function ExpensesBodegaTable({
             <th className="border border-slate-300 px-3 py-2 text-left font-semibold">
               Name
             </th>
+            <th className="border border-slate-300 px-3 py-2 text-left font-semibold" style={{ width: 180 }}>
+              Category
+            </th>
             <th className="border border-slate-300 px-3 py-2 text-left font-semibold" style={{ width: 140 }}>
               Date
             </th>
@@ -83,7 +87,7 @@ export function ExpensesBodegaTable({
           {rows.length === 0 ? (
             <tr>
               <td
-                colSpan={5}
+                colSpan={6}
                 className="border border-slate-300 px-3 py-6 text-center text-slate-500"
               >
                 No expenses match the current filters.
@@ -100,6 +104,9 @@ export function ExpensesBodegaTable({
                 </td>
                 <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
                   {row.name}
+                </td>
+                <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
+                  {EXPENSE_CATEGORY_LABELS[row.category]}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
                   {formatDate(row.expenseDate)}

@@ -1,9 +1,11 @@
 import { Schema, Types, model, models, type Model } from "mongoose";
+import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/constants";
 import { moneyField } from "@/lib/money";
 
 export interface ExpenseBodegaDoc {
   _id: string;
   name: string;
+  category: ExpenseCategory;
   expenseDate: Date;
   amount: number;
   remarks: string;
@@ -16,6 +18,13 @@ export interface ExpenseBodegaDoc {
 const ExpenseBodegaSchema = new Schema<ExpenseBodegaDoc>(
   {
     name: { type: String, required: true, index: true },
+    category: {
+      type: String,
+      enum: EXPENSE_CATEGORIES,
+      default: "Other",
+      required: true,
+      index: true,
+    },
     expenseDate: { type: Date, required: true, index: true },
     amount: moneyField({ required: true }),
     remarks: { type: String, default: "" },

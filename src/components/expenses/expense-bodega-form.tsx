@@ -8,6 +8,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_CATEGORY_LABELS,
+  type ExpenseCategory,
+} from "@/lib/constants";
 import { fromDecimalString, toDecimalString } from "@/lib/money";
 import {
   createExpenseBodega,
@@ -40,6 +45,9 @@ export function ExpenseBodegaForm({
   const router = useRouter();
   const isEdit = Boolean(expense);
   const [name, setName] = useState(expense?.name ?? "");
+  const [category, setCategory] = useState<ExpenseCategory>(
+    expense?.category ?? "Other",
+  );
   const [expenseDate, setExpenseDate] = useState(
     expense ? toDateInput(expense.expenseDate) : todayDate(),
   );
@@ -70,12 +78,14 @@ export function ExpenseBodegaForm({
         isEdit && expense
           ? await updateExpenseBodega(expense.id, {
               name: name.trim(),
+              category,
               expenseDate,
               amount: numericAmount,
               remarks,
             })
           : await createExpenseBodega({
               name: name.trim(),
+              category,
               expenseDate,
               amount: numericAmount,
               remarks,
@@ -99,7 +109,7 @@ export function ExpenseBodegaForm({
     <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="md:col-span-6">
+          <div className="md:col-span-5">
             <Label className="text-xs">
               Name <span className="text-red-500">*</span>
             </Label>
@@ -113,6 +123,25 @@ export function ExpenseBodegaForm({
           </div>
           <div className="md:col-span-3">
             <Label className="text-xs">
+              Category <span className="text-red-500">*</span>
+            </Label>
+            <select
+              value={category}
+              onChange={(e) =>
+                setCategory(e.target.value as ExpenseCategory)
+              }
+              className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              required
+            >
+              {EXPENSE_CATEGORIES.map((value) => (
+                <option key={value} value={value}>
+                  {EXPENSE_CATEGORY_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="md:col-span-2">
+            <Label className="text-xs">
               Date <span className="text-red-500">*</span>
             </Label>
             <Input
@@ -122,7 +151,7 @@ export function ExpenseBodegaForm({
               required
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <Label className="text-xs">
               Amount (₱) <span className="text-red-500">*</span>
             </Label>
