@@ -100,7 +100,7 @@ const navSections: NavSection[] = [
         children: [
           {
             href: "/products",
-            label: "Whole Chicken",
+            label: "Grocery Products",
             icon: Package,
           },
           {

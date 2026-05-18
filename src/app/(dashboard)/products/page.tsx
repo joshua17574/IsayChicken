@@ -33,7 +33,7 @@ export default async function ProductsPage({
       <div className="space-y-6">
         <PageHeader
           eyebrow="Catalog"
-          title="Whole Chicken Products"
+          title="Grocery Products"
           icon={<Package className="h-6 w-6" />}
         />
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
@@ -62,8 +62,8 @@ export default async function ProductsPage({
     <div className="space-y-6">
       <PageHeader
         eyebrow="Catalog"
-        title="Whole Chicken Products"
-        description="Manage your whole chicken product inventory."
+        title="Grocery Products"
+        description="Manage your grocery product inventory."
         icon={<Package className="h-6 w-6" />}
         actions={
           <div className="flex items-center gap-2">
