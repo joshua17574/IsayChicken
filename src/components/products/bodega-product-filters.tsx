@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -35,10 +35,14 @@ export function BodegaProductFilters({
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
   const [searchInput, setSearchInput] = useState(search);
-
-  useEffect(() => {
+  // Reset the controlled input when the URL-derived `search` prop changes
+  // (e.g. user clears filters, hits back). Adjust state during render instead
+  // of in an effect: https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  const [lastSyncedSearch, setLastSyncedSearch] = useState(search);
+  if (search !== lastSyncedSearch) {
+    setLastSyncedSearch(search);
     setSearchInput(search);
-  }, [search]);
+  }
 
   function update(next: Record<string, string>) {
     const params = new URLSearchParams(searchParams.toString());

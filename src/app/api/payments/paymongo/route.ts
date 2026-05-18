@@ -15,6 +15,21 @@ const schema = z.object({
   method: z.enum(["gcash", "card"]).default("gcash"),
 });
 
+// Strictly validate the shape we rely on from PayMongo's `POST /v1/links`.
+// We only consume `id`, `type`, and `attributes.checkout_url`, so a partial
+// schema is sufficient. The rest of the payload is intentionally ignored.
+const paymongoLinkResponseSchema = z.object({
+  data: z.object({
+    id: z.string().min(1),
+    type: z.string().min(1),
+    attributes: z
+      .object({
+        checkout_url: z.string().url().optional(),
+      })
+      .passthrough(),
+  }),
+});
+
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user || !["admin", "manager", "cashier"].includes(user.role)) {
@@ -60,10 +75,18 @@ export async function POST(request: Request) {
     if (!response.ok) {
       return NextResponse.json({ error: "PayMongo checkout failed" }, { status: 502 });
     }
-    const payload = await response.json();
-    providerPaymentId = payload.data?.id ?? providerPaymentId;
-    checkoutUrl = payload.data?.attributes?.checkout_url ?? checkoutUrl;
-    metadata = { paymongoType: payload.data?.type ?? "link" };
+    const rawPayload = await response.json().catch(() => null);
+    const validated = paymongoLinkResponseSchema.safeParse(rawPayload);
+    if (!validated.success) {
+      return NextResponse.json(
+        { error: "PayMongo returned an unexpected response" },
+        { status: 502 },
+      );
+    }
+    const link = validated.data.data;
+    providerPaymentId = link.id;
+    checkoutUrl = link.attributes.checkout_url ?? checkoutUrl;
+    metadata = { paymongoType: link.type };
   }
 
   const payment = await Payment.create({

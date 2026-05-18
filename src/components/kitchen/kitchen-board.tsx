@@ -75,7 +75,8 @@ const COLUMNS: {
 export function KitchenBoard({ orders }: { orders: SerializedOrder[] }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
-  const [now, setNow] = useState(Date.now());
+  // Lazy initializer keeps the render function pure (Date.now() is impure).
+  const [now, setNow] = useState(() => Date.now());
   const [pendingId, setPendingId] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 

@@ -2,7 +2,7 @@
 
 import { HandCoins, Loader2 } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -27,8 +27,9 @@ export function RecordPaymentForm({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const initialCustomer = searchParams.get("customer_id") ?? "";
-  const [customerId, setCustomerId] = useState(initialCustomer);
+  // Read customerId directly from the URL — useSearchParams() re-renders on
+  // navigation, so there's no need to mirror it into local state.
+  const customerId = searchParams.get("customer_id") ?? "";
   const [paymentDate, setPaymentDate] = useState(todayDate());
   const [amount, setAmount] = useState("");
   const [referenceNo, setReferenceNo] = useState("");
@@ -36,13 +37,7 @@ export function RecordPaymentForm({
   const [remarks, setRemarks] = useState("");
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    const fromQuery = searchParams.get("customer_id") ?? "";
-    if (fromQuery && fromQuery !== customerId) setCustomerId(fromQuery);
-  }, [searchParams, customerId]);
-
   function handleCustomerChange(value: string) {
-    setCustomerId(value);
     const params = new URLSearchParams(searchParams.toString());
     if (value) params.set("customer_id", value);
     else params.delete("customer_id");

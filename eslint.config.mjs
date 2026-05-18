@@ -7,8 +7,6 @@ const config = [
       "import/no-anonymous-default-export": "off",
       "react/no-unescaped-entities": "off",
       "@next/next/no-img-element": "off",
-      "react-hooks/purity": "off",
-      "react-hooks/set-state-in-effect": "off",
     },
   },
 ];

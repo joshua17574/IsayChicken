@@ -1,12 +1,11 @@
 import { dbConnect } from "@/lib/mongodb";
+import { getTrustedClientIp, type HeaderSource } from "@/lib/trusted-ip";
 import mongoose, { Schema, type Model } from "mongoose";
 
 const DEFAULT_LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const DEFAULT_MAX_LOGIN_ATTEMPTS = 10;
-const TRUSTED_PROXY_HEADERS = new Set(["1", "true", "yes", "on"]);
 
-type HeaderRecord = Record<string, string | string[] | undefined>;
-type HeaderSource = { headers?: Headers | HeaderRecord };
+type RequestLike = { headers?: HeaderSource };
 
 type LoginRateLimitResult = {
   limited: boolean;
@@ -35,36 +34,9 @@ const LoginAttempt: Model<LoginAttemptDoc> =
   (mongoose.models.LoginAttempt as Model<LoginAttemptDoc> | undefined) ??
   mongoose.model<LoginAttemptDoc>("LoginAttempt", LoginAttemptSchema);
 
-function readHeader(headers: Headers | HeaderRecord | undefined, name: string) {
-  if (!headers) return undefined;
-  if (headers instanceof Headers) return headers.get(name) ?? undefined;
-  const value = headers[name] ?? headers[name.toLowerCase()];
-  return Array.isArray(value) ? value[0] : value;
-}
-
-function shouldTrustProxyHeaders() {
-  return TRUSTED_PROXY_HEADERS.has(
-    (process.env.TRUST_PROXY_HEADERS ?? "").trim().toLowerCase(),
-  );
-}
-
 export function getLoginClientIp(req: unknown): string {
-  if (!shouldTrustProxyHeaders()) {
-    // Any caller can spoof x-real-ip, x-forwarded-for, and cf-connecting-ip.
-    // Without an explicit trusted-proxy declaration we refuse to read them and
-    // collapse everyone to a single bucket — honest over precise.
-    return "unknown";
-  }
-
-  const headers = (req as HeaderSource | undefined)?.headers;
-  const forwardedFor = readHeader(headers, "x-forwarded-for");
-  const forwardedIp = forwardedFor?.split(",")[0]?.trim();
-  return (
-    forwardedIp ||
-    readHeader(headers, "x-real-ip") ||
-    readHeader(headers, "cf-connecting-ip") ||
-    "unknown"
-  );
+  const headers = (req as RequestLike | undefined)?.headers;
+  return getTrustedClientIp(headers) ?? "unknown";
 }
 
 export function buildLoginAttemptKey(username: string, req: unknown): string {
