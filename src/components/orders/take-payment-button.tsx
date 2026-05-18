@@ -69,7 +69,11 @@ export function TakePaymentButton({
     }
     setLoading(true);
     try {
-      await markOrderPaid(orderId, method, received);
+      const result = await markOrderPaid(orderId, method, received);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Payment recorded");
       setOpen(false);
       router.refresh();

@@ -17,7 +17,8 @@ export type AuditAction =
   | "order.create"
   | "order.status_update"
   | "order.payment_update"
-  | "order.refund";
+  | "order.refund"
+  | "sale.delete";
 
 export interface AuditLogDoc {
   _id: string;

@@ -5,12 +5,20 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
 import { getCurrentUser, requirePermission } from "@/lib/auth";
+import { logAudit } from "@/lib/audit";
 import { dbConnect } from "@/lib/mongodb";
 import { BCRYPT_ROUNDS, assertPasswordPolicy, validatePasswordPolicy } from "@/lib/password-policy";
 import { PERMISSIONS } from "@/lib/permissions";
+import { checkRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import { ROLES } from "@/lib/constants";
 import { serializeUser } from "@/lib/serializers";
-import AuditLog, { type AuditAction } from "@/models/AuditLog";
+import {
+  type ActionResult,
+  actionError,
+  actionErrorFrom,
+  actionOk,
+} from "@/server/action-result";
+import type { AuditAction } from "@/models/AuditLog";
 import User from "@/models/User";
 import type { SerializedUser } from "@/types";
 
@@ -65,25 +73,36 @@ const changePasswordSchema = z.object({
 export type UserCreateInput = z.input<typeof createSchema>;
 export type UserUpdateInput = z.input<typeof updateSchema>;
 
-export type UserMutationResult =
-  | { ok: true; user: SerializedUser }
-  | { ok: false; error: string };
+export type UserMutationResult = ActionResult<SerializedUser>;
+export type UserActionResult = ActionResult<undefined>;
 
-export type UserActionResult =
-  | { ok: true }
-  | { ok: false; error: string };
-
-function mutationErrorMessage(err: unknown, fallback: string): string {
-  if (err instanceof Error && err.message) return err.message;
-  return fallback;
-}
 
 async function requireManageUsers() {
   return requirePermission(PERMISSIONS.MANAGE_USERS);
 }
 
 async function writeAuditLog({ action, actor, target, metadata = {} }: { action: AuditAction; actor: Awaited<ReturnType<typeof getCurrentUser>>; target?: { _id?: unknown; username?: string | null } | null; metadata?: Record<string, unknown> }) {
-  await AuditLog.create({ action, actorId: actor?.id ?? null, actorUsername: actor?.username ?? null, targetUserId: target?._id ? String(target._id) : null, targetUsername: target?.username ?? null, metadata });
+  await logAudit({
+    action,
+    actor: actor ? { id: actor.id, username: actor.username } : null,
+    targetUserId: target?._id ? String(target._id) : null,
+    targetUsername: target?.username ?? null,
+    metadata,
+  });
+}
+
+async function enforceUserMutationRateLimit(
+  actor: Awaited<ReturnType<typeof getCurrentUser>>,
+  scope: string,
+  limit = 30,
+): Promise<{ ok: false; error: string } | null> {
+  const result = await checkRateLimit({
+    key: rateLimitKey(scope, actor?.id ?? actor?.username ?? null),
+    limit,
+    windowMs: 60_000,
+  });
+  if (result.allowed) return null;
+  return { ok: false, error: "Too many requests. Try again in a minute." };
 }
 
 async function assertNotLastActiveAdmin(id: string, nextRole: string, nextActive: boolean) {
@@ -156,7 +175,7 @@ export async function createUser(
     await dbConnect();
     const username = data.username.toLowerCase();
     const existing = await User.findOne({ username });
-    if (existing) return { ok: false, error: "Username already in use" };
+    if (existing) return actionError("Username already in use");
     const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
     const doc = await User.create({
       name: data.name,
@@ -174,9 +193,9 @@ export async function createUser(
     });
     await writeAuditLog({ action: "user.create", actor, target: doc, metadata: { role: data.role, active: data.active, forcePasswordChange: data.forcePasswordChange } });
     revalidatePath("/employees");
-    return { ok: true, user: serializeUser(doc.toObject() as never) };
+    return actionOk(serializeUser(doc.toObject() as never));
   } catch (err) {
-    return { ok: false, error: mutationErrorMessage(err, "Failed to create user") };
+    return actionErrorFrom(err, "Failed to create user");
   }
 }
 
@@ -190,7 +209,7 @@ export async function updateUser(
     await dbConnect();
     await assertNotLastActiveAdmin(id, data.role, data.active);
     const doc = await User.findById(id);
-    if (!doc) return { ok: false, error: "User not found" };
+    if (!doc) return actionError("User not found");
     const before = { name: doc.name, username: doc.username, role: doc.role, active: doc.active };
     doc.name = data.name;
     doc.username = data.username.toLowerCase();
@@ -217,9 +236,9 @@ export async function updateUser(
     await doc.save();
     await writeAuditLog({ action: "user.update", actor, target: doc, metadata: { before, passwordReset: Boolean(data.password) } });
     revalidatePath("/employees");
-    return { ok: true, user: serializeUser(doc.toObject() as never) };
+    return actionOk(serializeUser(doc.toObject() as never));
   } catch (err) {
-    return { ok: false, error: mutationErrorMessage(err, "Failed to update user") };
+    return actionErrorFrom(err, "Failed to update user");
   }
 }
 
@@ -229,12 +248,12 @@ export async function deactivateUser(id: string): Promise<UserActionResult> {
     await dbConnect();
     await assertNotLastActiveAdmin(id, "cashier", false);
     const doc = await User.findByIdAndUpdate(id, { active: false }, { new: true });
-    if (!doc) return { ok: false, error: "User not found" };
+    if (!doc) return actionError("User not found");
     await writeAuditLog({ action: "user.deactivate", actor, target: doc });
     revalidatePath("/employees");
-    return { ok: true };
+    return actionOk(undefined);
   } catch (err) {
-    return { ok: false, error: mutationErrorMessage(err, "Failed to deactivate user") };
+    return actionErrorFrom(err, "Failed to deactivate user");
   }
 }
 
@@ -242,12 +261,12 @@ export async function deleteUser(id: string): Promise<UserActionResult> {
   try {
     const actor = await requireManageUsers();
     if (actor && actor.id === id) {
-      return { ok: false, error: "You cannot delete your own account" };
+      return actionError("You cannot delete your own account");
     }
     await dbConnect();
     await assertNotLastActiveAdmin(id, "cashier", false);
     const doc = await User.findById(id);
-    if (!doc) return { ok: false, error: "User not found" };
+    if (!doc) return actionError("User not found");
     const snapshot = {
       name: doc.name,
       username: doc.username,
@@ -262,9 +281,9 @@ export async function deleteUser(id: string): Promise<UserActionResult> {
       metadata: snapshot,
     });
     revalidatePath("/employees");
-    return { ok: true };
+    return actionOk(undefined);
   } catch (err) {
-    return { ok: false, error: mutationErrorMessage(err, "Failed to delete user") };
+    return actionErrorFrom(err, "Failed to delete user");
   }
 }
 
@@ -273,12 +292,12 @@ export async function activateUser(id: string): Promise<UserActionResult> {
     const actor = await requireManageUsers();
     await dbConnect();
     const doc = await User.findByIdAndUpdate(id, { active: true, failedLoginAttempts: 0, lockedUntil: null }, { new: true });
-    if (!doc) return { ok: false, error: "User not found" };
+    if (!doc) return actionError("User not found");
     await writeAuditLog({ action: "user.activate", actor, target: doc });
     revalidatePath("/employees");
-    return { ok: true };
+    return actionOk(undefined);
   } catch (err) {
-    return { ok: false, error: mutationErrorMessage(err, "Failed to activate user") };
+    return actionErrorFrom(err, "Failed to activate user");
   }
 }
 
@@ -288,10 +307,16 @@ export async function resetUserPassword(
 ): Promise<UserMutationResult> {
   try {
     const actor = await requireManageUsers();
+    const rateLimited = await enforceUserMutationRateLimit(
+      actor,
+      "users.reset-password",
+      10,
+    );
+    if (rateLimited) return rateLimited;
     const data = resetPasswordSchema.parse(input);
     await dbConnect();
     const doc = await User.findById(id);
-    if (!doc) return { ok: false, error: "User not found" };
+    if (!doc) return actionError("User not found");
     doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
     doc.forcePasswordChange = data.forcePasswordChange;
     doc.passwordChangeRequired = data.forcePasswordChange;
@@ -301,9 +326,9 @@ export async function resetUserPassword(
     await doc.save();
     await writeAuditLog({ action: "user.password_reset", actor, target: doc, metadata: { forcePasswordChange: data.forcePasswordChange } });
     revalidatePath("/employees");
-    return { ok: true, user: serializeUser(doc.toObject() as never) };
+    return actionOk(serializeUser(doc.toObject() as never));
   } catch (err) {
-    return { ok: false, error: mutationErrorMessage(err, "Failed to reset password") };
+    return actionErrorFrom(err, "Failed to reset password");
   }
 }
 
@@ -311,44 +336,69 @@ const updateMyProfileSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(120),
 });
 
+export type UpdateMyProfileResult = ActionResult<SerializedUser>;
+
 export async function updateMyProfile(
   input: z.infer<typeof updateMyProfileSchema>,
-): Promise<SerializedUser> {
-  const currentUser = await getCurrentUser();
-  if (!currentUser) throw new Error("Unauthorized");
-  const data = updateMyProfileSchema.parse(input);
-  await dbConnect();
-  const doc = await User.findById(currentUser.id);
-  if (!doc || !doc.active) throw new Error("User not found");
-  const before = { name: doc.name };
-  doc.name = data.name;
-  await doc.save();
-  await writeAuditLog({
-    action: "user.update",
-    actor: currentUser,
-    target: doc,
-    metadata: { self: true, before },
-  });
-  revalidatePath("/profile/edit");
-  return serializeUser(doc.toObject() as never);
+): Promise<UpdateMyProfileResult> {
+  try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) return actionError("Unauthorized");
+    const rateLimited = await enforceUserMutationRateLimit(
+      currentUser,
+      "users.update-my-profile",
+      20,
+    );
+    if (rateLimited) return rateLimited;
+    const data = updateMyProfileSchema.parse(input);
+    await dbConnect();
+    const doc = await User.findById(currentUser.id);
+    if (!doc || !doc.active) return actionError("User not found");
+    const before = { name: doc.name };
+    doc.name = data.name;
+    await doc.save();
+    await writeAuditLog({
+      action: "user.update",
+      actor: currentUser,
+      target: doc,
+      metadata: { self: true, before },
+    });
+    revalidatePath("/profile/edit");
+    return actionOk(serializeUser(doc.toObject() as never));
+  } catch (err) {
+    return actionErrorFrom(err, "Failed to update profile");
+  }
 }
 
-export async function changeMyPassword(input: z.infer<typeof changePasswordSchema>) {
-  const currentUser = await getCurrentUser();
-  if (!currentUser) throw new Error("Unauthorized");
-  const data = changePasswordSchema.parse(input);
-  assertPasswordPolicy(data.newPassword);
-  await dbConnect();
-  const doc = await User.findById(currentUser.id);
-  if (!doc || !doc.active) throw new Error("User not found");
-  const ok = await bcrypt.compare(data.currentPassword, doc.passwordHash);
-  if (!ok) throw new Error("Current password is incorrect");
-  doc.passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
-  doc.forcePasswordChange = false;
-  doc.passwordChangeRequired = false;
-  doc.passwordChangedAt = new Date();
-  doc.failedLoginAttempts = 0;
-  doc.lockedUntil = null;
-  await doc.save();
-  await writeAuditLog({ action: "user.password_change", actor: currentUser, target: doc });
+export async function changeMyPassword(
+  input: z.infer<typeof changePasswordSchema>,
+): Promise<UserActionResult> {
+  try {
+    const currentUser = await getCurrentUser();
+    if (!currentUser) return actionError("Unauthorized");
+    const rateLimited = await enforceUserMutationRateLimit(
+      currentUser,
+      "users.change-my-password",
+      10,
+    );
+    if (rateLimited) return rateLimited;
+    const data = changePasswordSchema.parse(input);
+    assertPasswordPolicy(data.newPassword);
+    await dbConnect();
+    const doc = await User.findById(currentUser.id);
+    if (!doc || !doc.active) return actionError("User not found");
+    const ok = await bcrypt.compare(data.currentPassword, doc.passwordHash);
+    if (!ok) return actionError("Current password is incorrect");
+    doc.passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
+    doc.forcePasswordChange = false;
+    doc.passwordChangeRequired = false;
+    doc.passwordChangedAt = new Date();
+    doc.failedLoginAttempts = 0;
+    doc.lockedUntil = null;
+    await doc.save();
+    await writeAuditLog({ action: "user.password_change", actor: currentUser, target: doc });
+    return actionOk(undefined);
+  } catch (err) {
+    return actionErrorFrom(err, "Failed to change password");
+  }
 }

@@ -49,12 +49,16 @@ export function BodegaAddStockForm({
     e.preventDefault();
     setLoading(true);
     try {
-      await addBodegaStock({
+      const result = await addBodegaStock({
         productId,
         quantity: Number(form.quantity),
         dateIn: form.dateIn,
         remarks: form.remarks,
       });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`Stock added to ${productName}`);
       setOpen(false);
       setForm({ quantity: "", dateIn: todayIso(), remarks: "" });

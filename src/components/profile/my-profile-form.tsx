@@ -39,7 +39,11 @@ export function MyProfileForm({
     }
     setSavingName(true);
     try {
-      await updateMyProfile({ name: trimmed });
+      const result = await updateMyProfile({ name: trimmed });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Profile updated");
       router.refresh();
     } catch (error) {

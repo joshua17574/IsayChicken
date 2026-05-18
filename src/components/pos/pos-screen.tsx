@@ -3,15 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  Banknote,
-  CreditCard,
   Minus,
   Plus,
-  Printer,
   Receipt as ReceiptIcon,
   Search,
   ShoppingCart,
-  Smartphone,
   Trash2,
   X,
 } from "lucide-react";
@@ -22,14 +18,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
   Select,
@@ -38,22 +26,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Receipt } from "@/components/receipt";
 import {
   ORDER_TYPES,
-  PAYMENT_METHODS,
   ORDER_TYPE_LABELS,
-  PAYMENT_METHOD_LABELS,
   type OrderType,
   type PaymentMethod,
 } from "@/lib/constants";
-import { printThermalReceipt } from "@/lib/thermal-printer";
 import {
   add,
   applyPercent,
   asMoney,
-  fromDecimalString,
   mul,
   sub,
   toDecimalString,
@@ -66,6 +48,11 @@ import type {
   SerializedProduct,
   SerializedSettings,
 } from "@/types";
+
+import { PosPaymentDialog } from "./pos-payment-dialog";
+import { PosProductCard } from "./pos-product-card";
+import { PosReceiptDialog } from "./pos-receipt-dialog";
+import { SummaryRow, moneyInputOrZero } from "./pos-utils";
 
 type CartItem = {
   productId: string;
@@ -232,16 +219,6 @@ export function PosScreen({
     setCart((prev) => prev.filter((c) => c.productId !== id));
   }
 
-  async function handleThermalPrint() {
-    if (!lastOrder) return;
-    try {
-      await printThermalReceipt(lastOrder, settings);
-      toast.success("Receipt sent to thermal printer");
-    } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Thermal print failed");
-    }
-  }
-
   function clearCart() {
     setCart([]);
     setDiscount(0);
@@ -283,7 +260,7 @@ export function PosScreen({
         ? crypto.randomUUID()
         : undefined;
     try {
-      const order = await createOrder({
+      const result = await createOrder({
         items: cart.map((c) => ({
           productId: c.productId,
           name: c.name,
@@ -311,6 +288,11 @@ export function PosScreen({
         taxPercent: settings.taxPercent,
         clientOrderId,
       });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      const order = result.data;
       setLastOrder(order);
       setConfirmOpen(false);
       setReceiptOpen(true);
@@ -365,111 +347,14 @@ export function PosScreen({
             </div>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-              {filteredProducts.map((p) => {
-                const low = p.stock > 0 && p.stock <= p.lowStockAlert;
-                const oos = p.stock <= 0;
-                const qtyInCart = cartQuantityByProduct.get(p.id) ?? 0;
-                const remainingStock = Math.max(0, p.stock - qtyInCart);
-                const ceiling = Math.max(p.lowStockAlert * 4, p.stock, 1);
-                const stockPct = Math.min(100, (remainingStock / ceiling) * 100);
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    onClick={() => addToCart(p)}
-                    disabled={oos || remainingStock === 0}
-                    aria-label={`Add ${p.name} to cart, ${formatCurrency(
-                      p.price,
-                    )}`}
-                    className={cn(
-                      "group relative flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 text-left shadow-sm transition-all duration-200 hover:-translate-y-1 hover:border-brand-300 hover:shadow-lg active:translate-y-0 active:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 focus-visible:ring-offset-2 focus-visible:ring-offset-white",
-                      oos && "cursor-not-allowed opacity-60 hover:translate-y-0",
-                    )}
-                  >
-                    {qtyInCart && qtyInCart > 0 ? (
-                      <span className="animate-pop-in absolute right-2 top-2 z-10 flex h-6 min-w-[24px] items-center justify-center rounded-full bg-brand-600 px-1.5 text-[11px] font-bold text-white shadow-md shadow-brand-600/30 ring-2 ring-white">
-                        ×{qtyInCart}
-                      </span>
-                    ) : null}
-                    <div className="relative mb-2 flex h-24 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-brand-50 to-brand-100/60">
-                      {p.imageUrl ? (
-                        <img
-                          src={p.imageUrl}
-                          alt={p.name}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                      ) : (
-                        <span className="text-4xl transition-transform duration-300 group-hover:scale-110">
-                          🍗
-                        </span>
-                      )}
-                      {oos && (
-                        <Badge
-                          variant="destructive"
-                          className="absolute left-1.5 top-1.5 text-[10px] uppercase tracking-wider"
-                        >
-                          Sold out
-                        </Badge>
-                      )}
-                      {!oos && low && (
-                        <Badge
-                          variant="warning"
-                          className="absolute left-1.5 top-1.5 text-[10px] uppercase tracking-wider"
-                        >
-                          Low
-                        </Badge>
-                      )}
-                      <span
-                        aria-hidden
-                        className="pointer-events-none absolute inset-x-0 bottom-0 flex h-7 translate-y-full items-center justify-center bg-gradient-to-t from-brand-600/95 to-brand-600/0 text-[11px] font-semibold text-white transition-transform duration-300 group-hover:translate-y-0"
-                      >
-                        + Add to cart
-                      </span>
-                    </div>
-                    <p className="line-clamp-2 text-sm font-semibold text-slate-900">
-                      {p.name}
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-muted-foreground">
-                      {p.category}
-                    </p>
-                    <div className="mt-2 flex items-end justify-between">
-                      <span className="text-base font-bold text-brand-700">
-                        {formatCurrency(p.price)}
-                      </span>
-                      <div className="flex flex-col items-end gap-1">
-                        <span
-                          className={cn(
-                            "text-[10px] font-medium",
-                            oos
-                              ? "text-rose-600"
-                              : low
-                              ? "text-amber-600"
-                              : "text-muted-foreground",
-                          )}
-                        >
-                          {remainingStock} left
-                        </span>
-                        <span
-                          aria-hidden
-                          className="block h-1 w-12 overflow-hidden rounded-full bg-slate-100"
-                        >
-                          <span
-                            className={cn(
-                              "block h-full rounded-full transition-all",
-                              oos
-                                ? "bg-rose-400"
-                                : low
-                                ? "bg-amber-500"
-                                : "bg-brand-500",
-                            )}
-                            style={{ width: `${stockPct}%` }}
-                          />
-                        </span>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+              {filteredProducts.map((p) => (
+                <PosProductCard
+                  key={p.id}
+                  product={p}
+                  quantityInCart={cartQuantityByProduct.get(p.id) ?? 0}
+                  onAdd={addToCart}
+                />
+              ))}
             </div>
           )}
         </ScrollArea>
@@ -710,221 +595,32 @@ export function PosScreen({
         </div>
       </Card>
 
-      {/* Payment confirmation dialog */}
-      <Dialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Take payment</DialogTitle>
-          </DialogHeader>
-          <div className="space-y-4">
-            <div>
-              <Label className="text-xs">Payment method</Label>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                {PAYMENT_METHODS.filter(
-                  (m) => settings.paymentMethods[m],
-                ).map((m) => (
-                  <Button
-                    key={m}
-                    type="button"
-                    variant={paymentMethod === m ? "default" : "outline"}
-                    onClick={() => setPaymentMethod(m)}
-                  >
-                    {m === "cash" && <Banknote className="h-4 w-4" />}
-                    {m === "gcash" && <Smartphone className="h-4 w-4" />}
-                    {m === "card" && <CreditCard className="h-4 w-4" />}
-                    {m === "split" && <ReceiptIcon className="h-4 w-4" />}
-                    {PAYMENT_METHOD_LABELS[m]}
-                  </Button>
-                ))}
-              </div>
-            </div>
-            <div className="rounded-lg bg-brand-50 p-3 text-sm">
-              <div className="flex justify-between">
-                <span>Total due</span>
-                <span className="font-bold text-brand-700">
-                  {formatCurrency(total)}
-                </span>
-              </div>
-            </div>
-            {paymentMethod === "split" ? (
-              <div className="space-y-3">
-                <SplitRow
-                  label="Method 1"
-                  value={splitPrimary}
-                  onChange={setSplitPrimary}
-                />
-                <SplitRow
-                  label="Method 2"
-                  value={splitSecondary}
-                  onChange={setSplitSecondary}
-                />
-                <div className="rounded-lg bg-muted/40 p-3 text-xs">
-                  <div className="flex justify-between">
-                    <span>Split total</span>
-                    <span
-                      className={cn(
-                        "font-semibold",
-                        splitTotal !== total
-                          ? "text-rose-600"
-                          : "text-brand-700",
-                      )}
-                    >
-                      {formatCurrency(splitTotal)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Remaining</span>
-                    <span
-                      className={cn(
-                        "font-semibold",
-                        splitTotal !== total
-                          ? "text-rose-600"
-                          : "text-muted-foreground",
-                      )}
-                    >
-                      {formatCurrency(splitTotal >= total ? asMoney(0) : sub(total, splitTotal))}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div>
-                <Label className="text-xs">
-                  Amount received{" "}
-                  {paymentMethod !== "cash" && "(optional)"}
-                </Label>
-                <Input
-                  type="number"
-                  min={0}
-                  value={amountReceived}
-                  onChange={(e) => setAmountReceived(e.target.value)}
-                  placeholder={toDecimalString(total)}
-                  className="h-11 text-base"
-                />
-                {paymentMethod === "cash" && received > 0 && (
-                  <p className="mt-2 text-sm">
-                    Change:{" "}
-                    <span className="font-semibold">
-                      {formatCurrency(change)}
-                    </span>
-                  </p>
-                )}
-              </div>
-            )}
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmOpen(false)}>
-              Cancel
-            </Button>
-            <Button onClick={submitOrder} disabled={submitting} size="lg">
-              {submitting ? "Processing..." : "Complete order"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <PosPaymentDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        total={total}
+        paymentMethod={paymentMethod}
+        onPaymentMethodChange={setPaymentMethod}
+        settings={settings}
+        amountReceived={amountReceived}
+        onAmountReceivedChange={setAmountReceived}
+        received={received}
+        change={change}
+        splitPrimary={splitPrimary}
+        splitSecondary={splitSecondary}
+        onSplitPrimaryChange={setSplitPrimary}
+        onSplitSecondaryChange={setSplitSecondary}
+        splitTotal={splitTotal}
+        onSubmit={submitOrder}
+        submitting={submitting}
+      />
 
-      {/* Receipt preview dialog */}
-      <Dialog open={receiptOpen} onOpenChange={setReceiptOpen}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Order receipt</DialogTitle>
-          </DialogHeader>
-          {lastOrder && <Receipt order={lastOrder} settings={settings} />}
-          <DialogFooter className="no-print">
-            <Button variant="outline" onClick={() => setReceiptOpen(false)}>
-              Close
-            </Button>
-            <Button variant="outline" onClick={handleThermalPrint}>
-              <Printer className="h-4 w-4" /> Thermal
-            </Button>
-            <Button onClick={() => window.print()}>
-              <Printer className="h-4 w-4" /> Print
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
-}
-
-function moneyInputOrZero(value: string) {
-  const trimmed = value.trim();
-  if (!trimmed) return asMoney(0);
-  try {
-    return fromDecimalString(trimmed);
-  } catch {
-    return asMoney(0);
-  }
-}
-
-function SummaryRow({
-  label,
-  value,
-}: {
-  label: string;
-  value: React.ReactNode;
-}) {
-  return (
-    <div className="flex justify-between text-sm">
-      <span className="text-muted-foreground">{label}</span>
-      <span className="font-medium">{value}</span>
-    </div>
-  );
-}
-
-function SplitRow({
-  label,
-  value,
-  onChange,
-}: {
-  label: string;
-  value: { method: Exclude<PaymentMethod, "split">; amount: string };
-  onChange: (v: {
-    method: Exclude<PaymentMethod, "split">;
-    amount: string;
-  }) => void;
-}) {
-  return (
-    <div className="grid grid-cols-[1fr,1fr] gap-2">
-      <div>
-        <Label className="text-xs">{label}</Label>
-        <Select
-          value={value.method}
-          onValueChange={(v) =>
-            onChange({
-              ...value,
-              method: v as Exclude<PaymentMethod, "split">,
-            })
-          }
-        >
-          <SelectTrigger className="h-10">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {(
-              ["cash", "gcash", "card"] as const satisfies readonly Exclude<
-                PaymentMethod,
-                "split"
-              >[]
-            ).map((m) => (
-              <SelectItem key={m} value={m}>
-                {PAYMENT_METHOD_LABELS[m]}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <div>
-        <Label className="text-xs">Amount</Label>
-        <Input
-          type="number"
-          min={0}
-          step="0.01"
-          value={value.amount}
-          onChange={(e) => onChange({ ...value, amount: e.target.value })}
-          className="h-10"
-        />
-      </div>
+      <PosReceiptDialog
+        open={receiptOpen}
+        onOpenChange={setReceiptOpen}
+        order={lastOrder}
+        settings={settings}
+      />
     </div>
   );
 }
