@@ -335,13 +335,17 @@ function findActiveGroupKey(pathname: string): string | null {
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const activeHref = findActiveHref(pathname);
-  const initialOpen = findActiveGroupKey(pathname);
-  const [openGroup, setOpenGroup] = useState<string | null>(initialOpen);
-
-  useEffect(() => {
+  const [openGroup, setOpenGroup] = useState<string | null>(() =>
+    findActiveGroupKey(pathname),
+  );
+  // Adjust state during render when pathname changes, instead of in an effect.
+  // See https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
+  const [lastSyncedPath, setLastSyncedPath] = useState(pathname);
+  if (pathname !== lastSyncedPath) {
+    setLastSyncedPath(pathname);
     const next = findActiveGroupKey(pathname);
     if (next) setOpenGroup(next);
-  }, [pathname]);
+  }
 
   function handleToggle(key: string) {
     setOpenGroup((prev) => (prev === key ? null : key));

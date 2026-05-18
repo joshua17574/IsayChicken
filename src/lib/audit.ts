@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 
 import { dbConnect } from "@/lib/mongodb";
+import { getTrustedClientIp } from "@/lib/trusted-ip";
 import AuditLog, { type AuditAction } from "@/models/AuditLog";
 
 type AuditActor = {
@@ -32,11 +33,10 @@ export async function logAudit({
   metadata = {},
 }: AuditInput) {
   await dbConnect();
+  // Mirror login-rate-limit.ts: any caller can spoof x-forwarded-for/x-real-ip,
+  // so we only honor them when TRUST_PROXY_HEADERS is explicitly enabled.
   const headerStore = await headers();
-  const ip =
-    headerStore.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    headerStore.get("x-real-ip") ||
-    null;
+  const ip = getTrustedClientIp(headerStore);
 
   await AuditLog.create({
     action,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 
+import { createPdf } from "@/app/api/reports/export/pdf";
 import { getCurrentUser } from "@/lib/auth";
 import { getActiveBranchId } from "@/lib/branch";
 import { toDecimalString } from "@/lib/money";
@@ -35,37 +36,8 @@ function csvEscape(value: unknown): string {
   return str;
 }
 
-function pdfText(value: unknown): string {
-  return String(value ?? "").replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
-}
-
 function moneyCell(value: unknown) {
   return typeof value === "number" ? toDecimalString(value) : "0.00";
-}
-
-function createPdf(lines: string[]) {
-  const text = lines.slice(0, 55).map((line) => `(${pdfText(line)}) Tj T*`).join("\n");
-  const stream = `BT\n/F1 10 Tf\n13 TL\n40 760 Td\n${text}\nET`;
-  const objects = [
-    "1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n",
-    "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n",
-    "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>\nendobj\n",
-    "4 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n",
-    `5 0 obj\n<< /Length ${Buffer.byteLength(stream)} >>\nstream\n${stream}\nendstream\nendobj\n`,
-  ];
-  let body = "%PDF-1.4\n";
-  const offsets = [0];
-  for (const obj of objects) {
-    offsets.push(Buffer.byteLength(body));
-    body += obj;
-  }
-  const xrefAt = Buffer.byteLength(body);
-  body += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
-  for (const offset of offsets.slice(1)) {
-    body += `${String(offset).padStart(10, "0")} 00000 n \n`;
-  }
-  body += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF`;
-  return body;
 }
 
 export async function GET(req: NextRequest) {

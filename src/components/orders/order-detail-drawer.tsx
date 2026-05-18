@@ -84,16 +84,15 @@ export function OrderDetailDrawer({
 }) {
   const router = useRouter();
   const [order, setOrder] = useState<SerializedOrder | null>(null);
-  const [loading, setLoading] = useState(false);
   const [advancing, setAdvancing] = useState(false);
+  // Loading is derived: while the drawer is open with an orderId but we
+  // haven't loaded the corresponding order yet, we're loading. This avoids
+  // synchronously calling setLoading(true) from the effect body.
+  const loading = open && !!orderId && order?.id !== orderId;
 
   useEffect(() => {
+    if (!open || !orderId) return;
     let cancelled = false;
-    if (!open || !orderId) {
-      setOrder(null);
-      return;
-    }
-    setLoading(true);
     getOrder(orderId)
       .then((o) => {
         if (!cancelled) setOrder(o);
@@ -101,12 +100,12 @@ export function OrderDetailDrawer({
       .catch((err) => {
         const message = err instanceof Error ? err.message : "Failed to load order";
         if (!cancelled) toast.error(message);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
       });
+    // Reset state on cleanup (drawer close / different order) so the next open
+    // doesn't briefly flash stale data while the new order is loading.
     return () => {
       cancelled = true;
+      setOrder(null);
     };
   }, [orderId, open]);
 
