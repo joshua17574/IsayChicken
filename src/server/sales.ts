@@ -381,6 +381,7 @@ export async function createSale(
         name: product.name,
         category: product.category,
         price: product.price,
+        cost: product.cost ?? 0,
         stock: product.stock,
         available: product.available,
       })),

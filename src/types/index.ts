@@ -4,6 +4,9 @@ import type {
   OrderType,
   PaymentMethod,
   PaymentStatus,
+  ProductType,
+  ProductUnit,
+  PurchaseStatus,
   Role,
 } from "@/lib/constants";
 
@@ -55,8 +58,13 @@ export type SerializedCategory = {
 export type SerializedProduct = {
   id: string;
   name: string;
+  productCode: string;
   category: string;
   categoryId?: string | null;
+  productType: ProductType;
+  unit: ProductUnit;
+  isRawMaterial: boolean;
+  isFinishedGood: boolean;
   price: number;
   cost: number;
   stock: number;
@@ -152,15 +160,29 @@ export type SerializedInventoryLog = {
 };
 
 export type SerializedPurchaseItem = {
+  productId: string | null;
+  productCode: string;
   name: string;
+  unit: ProductUnit;
+  orderedQuantity: number;
+  receivedQuantity: number;
+  varianceQuantity: number;
   quantity: number;
   unitPrice: number;
+  unitCost: number;
   subtotal: number;
 };
 
 export type SerializedPurchaseBatch = {
   id: string;
   date: string;
+  supplierId: string | null;
+  supplierName: string;
+  drNumber: string;
+  status: PurchaseStatus;
+  receivedDate: string | null;
+  receivedById: string | null;
+  receivedByName: string;
   items: SerializedPurchaseItem[];
   totalItems: number;
   totalAmount: number;
@@ -169,12 +191,30 @@ export type SerializedPurchaseBatch = {
   updatedAt: string;
 };
 
+export type SerializedDeliveryItem = {
+  productId: string | null;
+  productCode: string;
+  name: string;
+  unit: ProductUnit;
+  orderedQuantity: number;
+  receivedQuantity: number;
+  varianceQuantity: number;
+  unitCost: number;
+  subtotal: number;
+};
+
 export type SerializedDelivery = {
   id: string;
   supplierId: string | null;
   supplierName: string;
   deliveryCode: string;
   receiptNumber: string;
+  drNumber: string;
+  status: PurchaseStatus;
+  receivedDate: string | null;
+  receivedById: string | null;
+  receivedByName: string;
+  items: SerializedDeliveryItem[];
   totalBags: number;
   totalKilos: number;
   totalPieces: number;
@@ -185,8 +225,17 @@ export type SerializedDelivery = {
   updatedAt: string;
 };
 
+export type SerializedSliceRecordOutput = {
+  productId: string | null;
+  productName: string;
+  quantityProduced: number;
+  unit: ProductUnit;
+  costPerUnit: number;
+};
+
 export type SerializedSliceRecord = {
   id: string;
+  productionNumber: string;
   mainProductId: string | null;
   mainProductName: string;
   slicedProductId: string | null;
@@ -199,6 +248,15 @@ export type SerializedSliceRecord = {
   kilos: number;
   bags: number;
   butal: number;
+  rawUnitCost: number;
+  rawTotalCost: number;
+  marinadeCost: number;
+  packagingCost: number;
+  laborCost: number;
+  otherCost: number;
+  totalProductionCost: number;
+  costPerUnit: number;
+  outputs: SerializedSliceRecordOutput[];
   slicingDate: string;
   createdAt: string;
   updatedAt: string;
@@ -237,7 +295,9 @@ export type SerializedSaleItem = {
   category: string;
   quantity: number;
   price: number;
+  cost: number;
   lineTotal: number;
+  lineCost: number;
   remarks?: string;
 };
 

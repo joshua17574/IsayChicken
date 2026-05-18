@@ -15,6 +15,7 @@ export type TrustedSaleProduct = {
   name: string;
   category: string;
   price: number;
+  cost: number;
   stock: number;
   available: boolean;
 };
@@ -25,7 +26,9 @@ export type TrustedSaleItem = {
   category: string;
   quantity: number;
   price: number;
+  cost: number;
   lineTotal: number;
+  lineCost: number;
   remarks: string;
 };
 
@@ -59,13 +62,16 @@ export function buildTrustedSaleTotals({
       throw new Error(`${product.name} has insufficient stock`);
     }
 
+    const cost = asMoney(product.cost ?? 0);
     return {
       productId: product.id,
       productName: product.name,
       category: product.category,
       quantity,
       price: asMoney(product.price),
+      cost,
       lineTotal: mul(product.price, quantity),
+      lineCost: mul(cost, quantity),
       remarks: item.remarks ?? "",
     };
   });

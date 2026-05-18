@@ -1,30 +1,70 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import {
+  PRODUCT_UNITS,
+  PURCHASE_STATUSES,
+  type PurchaseStatus,
+} from "@/lib/constants";
 import { add, moneySchema, mul } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
+import {
+  sessionOptions,
+  withOptionalTransaction,
+} from "@/lib/mongodb-transaction";
 import { serializePurchaseBatch } from "@/lib/serializers";
+import InventoryLog from "@/models/InventoryLog";
+import Product from "@/models/Product";
 import PurchaseBatch from "@/models/PurchaseBatch";
+import Supplier from "@/models/Supplier";
 import type { SerializedPurchaseBatch } from "@/types";
 
 const moneyInputSchema = z.coerce.number().pipe(moneySchema);
 
 const itemSchema = z.object({
+  productId: z.string().optional().default(""),
+  productCode: z.string().optional().default(""),
   name: z.string().min(1, "Item name is required"),
-  quantity: z.coerce.number().min(0),
-  unitPrice: moneyInputSchema,
+  unit: z.enum(PRODUCT_UNITS).optional().default("piece"),
+  orderedQuantity: z.coerce.number().min(0).optional(),
+  receivedQuantity: z.coerce.number().min(0).optional(),
+  quantity: z.coerce.number().min(0).optional(),
+  unitPrice: moneyInputSchema.optional(),
+  unitCost: moneyInputSchema.optional(),
 });
 
 const schema = z.object({
   date: z.string().min(1, "Date is required"),
+  supplierId: z.string().optional().default(""),
+  supplierName: z.string().optional().default(""),
+  drNumber: z.string().optional().default(""),
+  status: z.enum(PURCHASE_STATUSES).optional().default("pending_receiving"),
   items: z.array(itemSchema).min(1, "At least one item is required"),
   notes: z.string().optional().default(""),
 });
 
-export type PurchaseBatchFormInput = z.infer<typeof schema>;
+const receiveItemSchema = z.object({
+  index: z.coerce.number().int().min(0),
+  receivedQuantity: z.coerce.number().min(0),
+  unitCost: moneyInputSchema.optional(),
+});
+
+const receiveSchema = z.object({
+  items: z.array(receiveItemSchema).min(1, "At least one item is required"),
+  receivedDate: z.string().optional().default(""),
+  status: z
+    .enum(["received", "partial"])
+    .optional()
+    .default("received"),
+});
+
+export type PurchaseReceiveInput = z.input<typeof receiveSchema>;
+
+export type PurchaseBatchFormInput = z.input<typeof schema>;
 
 export type PurchaseFilter = {
   dateFrom?: string;
@@ -83,20 +123,64 @@ function buildFilter(filter: PurchaseFilter): Record<string, unknown> {
   return where;
 }
 
-function computeTotals(items: { quantity: number; unitPrice: number }[]) {
-  let totalItems = 0;
-  const normalized = items.map((item) => {
-    const quantity = Math.max(0, Number(item.quantity) || 0);
-    const unitPrice = moneyInputSchema.parse(item.unitPrice);
-    const subtotal = mul(unitPrice, quantity);
-    totalItems += quantity;
-    return { quantity, unitPrice, subtotal };
-  });
+function normalizeItem(item: z.infer<typeof itemSchema>) {
+  const orderedQuantity = Math.max(
+    0,
+    Number(item.orderedQuantity ?? item.quantity ?? 0) || 0,
+  );
+  const receivedQuantity = Math.max(
+    0,
+    Number(item.receivedQuantity ?? 0) || 0,
+  );
+  const unitCost = moneyInputSchema.parse(item.unitCost ?? item.unitPrice ?? 0);
+  const unitPrice = moneyInputSchema.parse(item.unitPrice ?? item.unitCost ?? 0);
+  const subtotal = mul(unitCost, orderedQuantity);
+  return {
+    productId:
+      item.productId && Types.ObjectId.isValid(item.productId)
+        ? new Types.ObjectId(item.productId)
+        : null,
+    productCode: (item.productCode ?? "").trim(),
+    name: item.name,
+    unit: item.unit ?? "piece",
+    orderedQuantity,
+    receivedQuantity,
+    varianceQuantity: receivedQuantity - orderedQuantity,
+    quantity: orderedQuantity,
+    unitPrice,
+    unitCost,
+    subtotal,
+  };
+}
+
+function computeTotals(items: z.infer<typeof itemSchema>[]) {
+  const normalized = items.map(normalizeItem);
+  const totalItems = normalized.reduce(
+    (sum, item) => sum + item.orderedQuantity,
+    0,
+  );
   return {
     totalItems,
     totalAmount: add(...normalized.map((item) => item.subtotal)),
     normalized,
   };
+}
+
+async function resolvePurchaseSupplier(input: {
+  supplierId?: string;
+  supplierName?: string;
+}): Promise<{ id: Types.ObjectId | null; name: string }> {
+  if (input.supplierId && Types.ObjectId.isValid(input.supplierId)) {
+    const supplier = await Supplier.findById(input.supplierId).lean();
+    if (supplier) {
+      return {
+        id: new Types.ObjectId(input.supplierId),
+        name: supplier.name,
+      };
+    }
+  }
+  const name = (input.supplierName ?? "").trim();
+  return { id: null, name };
 }
 
 export async function listPurchaseBatchesPaged({
@@ -181,19 +265,17 @@ export async function createPurchaseBatch(
       return { ok: false, error: "Invalid date" };
     }
     const { totalItems, totalAmount, normalized } = computeTotals(data.items);
-    const items = normalized.map((computed, idx) => {
-      const item = data.items[idx];
-      if (!item) throw new Error("Purchase item was not normalized");
-      return {
-        name: item.name,
-        quantity: computed.quantity,
-        unitPrice: computed.unitPrice,
-        subtotal: computed.subtotal,
-      };
+    const supplier = await resolvePurchaseSupplier({
+      supplierId: data.supplierId,
+      supplierName: data.supplierName,
     });
     const doc = await PurchaseBatch.create({
       date,
-      items,
+      supplierId: supplier.id,
+      supplierName: supplier.name,
+      drNumber: data.drNumber.trim(),
+      status: data.status,
+      items: normalized,
       totalItems,
       totalAmount,
       notes: data.notes,
@@ -220,17 +302,21 @@ export async function updatePurchaseBatch(
       return { ok: false, error: "Invalid date" };
     }
     const { totalItems, totalAmount, normalized } = computeTotals(data.items);
-    existing.date = date;
-    existing.items = normalized.map((computed, idx) => {
-      const item = data.items[idx];
-      if (!item) throw new Error("Purchase item was not normalized");
-      return {
-        name: item.name,
-        quantity: computed.quantity,
-        unitPrice: computed.unitPrice,
-        subtotal: computed.subtotal,
-      };
+    const supplier = await resolvePurchaseSupplier({
+      supplierId: data.supplierId,
+      supplierName: data.supplierName,
     });
+    existing.date = date;
+    existing.supplierId = supplier.id;
+    existing.supplierName = supplier.name;
+    existing.drNumber = data.drNumber.trim();
+    if (
+      existing.status !== "received" &&
+      existing.status !== "partial"
+    ) {
+      existing.status = data.status;
+    }
+    existing.items = normalized;
     existing.totalItems = totalItems;
     existing.totalAmount = totalAmount;
     existing.notes = data.notes;
@@ -239,6 +325,115 @@ export async function updatePurchaseBatch(
     return { ok: true, batch: serializePurchaseBatch(existing.toObject() as never) };
   } catch (err) {
     return { ok: false, error: mutationErrorMessage(err, "Failed to update purchase batch") };
+  }
+}
+
+export async function receivePurchaseBatch(
+  id: string,
+  input: PurchaseReceiveInput,
+): Promise<PurchaseMutationResult> {
+  try {
+    const user = await requireUser(["admin", "manager"]);
+    const data = receiveSchema.parse(input);
+    await dbConnect();
+    let result: SerializedPurchaseBatch | null = null;
+    let notFound = false;
+    let conflictError: string | null = null;
+
+    await withOptionalTransaction(async (session) => {
+      const batch = await PurchaseBatch.findById(id).session(session);
+      if (!batch) {
+        notFound = true;
+        return;
+      }
+      if (batch.status === "received" || batch.status === "cancelled") {
+        conflictError = `Purchase batch is already ${batch.status}`;
+        return;
+      }
+
+      const receivedDate =
+        data.receivedDate && !Number.isNaN(new Date(data.receivedDate).getTime())
+          ? new Date(data.receivedDate)
+          : new Date();
+
+      let hasShortage = false;
+      let totalAmount = 0;
+      const drNumber = batch.drNumber || String(batch._id);
+
+      for (const update of data.items) {
+        const item = batch.items[update.index];
+        if (!item) throw new Error(`Item ${update.index} not found in batch`);
+        const ordered = item.orderedQuantity ?? item.quantity ?? 0;
+        const received = Math.max(0, Math.floor(Number(update.receivedQuantity) || 0));
+        const unitCost = moneyInputSchema.parse(
+          update.unitCost ?? item.unitCost ?? item.unitPrice ?? 0,
+        );
+        item.receivedQuantity = received;
+        item.varianceQuantity = received - ordered;
+        item.unitCost = unitCost;
+        if (!item.unitPrice) item.unitPrice = unitCost;
+        item.subtotal = mul(unitCost, ordered);
+        totalAmount += mul(unitCost, ordered);
+        if (received < ordered) hasShortage = true;
+        if (item.productId && received > 0) {
+          const productId =
+            item.productId instanceof Types.ObjectId
+              ? item.productId
+              : new Types.ObjectId(String(item.productId));
+          const product = await Product.findById(productId).session(session);
+          if (!product) {
+            throw new Error(`Product not found for "${item.name}"`);
+          }
+          const previousStock = product.stock;
+          product.stock = previousStock + received;
+          product.cost = unitCost;
+          if (product.stock > 0 && !product.available) product.available = true;
+          await product.save(sessionOptions(session));
+          await InventoryLog.create(
+            [
+              {
+                productId: product._id,
+                productName: product.name,
+                action: "stock-in",
+                quantity: received,
+                previousStock,
+                newStock: product.stock,
+                reason: `Receiving DR ${drNumber}`,
+                userId: user.id || null,
+                userName: user.name,
+                branchId: product.branchId,
+              },
+            ],
+            sessionOptions(session),
+          );
+        }
+      }
+
+      const finalStatus: PurchaseStatus = hasShortage ? "partial" : "received";
+      batch.status = data.status === "partial" ? "partial" : finalStatus;
+      batch.receivedDate = receivedDate;
+      batch.receivedBy = user.id ? new Types.ObjectId(user.id) : null;
+      batch.receivedByName = user.name;
+      batch.totalAmount = totalAmount;
+      await batch.save(sessionOptions(session));
+      result = serializePurchaseBatch(batch.toObject() as never);
+    });
+
+    if (notFound || !result) {
+      return {
+        ok: false,
+        error: conflictError ?? "Purchase batch not found",
+      };
+    }
+    revalidatePath("/purchases");
+    revalidatePath("/inventory");
+    revalidatePath("/products");
+    return { ok: true, batch: result };
+  } catch (err) {
+    return {
+      ok: false,
+      error: mutationErrorMessage(err, "Failed to receive purchase batch"),
+    };
   }
 }
 

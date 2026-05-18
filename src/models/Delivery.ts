@@ -1,5 +1,23 @@
-import { Schema, model, models, type Model, type Types } from "mongoose";
+import { Schema, Types, model, models, type Model } from "mongoose";
+import {
+  PRODUCT_UNITS,
+  PURCHASE_STATUSES,
+  type ProductUnit,
+  type PurchaseStatus,
+} from "@/lib/constants";
 import { moneyField } from "@/lib/money";
+
+export interface DeliveryItemDoc {
+  productId: Types.ObjectId | string | null;
+  productCode: string;
+  name: string;
+  unit: ProductUnit;
+  orderedQuantity: number;
+  receivedQuantity: number;
+  varianceQuantity: number;
+  unitCost: number;
+  subtotal: number;
+}
 
 export interface DeliveryDoc {
   _id: string;
@@ -7,6 +25,12 @@ export interface DeliveryDoc {
   supplierName: string;
   deliveryCode: string;
   receiptNumber: string;
+  drNumber: string;
+  status: PurchaseStatus;
+  receivedDate?: Date | null;
+  receivedBy?: Types.ObjectId | string | null;
+  receivedByName: string;
+  items: DeliveryItemDoc[];
   totalBags: number;
   totalKilos: number;
   totalPieces: number;
@@ -16,6 +40,30 @@ export interface DeliveryDoc {
   createdAt: Date;
   updatedAt: Date;
 }
+
+const DeliveryItemSchema = new Schema<DeliveryItemDoc>(
+  {
+    productId: {
+      type: Schema.Types.ObjectId,
+      ref: "Product",
+      default: null,
+    },
+    productCode: { type: String, default: "", trim: true },
+    name: { type: String, required: true, trim: true },
+    unit: {
+      type: String,
+      enum: PRODUCT_UNITS,
+      default: "piece",
+      required: true,
+    },
+    orderedQuantity: { type: Number, required: true, min: 0, default: 0 },
+    receivedQuantity: { type: Number, required: true, min: 0, default: 0 },
+    varianceQuantity: { type: Number, required: true, default: 0 },
+    unitCost: moneyField({ required: true, default: 0 }),
+    subtotal: moneyField({ required: true, default: 0 }),
+  },
+  { _id: false },
+);
 
 const DeliverySchema = new Schema<DeliveryDoc>(
   {
@@ -27,6 +75,18 @@ const DeliverySchema = new Schema<DeliveryDoc>(
     supplierName: { type: String, required: true, trim: true, index: true },
     deliveryCode: { type: String, default: "", trim: true, index: true },
     receiptNumber: { type: String, default: "", trim: true, index: true },
+    drNumber: { type: String, default: "", trim: true, index: true },
+    status: {
+      type: String,
+      enum: PURCHASE_STATUSES,
+      default: "pending_receiving",
+      required: true,
+      index: true,
+    },
+    receivedDate: { type: Date, default: null },
+    receivedBy: { type: Schema.Types.ObjectId, ref: "User", default: null },
+    receivedByName: { type: String, default: "" },
+    items: { type: [DeliveryItemSchema], default: [] },
     totalBags: { type: Number, required: true, min: 0, default: 0 },
     totalKilos: { type: Number, required: true, min: 0, default: 0 },
     totalPieces: { type: Number, required: true, min: 0, default: 0 },
