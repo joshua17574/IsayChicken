@@ -110,6 +110,8 @@ export default async function PurchasesPage({
         <CardContent className="p-4">
           <PurchasesTable
             batches={list.items}
+            suppliers={suppliers}
+            canManage={canManage}
             totalItems={summary.totalItems}
             grandTotal={summary.grandTotal}
           />

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { DeliveryForm } from "@/components/deliveries/delivery-form";
+import { ReceiveDeliveryDialog } from "@/components/deliveries/receive-delivery-dialog";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -207,6 +208,7 @@ export function DeliveriesTable({
                     <DeliveryViewDialog delivery={delivery} />
                     {canManage ? (
                       <>
+                        <ReceiveDeliveryDialog delivery={delivery} />
                         <DeliveryForm
                           delivery={delivery}
                           suppliers={suppliers}
