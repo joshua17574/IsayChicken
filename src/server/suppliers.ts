@@ -27,6 +27,19 @@ export type SupplierListResult = {
   totalPages: number;
 };
 
+export type SupplierMutationResult =
+  | { ok: true; supplier: SerializedSupplier }
+  | { ok: false; error: string };
+
+export type SupplierDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 export async function listSuppliers(): Promise<SerializedSupplier[]> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
@@ -79,32 +92,59 @@ export async function getSupplier(
   return doc ? serializeSupplier(doc as never) : null;
 }
 
-export async function createSupplier(input: SupplierFormInput) {
-  await requireUser(["admin", "manager"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const doc = await Supplier.create(data);
-  revalidatePath("/suppliers");
-  return serializeSupplier(doc.toObject() as never);
-}
-
-export async function updateSupplier(id: string, input: SupplierFormInput) {
-  await requireUser(["admin", "manager"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const doc = await Supplier.findByIdAndUpdate(id, data, { new: true });
-  if (!doc) throw new Error("Supplier not found");
-  revalidatePath("/suppliers");
-  return serializeSupplier(doc.toObject() as never);
-}
-
-export async function deleteSupplier(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
-  await dbConnect();
-  const deliveries = await Delivery.countDocuments({ supplier: id });
-  if (deliveries > 0) {
-    throw new Error("Supplier is used by historical records and cannot be deleted");
+export async function createSupplier(
+  input: SupplierFormInput,
+): Promise<SupplierMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const doc = await Supplier.create(data);
+    revalidatePath("/suppliers");
+    return { ok: true, supplier: serializeSupplier(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create supplier") };
   }
-  await Supplier.findByIdAndDelete(id);
-  revalidatePath("/suppliers");
+}
+
+export async function updateSupplier(
+  id: string,
+  input: SupplierFormInput,
+): Promise<SupplierMutationResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const doc = await Supplier.findByIdAndUpdate(id, data, { new: true });
+    if (!doc) return { ok: false, error: "Supplier not found" };
+    revalidatePath("/suppliers");
+    return { ok: true, supplier: serializeSupplier(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update supplier") };
+  }
+}
+
+export async function deleteSupplier(
+  id: string,
+): Promise<SupplierDeleteResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    await dbConnect();
+    const deleted = await Supplier.findByIdAndDelete(id);
+    if (!deleted) {
+      return { ok: true };
+    }
+    // Cascade-clear supplier reference on historical deliveries so the
+    // supplier is truly removed from MongoDB. Denormalized supplierName is
+    // preserved on Delivery documents for audit/reporting.
+    await Delivery.updateMany(
+      { supplier: deleted._id },
+      { $set: { supplier: null } },
+    );
+    revalidatePath("/suppliers");
+    revalidatePath("/deliveries");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete supplier") };
+  }
 }

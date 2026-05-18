@@ -29,7 +29,11 @@ export function DeleteUserButton({
     if (!ok) return;
     setLoading(true);
     try {
-      await deleteUser(userId);
+      const result = await deleteUser(userId);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`${userName} deleted`);
       router.refresh();
     } catch (err) {

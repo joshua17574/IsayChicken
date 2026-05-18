@@ -40,7 +40,11 @@ export function SalesHistoryTable({
     if (!window.confirm(`Delete sale ${sale.receiptNumber}?`)) return;
     setDeletingId(sale.id);
     try {
-      await deleteSale(sale.id);
+      const result = await deleteSale(sale.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Sale deleted");
       router.refresh();
     } catch (err) {

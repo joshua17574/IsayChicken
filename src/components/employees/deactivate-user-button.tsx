@@ -27,7 +27,11 @@ export function DeactivateUserButton({
     if (!ok) return;
     setLoading(true);
     try {
-      await deactivateUser(userId);
+      const result = await deactivateUser(userId);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`${userName} deactivated`);
       router.refresh();
     } catch (err) {

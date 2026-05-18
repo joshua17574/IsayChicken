@@ -107,7 +107,11 @@ export function DeliveriesTable({
     if (!window.confirm("Delete this delivery?")) return;
     setDeletingId(delivery.id);
     try {
-      await deleteDelivery(delivery.id);
+      const result = await deleteDelivery(delivery.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Delivery deleted");
       router.refresh();
     } catch (err) {

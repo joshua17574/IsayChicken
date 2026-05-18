@@ -34,7 +34,11 @@ export function StandardPacksTable({
     if (!window.confirm("Delete this standard pack?")) return;
     setDeletingId(pack.id);
     try {
-      await deleteStandardPack(pack.id);
+      const result = await deleteStandardPack(pack.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Standard pack deleted");
       router.refresh();
     } catch (err) {

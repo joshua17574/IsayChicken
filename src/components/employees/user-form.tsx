@@ -50,18 +50,19 @@ export function UserForm({
     e.preventDefault();
     setLoading(true);
     try {
-      if (user) {
-        await updateUser(user.id, form);
-        toast.success("User updated");
-      } else {
-        if (form.password.length < 3) {
-          toast.error("Password must be at least 3 characters");
-          setLoading(false);
-          return;
-        }
-        await createUser(form);
-        toast.success("User created");
+      if (!user && form.password.length < 3) {
+        toast.error("Password must be at least 3 characters");
+        setLoading(false);
+        return;
       }
+      const result = user
+        ? await updateUser(user.id, form)
+        : await createUser(form);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(user ? "User updated" : "User created");
       setOpen(false);
       router.refresh();
     } catch (err) {

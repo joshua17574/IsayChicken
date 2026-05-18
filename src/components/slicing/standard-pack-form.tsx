@@ -83,13 +83,14 @@ export function StandardPackForm({
         standardSlice: Number(standardSlice) || 0,
         chickenSizeType: (chickenSizeType || "-").trim(),
       };
-      if (pack) {
-        await updateStandardPack(pack.id, payload);
-        toast.success("Standard pack updated");
-      } else {
-        await createStandardPack(payload);
-        toast.success("Standard pack added");
+      const result = pack
+        ? await updateStandardPack(pack.id, payload)
+        : await createStandardPack(payload);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      toast.success(pack ? "Standard pack updated" : "Standard pack added");
       setOpen(false);
       router.refresh();
     } catch (err) {

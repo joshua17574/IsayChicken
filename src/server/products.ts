@@ -50,6 +50,19 @@ export type ProductListResult = {
   totalPages: number;
 };
 
+export type ProductMutationResult =
+  | { ok: true; product: SerializedProduct }
+  | { ok: false; error: string };
+
+export type ProductDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 export async function listProductsPaged({
   category = "",
   search = "",
@@ -208,147 +221,186 @@ export async function getProduct(id: string): Promise<SerializedProduct | null> 
 
 export async function createProduct(
   input: ProductFormInput,
-): Promise<SerializedProduct> {
-  const user = await requireUser(["admin", "manager"]);
-  const data = productSchema.parse(input);
-  await dbConnect();
-  const branchId = await getActiveBranchId();
-  let created: unknown = null;
-  await withOptionalTransaction(async (session) => {
-    await Category.updateOne(
-      { name: data.category },
-      { $setOnInsert: { name: data.category, active: true } },
-      { upsert: true, ...sessionOptions(session) },
-    );
-    const [doc] = await Product.create([{ ...data, branchId }], sessionOptions(session));
-    if (!doc) throw new Error("Product was not created");
-    await logAudit({
-      action: "product.create",
-      actor: user,
-      entity: "product",
-      entityId: String(doc._id),
-      after: data,
-    });
-    if (data.stock > 0) {
-      await InventoryLog.create(
-        [
-          {
-            productId: doc._id,
-            productName: doc.name,
-            action: "stock-in",
-            quantity: data.stock,
-            previousStock: 0,
-            newStock: data.stock,
-            reason: "Initial stock",
-            userId: user.id || null,
-            userName: user.name,
-            branchId,
-          },
-        ],
-        sessionOptions(session),
+): Promise<ProductMutationResult> {
+  try {
+    const user = await requireUser(["admin", "manager"]);
+    const data = productSchema.parse(input);
+    await dbConnect();
+    const branchId = await getActiveBranchId();
+    let created: unknown = null;
+    await withOptionalTransaction(async (session) => {
+      await Category.updateOne(
+        { name: data.category },
+        { $setOnInsert: { name: data.category, active: true } },
+        { upsert: true, ...sessionOptions(session) },
       );
+      const [doc] = await Product.create([{ ...data, branchId }], sessionOptions(session));
+      if (!doc) throw new Error("Product was not created");
+      await logAudit({
+        action: "product.create",
+        actor: user,
+        entity: "product",
+        entityId: String(doc._id),
+        after: data,
+      });
+      if (data.stock > 0) {
+        await InventoryLog.create(
+          [
+            {
+              productId: doc._id,
+              productName: doc.name,
+              action: "stock-in",
+              quantity: data.stock,
+              previousStock: 0,
+              newStock: data.stock,
+              reason: "Initial stock",
+              userId: user.id || null,
+              userName: user.name,
+              branchId,
+            },
+          ],
+          sessionOptions(session),
+        );
+      }
+      created = doc.toObject();
+    });
+    revalidatePath("/products");
+    revalidatePath("/inventory");
+    if (!created) {
+      return { ok: false, error: "Product was not created" };
     }
-    created = doc.toObject();
-  });
-  revalidatePath("/products");
-  revalidatePath("/inventory");
-  return serializeProduct(created as never);
+    return { ok: true, product: serializeProduct(created as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create product") };
+  }
 }
 
 export async function updateProduct(
   id: string,
   input: ProductFormInput,
-): Promise<SerializedProduct> {
-  const user = await requireUser(["admin", "manager"]);
-  const data = productSchema.parse(input);
-  await dbConnect();
-  const branchId = await getActiveBranchId();
-  let saved: unknown = null;
-  await withOptionalTransaction(async (session) => {
-    const existing = await Product.findOne({ _id: id, branchId }).session(session);
-    if (!existing) throw new Error("Product not found");
+): Promise<ProductMutationResult> {
+  try {
+    const user = await requireUser(["admin", "manager"]);
+    const data = productSchema.parse(input);
+    await dbConnect();
+    const branchId = await getActiveBranchId();
+    let saved: unknown = null;
+    let notFound = false;
+    await withOptionalTransaction(async (session) => {
+      const existing = await Product.findOne({ _id: id, branchId }).session(session);
+      if (!existing) {
+        notFound = true;
+        return;
+      }
 
-    const before = {
-      name: existing.name,
-      category: existing.category,
-      price: existing.price,
-      cost: existing.cost,
-      stock: existing.stock,
-      lowStockAlert: existing.lowStockAlert,
-      available: existing.available,
-    };
-    const previousStock = existing.stock;
-    existing.name = data.name;
-    existing.category = data.category;
-    existing.price = data.price;
-    existing.cost = data.cost;
-    existing.stock = data.stock;
-    existing.lowStockAlert = data.lowStockAlert;
-    existing.imageUrl = data.imageUrl;
-    existing.available = data.available;
-    existing.description = data.description;
-    await existing.save(sessionOptions(session));
-    await logAudit({
-      action: "product.update",
-      actor: user,
-      entity: "product",
-      entityId: String(existing._id),
-      before,
-      after: data,
+      const before = {
+        name: existing.name,
+        category: existing.category,
+        price: existing.price,
+        cost: existing.cost,
+        stock: existing.stock,
+        lowStockAlert: existing.lowStockAlert,
+        available: existing.available,
+      };
+      const previousStock = existing.stock;
+      existing.name = data.name;
+      existing.category = data.category;
+      existing.price = data.price;
+      existing.cost = data.cost;
+      existing.stock = data.stock;
+      existing.lowStockAlert = data.lowStockAlert;
+      existing.imageUrl = data.imageUrl;
+      existing.available = data.available;
+      existing.description = data.description;
+      await existing.save(sessionOptions(session));
+      await logAudit({
+        action: "product.update",
+        actor: user,
+        entity: "product",
+        entityId: String(existing._id),
+        before,
+        after: data,
+      });
+
+      await Category.updateOne(
+        { name: data.category },
+        { $setOnInsert: { name: data.category, active: true } },
+        { upsert: true, ...sessionOptions(session) },
+      );
+
+      if (previousStock !== data.stock) {
+        await InventoryLog.create(
+          [
+            {
+              productId: existing._id,
+              productName: existing.name,
+              action: "adjustment",
+              quantity: data.stock - previousStock,
+              previousStock,
+              newStock: data.stock,
+              reason: "Manual update via product form",
+              userId: user.id || null,
+              userName: user.name,
+              branchId,
+            },
+          ],
+          sessionOptions(session),
+        );
+      }
+      saved = existing.toObject();
     });
 
-    await Category.updateOne(
-      { name: data.category },
-      { $setOnInsert: { name: data.category, active: true } },
-      { upsert: true, ...sessionOptions(session) },
-    );
-
-    if (previousStock !== data.stock) {
-      await InventoryLog.create(
-        [
-          {
-            productId: existing._id,
-            productName: existing.name,
-            action: "adjustment",
-            quantity: data.stock - previousStock,
-            previousStock,
-            newStock: data.stock,
-            reason: "Manual update via product form",
-            userId: user.id || null,
-            userName: user.name,
-            branchId,
-          },
-        ],
-        sessionOptions(session),
-      );
+    if (notFound || !saved) {
+      return { ok: false, error: "Product not found" };
     }
-    saved = existing.toObject();
-  });
-
-  revalidatePath("/products");
-  revalidatePath("/inventory");
-  return serializeProduct(saved as never);
+    revalidatePath("/products");
+    revalidatePath("/inventory");
+    return { ok: true, product: serializeProduct(saved as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update product") };
+  }
 }
 
-export async function deleteProduct(id: string): Promise<void> {
-  const user = await requireUser(["admin", "manager"]);
-  await dbConnect();
-  const branchId = await getActiveBranchId();
-  const [orders, sales, sliceRecords, standardPacks] = await Promise.all([
-    Order.countDocuments({ "items.productId": id, branchId }),
-    Sale.countDocuments({ "items.productId": id }),
-    SliceRecord.countDocuments({
-      $or: [{ mainProduct: id }, { slicedProduct: id }],
-    }),
-    StandardPack.countDocuments({
-      $or: [{ wholeChicken: id }, { product: id }],
-    }),
-  ]);
-  if (orders + sales + sliceRecords + standardPacks > 0) {
-    throw new Error("Product is used by historical records and cannot be deleted");
-  }
-  const deleted = await Product.findOneAndDelete({ _id: id, branchId });
-  if (deleted) {
+export async function deleteProduct(id: string): Promise<ProductDeleteResult> {
+  try {
+    const user = await requireUser(["admin", "manager"]);
+    await dbConnect();
+    const branchId = await getActiveBranchId();
+    const deleted = await Product.findOneAndDelete({ _id: id, branchId });
+    if (!deleted) {
+      return { ok: true };
+    }
+    // Cascade-clear references in historical/related records so the product is
+    // truly removed from MongoDB while preserving denormalized name/category
+    // fields on the historical documents for audit/reporting.
+    await Promise.all([
+      Order.updateMany(
+        { "items.productId": deleted._id, branchId },
+        { $set: { "items.$[elem].productId": null } },
+        { arrayFilters: [{ "elem.productId": deleted._id }] },
+      ),
+      Sale.updateMany(
+        { "items.productId": deleted._id },
+        { $set: { "items.$[elem].productId": null } },
+        { arrayFilters: [{ "elem.productId": deleted._id }] },
+      ),
+      SliceRecord.updateMany(
+        { mainProduct: deleted._id },
+        { $set: { mainProduct: null } },
+      ),
+      SliceRecord.updateMany(
+        { slicedProduct: deleted._id },
+        { $set: { slicedProduct: null } },
+      ),
+      StandardPack.updateMany(
+        { wholeChicken: deleted._id },
+        { $set: { wholeChicken: null } },
+      ),
+      StandardPack.updateMany(
+        { product: deleted._id },
+        { $set: { product: null } },
+      ),
+    ]);
     await logAudit({
       action: "product.delete",
       actor: user,
@@ -361,9 +413,18 @@ export async function deleteProduct(id: string): Promise<void> {
         stock: deleted.stock,
       },
     });
+    revalidatePath("/products");
+    revalidatePath("/inventory");
+    revalidatePath("/sales");
+    revalidatePath("/sales/history");
+    revalidatePath("/sales/per-item");
+    revalidatePath("/slicing/history");
+    revalidatePath("/slicing/daily-summary");
+    revalidatePath("/slicing/standard-packs");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete product") };
   }
-  revalidatePath("/products");
-  revalidatePath("/inventory");
 }
 
 export async function adjustStock(input: {

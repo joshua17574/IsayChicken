@@ -50,6 +50,19 @@ export type CustomerPaymentListResult = {
   totalPages: number;
 };
 
+export type CustomerPaymentMutationResult =
+  | { ok: true; payment: SerializedCustomerPayment }
+  | { ok: false; error: string };
+
+export type CustomerPaymentDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 function parseDateRange(
   startDate?: string,
   endDate?: string,
@@ -238,39 +251,50 @@ export async function getCustomerPayment(
 
 export async function createCustomerPayment(
   input: CustomerPaymentFormInput,
-): Promise<SerializedCustomerPayment> {
-  const user = await requireUser(["admin", "manager", "cashier"]);
-  const data = paymentSchema.parse(input);
-  await dbConnect();
-  const paymentDate = new Date(data.paymentDate);
-  if (Number.isNaN(paymentDate.getTime())) {
-    throw new Error("Invalid payment date");
-  }
-  if (!Types.ObjectId.isValid(data.customerId)) {
-    throw new Error("Invalid customer");
-  }
-  const customer = await Customer.findById(data.customerId).lean();
-  if (!customer) throw new Error("Customer not found");
+): Promise<CustomerPaymentMutationResult> {
+  try {
+    const user = await requireUser(["admin", "manager", "cashier"]);
+    const data = paymentSchema.parse(input);
+    await dbConnect();
+    const paymentDate = new Date(data.paymentDate);
+    if (Number.isNaN(paymentDate.getTime())) {
+      return { ok: false, error: "Invalid payment date" };
+    }
+    if (!Types.ObjectId.isValid(data.customerId)) {
+      return { ok: false, error: "Invalid customer" };
+    }
+    const customer = await Customer.findById(data.customerId).lean();
+    if (!customer) return { ok: false, error: "Customer not found" };
 
-  const doc = await CustomerPayment.create({
-    customerId: new Types.ObjectId(data.customerId),
-    customerName: data.customerName?.trim() || customer.name,
-    paymentDate,
-    amount: data.amount,
-    referenceNo: data.referenceNo ?? "",
-    receiptImageUrl: data.receiptImageUrl ?? "",
-    remarks: data.remarks ?? "",
-    cashierId: user.id ? new Types.ObjectId(user.id) : null,
-    cashierName: user.name,
-  });
-  revalidatePath("/payments");
-  revalidatePath("/payments/new");
-  return serializeCustomerPayment(doc.toObject() as never);
+    const doc = await CustomerPayment.create({
+      customerId: new Types.ObjectId(data.customerId),
+      customerName: data.customerName?.trim() || customer.name,
+      paymentDate,
+      amount: data.amount,
+      referenceNo: data.referenceNo ?? "",
+      receiptImageUrl: data.receiptImageUrl ?? "",
+      remarks: data.remarks ?? "",
+      cashierId: user.id ? new Types.ObjectId(user.id) : null,
+      cashierName: user.name,
+    });
+    revalidatePath("/payments");
+    revalidatePath("/payments/new");
+    return { ok: true, payment: serializeCustomerPayment(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to record payment") };
+  }
 }
 
-export async function deleteCustomerPayment(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
-  await dbConnect();
-  await CustomerPayment.findByIdAndDelete(id);
-  revalidatePath("/payments");
+export async function deleteCustomerPayment(
+  id: string,
+): Promise<CustomerPaymentDeleteResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    await dbConnect();
+    await CustomerPayment.findByIdAndDelete(id);
+    revalidatePath("/payments");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete payment") };
+  }
 }

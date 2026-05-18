@@ -136,17 +136,18 @@ export function PurchaseForm({
     }
     setLoading(true);
     try {
-      if (batch) {
-        await updatePurchaseBatch(batch.id, {
-          date,
-          items: payloadItems,
-          notes,
-        });
-        toast.success("Purchase batch updated");
-      } else {
-        await createPurchaseBatch({ date, items: payloadItems, notes });
-        toast.success("Purchase batch added");
+      const result = batch
+        ? await updatePurchaseBatch(batch.id, {
+            date,
+            items: payloadItems,
+            notes,
+          })
+        : await createPurchaseBatch({ date, items: payloadItems, notes });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      toast.success(batch ? "Purchase batch updated" : "Purchase batch added");
       setOpen(false);
       router.refresh();
     } catch (err) {

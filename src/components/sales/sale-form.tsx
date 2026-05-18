@@ -168,7 +168,7 @@ export function SaleForm({
           remarks: "",
         };
       });
-      await createSale({
+      const result = await createSale({
         saleDate,
         customerId: customer.id,
         customerName: customer.name,
@@ -178,6 +178,10 @@ export function SaleForm({
         notes,
         receiptNumber: "",
       });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success("Sale submitted");
       setRows([]);
       setDiscount("0");

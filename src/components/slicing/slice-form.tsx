@@ -132,13 +132,14 @@ export function SliceForm({
         butal: Number(butal) || 0,
         slicingDate,
       };
-      if (record) {
-        await updateSliceRecord(record.id, payload);
-        toast.success("Slicing record updated");
-      } else {
-        await createSliceRecord(payload);
-        toast.success("Slicing record added");
+      const result = record
+        ? await updateSliceRecord(record.id, payload)
+        : await createSliceRecord(payload);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      toast.success(record ? "Slicing record updated" : "Slicing record added");
       setOpen(false);
       router.refresh();
     } catch (err) {

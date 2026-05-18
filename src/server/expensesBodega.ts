@@ -37,6 +37,19 @@ export type ExpenseBodegaListResult = {
   totalPages: number;
 };
 
+export type ExpenseBodegaMutationResult =
+  | { ok: true; expense: SerializedExpenseBodega }
+  | { ok: false; error: string };
+
+export type ExpenseBodegaDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 function parseDateRange(
   startDate?: string,
   endDate?: string,
@@ -116,62 +129,77 @@ export async function getExpenseBodega(
 
 export async function createExpenseBodega(
   input: ExpenseBodegaFormInput,
-): Promise<SerializedExpenseBodega> {
-  const user = await requireUser(["admin", "manager", "cashier"]);
-  const data = expenseSchema.parse(input);
-  await dbConnect();
-  const expenseDate = new Date(data.expenseDate);
-  if (Number.isNaN(expenseDate.getTime())) {
-    throw new Error("Invalid expense date");
+): Promise<ExpenseBodegaMutationResult> {
+  try {
+    const user = await requireUser(["admin", "manager", "cashier"]);
+    const data = expenseSchema.parse(input);
+    await dbConnect();
+    const expenseDate = new Date(data.expenseDate);
+    if (Number.isNaN(expenseDate.getTime())) {
+      return { ok: false, error: "Invalid expense date" };
+    }
+    const doc = await ExpenseBodega.create({
+      name: data.name.trim(),
+      expenseDate,
+      amount: data.amount,
+      remarks: data.remarks ?? "",
+      cashierId: user.id ? new Types.ObjectId(user.id) : null,
+      cashierName: user.name,
+    });
+    revalidatePath("/expenses");
+    return { ok: true, expense: serializeExpenseBodega(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create expense") };
   }
-  const doc = await ExpenseBodega.create({
-    name: data.name.trim(),
-    expenseDate,
-    amount: data.amount,
-    remarks: data.remarks ?? "",
-    cashierId: user.id ? new Types.ObjectId(user.id) : null,
-    cashierName: user.name,
-  });
-  revalidatePath("/expenses");
-  return serializeExpenseBodega(doc.toObject() as never);
 }
 
 export async function updateExpenseBodega(
   id: string,
   input: ExpenseBodegaFormInput,
-): Promise<SerializedExpenseBodega> {
-  await requireUser(["admin", "manager", "cashier"]);
-  if (!Types.ObjectId.isValid(id)) {
-    throw new Error("Invalid expense id");
-  }
-  const data = expenseSchema.parse(input);
-  await dbConnect();
-  const expenseDate = new Date(data.expenseDate);
-  if (Number.isNaN(expenseDate.getTime())) {
-    throw new Error("Invalid expense date");
-  }
-  const doc = await ExpenseBodega.findByIdAndUpdate(
-    id,
-    {
-      $set: {
-        name: data.name.trim(),
-        expenseDate,
-        amount: data.amount,
-        remarks: data.remarks ?? "",
+): Promise<ExpenseBodegaMutationResult> {
+  try {
+    await requireUser(["admin", "manager", "cashier"]);
+    if (!Types.ObjectId.isValid(id)) {
+      return { ok: false, error: "Invalid expense id" };
+    }
+    const data = expenseSchema.parse(input);
+    await dbConnect();
+    const expenseDate = new Date(data.expenseDate);
+    if (Number.isNaN(expenseDate.getTime())) {
+      return { ok: false, error: "Invalid expense date" };
+    }
+    const doc = await ExpenseBodega.findByIdAndUpdate(
+      id,
+      {
+        $set: {
+          name: data.name.trim(),
+          expenseDate,
+          amount: data.amount,
+          remarks: data.remarks ?? "",
+        },
       },
-    },
-    { new: true },
-  ).lean();
-  if (!doc) throw new Error("Expense not found");
-  revalidatePath("/expenses");
-  revalidatePath(`/expenses/${id}/edit`);
-  return serializeExpenseBodega(doc as never);
+      { new: true },
+    ).lean();
+    if (!doc) return { ok: false, error: "Expense not found" };
+    revalidatePath("/expenses");
+    revalidatePath(`/expenses/${id}/edit`);
+    return { ok: true, expense: serializeExpenseBodega(doc as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update expense") };
+  }
 }
 
-export async function deleteExpenseBodega(id: string): Promise<void> {
-  await requireUser(["admin", "manager"]);
-  if (!Types.ObjectId.isValid(id)) return;
-  await dbConnect();
-  await ExpenseBodega.findByIdAndDelete(id);
-  revalidatePath("/expenses");
+export async function deleteExpenseBodega(
+  id: string,
+): Promise<ExpenseBodegaDeleteResult> {
+  try {
+    await requireUser(["admin", "manager"]);
+    if (!Types.ObjectId.isValid(id)) return { ok: true };
+    await dbConnect();
+    await ExpenseBodega.findByIdAndDelete(id);
+    revalidatePath("/expenses");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete expense") };
+  }
 }

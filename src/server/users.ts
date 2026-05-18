@@ -65,6 +65,19 @@ const changePasswordSchema = z.object({
 export type UserCreateInput = z.input<typeof createSchema>;
 export type UserUpdateInput = z.input<typeof updateSchema>;
 
+export type UserMutationResult =
+  | { ok: true; user: SerializedUser }
+  | { ok: false; error: string };
+
+export type UserActionResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 async function requireManageUsers() {
   return requirePermission(PERMISSIONS.MANAGE_USERS);
 }
@@ -134,129 +147,164 @@ export async function listUsersPaged(
   };
 }
 
-export async function createUser(input: UserCreateInput): Promise<SerializedUser> {
-  const actor = await requireManageUsers();
-  const data = createSchema.parse(input);
-  await dbConnect();
-  const username = data.username.toLowerCase();
-  const existing = await User.findOne({ username });
-  if (existing) throw new Error("Username already in use");
-  const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
-  const doc = await User.create({
-    name: data.name,
-    username,
-    passwordHash,
-    role: data.role,
-    active: data.active,
-    failedLoginAttempts: 0,
-    lockedUntil: null,
-    forcePasswordChange: data.forcePasswordChange,
-    passwordChangeRequired: data.forcePasswordChange,
-    passwordChangedAt: null,
-    branchId: data.branchId,
-    allowedBranchIds: data.allowedBranchIds,
-  });
-  await writeAuditLog({ action: "user.create", actor, target: doc, metadata: { role: data.role, active: data.active, forcePasswordChange: data.forcePasswordChange } });
-  revalidatePath("/employees");
-  return serializeUser(doc.toObject() as never);
+export async function createUser(
+  input: UserCreateInput,
+): Promise<UserMutationResult> {
+  try {
+    const actor = await requireManageUsers();
+    const data = createSchema.parse(input);
+    await dbConnect();
+    const username = data.username.toLowerCase();
+    const existing = await User.findOne({ username });
+    if (existing) return { ok: false, error: "Username already in use" };
+    const passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+    const doc = await User.create({
+      name: data.name,
+      username,
+      passwordHash,
+      role: data.role,
+      active: data.active,
+      failedLoginAttempts: 0,
+      lockedUntil: null,
+      forcePasswordChange: data.forcePasswordChange,
+      passwordChangeRequired: data.forcePasswordChange,
+      passwordChangedAt: null,
+      branchId: data.branchId,
+      allowedBranchIds: data.allowedBranchIds,
+    });
+    await writeAuditLog({ action: "user.create", actor, target: doc, metadata: { role: data.role, active: data.active, forcePasswordChange: data.forcePasswordChange } });
+    revalidatePath("/employees");
+    return { ok: true, user: serializeUser(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create user") };
+  }
 }
 
-export async function updateUser(id: string, input: UserUpdateInput) {
-  const actor = await requireManageUsers();
-  const data = updateSchema.parse(input);
-  await dbConnect();
-  await assertNotLastActiveAdmin(id, data.role, data.active);
-  const doc = await User.findById(id);
-  if (!doc) throw new Error("User not found");
-  const before = { name: doc.name, username: doc.username, role: doc.role, active: doc.active };
-  doc.name = data.name;
-  doc.username = data.username.toLowerCase();
-  doc.role = data.role;
-  doc.active = data.active;
-  if (typeof data.forcePasswordChange === "boolean") {
+export async function updateUser(
+  id: string,
+  input: UserUpdateInput,
+): Promise<UserMutationResult> {
+  try {
+    const actor = await requireManageUsers();
+    const data = updateSchema.parse(input);
+    await dbConnect();
+    await assertNotLastActiveAdmin(id, data.role, data.active);
+    const doc = await User.findById(id);
+    if (!doc) return { ok: false, error: "User not found" };
+    const before = { name: doc.name, username: doc.username, role: doc.role, active: doc.active };
+    doc.name = data.name;
+    doc.username = data.username.toLowerCase();
+    doc.role = data.role;
+    doc.active = data.active;
+    if (typeof data.forcePasswordChange === "boolean") {
+      doc.forcePasswordChange = data.forcePasswordChange;
+      doc.passwordChangeRequired = data.forcePasswordChange;
+    }
+    if (typeof data.branchId === "string") {
+      doc.branchId = data.branchId;
+    }
+    if (Array.isArray(data.allowedBranchIds)) {
+      doc.allowedBranchIds = data.allowedBranchIds;
+    }
+    if (data.password) {
+      doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
+      doc.forcePasswordChange = true;
+      doc.passwordChangeRequired = true;
+      doc.passwordChangedAt = null;
+      doc.failedLoginAttempts = 0;
+      doc.lockedUntil = null;
+    }
+    await doc.save();
+    await writeAuditLog({ action: "user.update", actor, target: doc, metadata: { before, passwordReset: Boolean(data.password) } });
+    revalidatePath("/employees");
+    return { ok: true, user: serializeUser(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update user") };
+  }
+}
+
+export async function deactivateUser(id: string): Promise<UserActionResult> {
+  try {
+    const actor = await requireManageUsers();
+    await dbConnect();
+    await assertNotLastActiveAdmin(id, "cashier", false);
+    const doc = await User.findByIdAndUpdate(id, { active: false }, { new: true });
+    if (!doc) return { ok: false, error: "User not found" };
+    await writeAuditLog({ action: "user.deactivate", actor, target: doc });
+    revalidatePath("/employees");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to deactivate user") };
+  }
+}
+
+export async function deleteUser(id: string): Promise<UserActionResult> {
+  try {
+    const actor = await requireManageUsers();
+    if (actor && actor.id === id) {
+      return { ok: false, error: "You cannot delete your own account" };
+    }
+    await dbConnect();
+    await assertNotLastActiveAdmin(id, "cashier", false);
+    const doc = await User.findById(id);
+    if (!doc) return { ok: false, error: "User not found" };
+    const snapshot = {
+      name: doc.name,
+      username: doc.username,
+      role: doc.role,
+      active: doc.active,
+    };
+    await doc.deleteOne();
+    await writeAuditLog({
+      action: "user.delete",
+      actor,
+      target: { _id: doc._id, username: doc.username },
+      metadata: snapshot,
+    });
+    revalidatePath("/employees");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete user") };
+  }
+}
+
+export async function activateUser(id: string): Promise<UserActionResult> {
+  try {
+    const actor = await requireManageUsers();
+    await dbConnect();
+    const doc = await User.findByIdAndUpdate(id, { active: true, failedLoginAttempts: 0, lockedUntil: null }, { new: true });
+    if (!doc) return { ok: false, error: "User not found" };
+    await writeAuditLog({ action: "user.activate", actor, target: doc });
+    revalidatePath("/employees");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to activate user") };
+  }
+}
+
+export async function resetUserPassword(
+  id: string,
+  input: z.infer<typeof resetPasswordSchema>,
+): Promise<UserMutationResult> {
+  try {
+    const actor = await requireManageUsers();
+    const data = resetPasswordSchema.parse(input);
+    await dbConnect();
+    const doc = await User.findById(id);
+    if (!doc) return { ok: false, error: "User not found" };
+    doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
     doc.forcePasswordChange = data.forcePasswordChange;
     doc.passwordChangeRequired = data.forcePasswordChange;
-  }
-  if (typeof data.branchId === "string") {
-    doc.branchId = data.branchId;
-  }
-  if (Array.isArray(data.allowedBranchIds)) {
-    doc.allowedBranchIds = data.allowedBranchIds;
-  }
-  if (data.password) {
-    doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
-    doc.forcePasswordChange = true;
-    doc.passwordChangeRequired = true;
     doc.passwordChangedAt = null;
     doc.failedLoginAttempts = 0;
     doc.lockedUntil = null;
+    await doc.save();
+    await writeAuditLog({ action: "user.password_reset", actor, target: doc, metadata: { forcePasswordChange: data.forcePasswordChange } });
+    revalidatePath("/employees");
+    return { ok: true, user: serializeUser(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to reset password") };
   }
-  await doc.save();
-  await writeAuditLog({ action: "user.update", actor, target: doc, metadata: { before, passwordReset: Boolean(data.password) } });
-  revalidatePath("/employees");
-  return serializeUser(doc.toObject() as never);
-}
-
-export async function deactivateUser(id: string) {
-  const actor = await requireManageUsers();
-  await dbConnect();
-  await assertNotLastActiveAdmin(id, "cashier", false);
-  const doc = await User.findByIdAndUpdate(id, { active: false }, { new: true });
-  if (!doc) throw new Error("User not found");
-  await writeAuditLog({ action: "user.deactivate", actor, target: doc });
-  revalidatePath("/employees");
-}
-
-export async function deleteUser(id: string) {
-  const actor = await requireManageUsers();
-  if (actor && actor.id === id) {
-    throw new Error("You cannot delete your own account");
-  }
-  await dbConnect();
-  await assertNotLastActiveAdmin(id, "cashier", false);
-  const doc = await User.findById(id);
-  if (!doc) throw new Error("User not found");
-  const snapshot = {
-    name: doc.name,
-    username: doc.username,
-    role: doc.role,
-    active: doc.active,
-  };
-  await doc.deleteOne();
-  await writeAuditLog({
-    action: "user.delete",
-    actor,
-    target: { _id: doc._id, username: doc.username },
-    metadata: snapshot,
-  });
-  revalidatePath("/employees");
-}
-
-export async function activateUser(id: string) {
-  const actor = await requireManageUsers();
-  await dbConnect();
-  const doc = await User.findByIdAndUpdate(id, { active: true, failedLoginAttempts: 0, lockedUntil: null }, { new: true });
-  if (!doc) throw new Error("User not found");
-  await writeAuditLog({ action: "user.activate", actor, target: doc });
-  revalidatePath("/employees");
-}
-
-export async function resetUserPassword(id: string, input: z.infer<typeof resetPasswordSchema>): Promise<SerializedUser> {
-  const actor = await requireManageUsers();
-  const data = resetPasswordSchema.parse(input);
-  await dbConnect();
-  const doc = await User.findById(id);
-  if (!doc) throw new Error("User not found");
-  doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
-  doc.forcePasswordChange = data.forcePasswordChange;
-  doc.passwordChangeRequired = data.forcePasswordChange;
-  doc.passwordChangedAt = null;
-  doc.failedLoginAttempts = 0;
-  doc.lockedUntil = null;
-  await doc.save();
-  await writeAuditLog({ action: "user.password_reset", actor, target: doc, metadata: { forcePasswordChange: data.forcePasswordChange } });
-  revalidatePath("/employees");
-  return serializeUser(doc.toObject() as never);
 }
 
 const updateMyProfileSchema = z.object({

@@ -66,23 +66,25 @@ export function ExpenseBodegaForm({
     }
     setLoading(true);
     try {
-      if (isEdit && expense) {
-        await updateExpenseBodega(expense.id, {
-          name: name.trim(),
-          expenseDate,
-          amount: numericAmount,
-          remarks,
-        });
-        toast.success("Expense updated");
-      } else {
-        await createExpenseBodega({
-          name: name.trim(),
-          expenseDate,
-          amount: numericAmount,
-          remarks,
-        });
-        toast.success("Expense saved");
+      const result =
+        isEdit && expense
+          ? await updateExpenseBodega(expense.id, {
+              name: name.trim(),
+              expenseDate,
+              amount: numericAmount,
+              remarks,
+            })
+          : await createExpenseBodega({
+              name: name.trim(),
+              expenseDate,
+              amount: numericAmount,
+              remarks,
+            });
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
       }
+      toast.success(isEdit ? "Expense updated" : "Expense saved");
       router.push("/expenses");
       router.refresh();
     } catch (err) {

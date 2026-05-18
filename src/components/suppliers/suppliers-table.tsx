@@ -21,7 +21,11 @@ export function SuppliersTable({
     if (!window.confirm("Delete this supplier?")) return;
     setDeletingId(s.id);
     try {
-      await deleteSupplier(s.id);
+      const result = await deleteSupplier(s.id);
+      if (!result.ok) {
+        toast.error(result.error);
+        return;
+      }
       toast.success(`Deleted ${s.name}`);
       router.refresh();
     } catch (err) {

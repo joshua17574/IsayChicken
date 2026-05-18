@@ -31,6 +31,19 @@ export type CustomerListResult = {
   totalPages: number;
 };
 
+export type CustomerMutationResult =
+  | { ok: true; customer: SerializedCustomer }
+  | { ok: false; error: string };
+
+export type CustomerDeleteResult =
+  | { ok: true }
+  | { ok: false; error: string };
+
+function mutationErrorMessage(err: unknown, fallback: string): string {
+  if (err instanceof Error && err.message) return err.message;
+  return fallback;
+}
+
 export async function listCustomers(
   query: string = "",
 ): Promise<SerializedCustomer[]> {
@@ -94,36 +107,71 @@ export async function getCustomer(
   return doc ? serializeCustomer(doc as never) : null;
 }
 
-export async function createCustomer(input: CustomerFormInput) {
-  await requireUser(["admin", "manager", "cashier"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const doc = await Customer.create(data);
-  revalidatePath("/customers");
-  return serializeCustomer(doc.toObject() as never);
-}
-
-export async function updateCustomer(id: string, input: CustomerFormInput) {
-  await requireUser(["admin", "manager", "cashier"]);
-  const data = schema.parse(input);
-  await dbConnect();
-  const doc = await Customer.findByIdAndUpdate(id, data, { new: true });
-  if (!doc) throw new Error("Customer not found");
-  revalidatePath("/customers");
-  return serializeCustomer(doc.toObject() as never);
-}
-
-export async function deleteCustomer(id: string): Promise<void> {
-  await requireUser(["admin", "manager", "cashier"]);
-  await dbConnect();
-  const [orders, sales, payments] = await Promise.all([
-    Order.countDocuments({ customerId: id }),
-    Sale.countDocuments({ customerId: id }),
-    CustomerPayment.countDocuments({ customerId: id }),
-  ]);
-  if (orders + sales + payments > 0) {
-    throw new Error("Customer is used by historical records and cannot be deleted");
+export async function createCustomer(
+  input: CustomerFormInput,
+): Promise<CustomerMutationResult> {
+  try {
+    await requireUser(["admin", "manager", "cashier"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const doc = await Customer.create(data);
+    revalidatePath("/customers");
+    return { ok: true, customer: serializeCustomer(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to create customer") };
   }
-  await Customer.findByIdAndDelete(id);
-  revalidatePath("/customers");
+}
+
+export async function updateCustomer(
+  id: string,
+  input: CustomerFormInput,
+): Promise<CustomerMutationResult> {
+  try {
+    await requireUser(["admin", "manager", "cashier"]);
+    const data = schema.parse(input);
+    await dbConnect();
+    const doc = await Customer.findByIdAndUpdate(id, data, { new: true });
+    if (!doc) return { ok: false, error: "Customer not found" };
+    revalidatePath("/customers");
+    return { ok: true, customer: serializeCustomer(doc.toObject() as never) };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to update customer") };
+  }
+}
+
+export async function deleteCustomer(
+  id: string,
+): Promise<CustomerDeleteResult> {
+  try {
+    await requireUser(["admin", "manager", "cashier"]);
+    await dbConnect();
+    const deleted = await Customer.findByIdAndDelete(id);
+    if (!deleted) {
+      return { ok: true };
+    }
+    // Cascade-clear FK references in historical/related records so the
+    // customer is truly removed from MongoDB. Denormalized customerName is
+    // preserved on the historical documents for audit/reporting.
+    await Promise.all([
+      Order.updateMany(
+        { customerId: deleted._id },
+        { $set: { customerId: null } },
+      ),
+      Sale.updateMany(
+        { customerId: deleted._id },
+        { $set: { customerId: null } },
+      ),
+      CustomerPayment.updateMany(
+        { customerId: deleted._id },
+        { $set: { customerId: null } },
+      ),
+    ]);
+    revalidatePath("/customers");
+    revalidatePath("/sales");
+    revalidatePath("/sales/history");
+    revalidatePath("/payments");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: mutationErrorMessage(err, "Failed to delete customer") };
+  }
 }
