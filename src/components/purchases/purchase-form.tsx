@@ -17,22 +17,38 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  PRODUCT_UNITS,
+  PRODUCT_UNIT_LABELS,
+  PURCHASE_STATUSES,
+  PURCHASE_STATUS_LABELS,
+  type ProductUnit,
+  type PurchaseStatus,
+} from "@/lib/constants";
 import { add, fromDecimalString, mul, toDecimalString } from "@/lib/money";
 import { formatCurrency } from "@/lib/utils";
 import {
   createPurchaseBatch,
   updatePurchaseBatch,
 } from "@/server/purchases";
-import type { SerializedPurchaseBatch } from "@/types";
+import type { SerializedPurchaseBatch, SerializedSupplier } from "@/types";
 
 type LineItem = {
   name: string;
+  productCode: string;
+  unit: ProductUnit;
   quantity: string;
   unitPrice: string;
 };
 
 function emptyLine(): LineItem {
-  return { name: "", quantity: "1", unitPrice: "0" };
+  return {
+    name: "",
+    productCode: "",
+    unit: "piece",
+    quantity: "1",
+    unitPrice: "0",
+  };
 }
 
 function moneyInputOrZero(value: string) {
@@ -64,9 +80,11 @@ function todayIsoDate(): string {
 
 export function PurchaseForm({
   batch,
+  suppliers = [],
   trigger,
 }: {
   batch?: SerializedPurchaseBatch;
+  suppliers?: SerializedSupplier[];
   trigger: React.ReactNode;
 }) {
   const router = useRouter();
@@ -76,15 +94,31 @@ export function PurchaseForm({
     batch ? isoToDateInput(batch.date) : todayIsoDate(),
   );
   const [notes, setNotes] = useState<string>(batch?.notes ?? "");
+  const [supplierId, setSupplierId] = useState<string>(batch?.supplierId ?? "");
+  const [supplierName, setSupplierName] = useState<string>(
+    batch?.supplierName ?? "",
+  );
+  const [drNumber, setDrNumber] = useState<string>(batch?.drNumber ?? "");
+  const [status, setStatus] = useState<PurchaseStatus>(
+    (batch?.status ?? "draft") as PurchaseStatus,
+  );
   const [items, setItems] = useState<LineItem[]>(
     batch && batch.items.length > 0
       ? batch.items.map((it) => ({
           name: it.name,
-          quantity: String(it.quantity),
-          unitPrice: toDecimalString(it.unitPrice),
+          productCode: it.productCode ?? "",
+          unit: (it.unit ?? "piece") as ProductUnit,
+          quantity: String(it.orderedQuantity ?? it.quantity ?? 0),
+          unitPrice: toDecimalString(it.unitCost ?? it.unitPrice ?? 0),
         }))
       : [emptyLine()],
   );
+
+  function handleSupplierChange(value: string) {
+    setSupplierId(value);
+    const supplier = suppliers.find((s) => s.id === value);
+    if (supplier) setSupplierName(supplier.name);
+  }
 
   const totals = useMemo(() => {
     const rows = items.map((item) => {
@@ -126,23 +160,30 @@ export function PurchaseForm({
     const payloadItems = items
       .map((item) => ({
         name: item.name.trim(),
-        quantity: Number(item.quantity) || 0,
-        unitPrice: fromDecimalString(item.unitPrice || "0"),
+        productCode: item.productCode.trim(),
+        unit: item.unit,
+        orderedQuantity: Number(item.quantity) || 0,
+        unitCost: fromDecimalString(item.unitPrice || "0"),
       }))
-      .filter((item) => item.name && item.quantity > 0);
+      .filter((item) => item.name && item.orderedQuantity > 0);
     if (payloadItems.length === 0) {
       toast.error("Add at least one item with a name and quantity");
       return;
     }
     setLoading(true);
     try {
+      const basePayload = {
+        date,
+        items: payloadItems,
+        notes,
+        supplierId,
+        supplierName: supplierName.trim(),
+        drNumber: drNumber.trim(),
+        status,
+      };
       const result = batch
-        ? await updatePurchaseBatch(batch.id, {
-            date,
-            items: payloadItems,
-            notes,
-          })
-        : await createPurchaseBatch({ date, items: payloadItems, notes });
+        ? await updatePurchaseBatch(batch.id, basePayload)
+        : await createPurchaseBatch(basePayload);
       if (!result.ok) {
         toast.error(result.error);
         return;
@@ -179,6 +220,54 @@ export function PurchaseForm({
               />
             </div>
             <div>
+              <Label className="text-xs">Status</Label>
+              <select
+                value={status}
+                onChange={(e) => setStatus(e.target.value as PurchaseStatus)}
+                className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              >
+                {PURCHASE_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {PURCHASE_STATUS_LABELS[s]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label className="text-xs">Supplier</Label>
+              {suppliers.length > 0 ? (
+                <select
+                  value={supplierId}
+                  onChange={(e) => handleSupplierChange(e.target.value)}
+                  className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                >
+                  <option value="">-- Select supplier --</option>
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
+              <Input
+                className="mt-2"
+                value={supplierName}
+                onChange={(e) => {
+                  setSupplierName(e.target.value);
+                  setSupplierId("");
+                }}
+                placeholder="Supplier name"
+              />
+            </div>
+            <div>
+              <Label className="text-xs">DR Number</Label>
+              <Input
+                value={drNumber}
+                onChange={(e) => setDrNumber(e.target.value)}
+                placeholder="Delivery receipt number"
+              />
+            </div>
+            <div className="md:col-span-2">
               <Label className="text-xs">Notes</Label>
               <Input
                 value={notes}
@@ -205,9 +294,13 @@ export function PurchaseForm({
                 <thead className="bg-slate-100 text-slate-700">
                   <tr>
                     <th className="px-3 py-2 text-left font-semibold">Item</th>
-                    <th className="px-3 py-2 text-right font-semibold">Qty</th>
+                    <th className="px-3 py-2 text-left font-semibold">Code</th>
+                    <th className="px-3 py-2 text-left font-semibold">Unit</th>
                     <th className="px-3 py-2 text-right font-semibold">
-                      Unit Price
+                      Ordered Qty
+                    </th>
+                    <th className="px-3 py-2 text-right font-semibold">
+                      Unit Cost
                     </th>
                     <th className="px-3 py-2 text-right font-semibold">
                       Subtotal
@@ -234,6 +327,32 @@ export function PurchaseForm({
                             placeholder="Item name"
                             required
                           />
+                        </td>
+                        <td className="px-3 py-2">
+                          <Input
+                            value={item.productCode}
+                            onChange={(e) =>
+                              updateItem(idx, { productCode: e.target.value })
+                            }
+                            placeholder="e.g. OS1"
+                          />
+                        </td>
+                        <td className="px-3 py-2">
+                          <select
+                            value={item.unit}
+                            onChange={(e) =>
+                              updateItem(idx, {
+                                unit: e.target.value as ProductUnit,
+                              })
+                            }
+                            className="block h-10 w-full rounded-md border border-slate-300 bg-white px-2 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                          >
+                            {PRODUCT_UNITS.map((u) => (
+                              <option key={u} value={u}>
+                                {PRODUCT_UNIT_LABELS[u]}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td className="px-3 py-2">
                           <Input
@@ -283,7 +402,7 @@ export function PurchaseForm({
                 </tbody>
                 <tfoot>
                   <tr className="border-t border-slate-200 bg-slate-50 text-sm font-semibold">
-                    <td className="px-3 py-2 text-right" colSpan={1}>
+                    <td className="px-3 py-2 text-right" colSpan={3}>
                       Totals
                     </td>
                     <td className="px-3 py-2 text-right">{totals.totalItems}</td>

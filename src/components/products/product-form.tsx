@@ -18,6 +18,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  PRODUCT_TYPES,
+  PRODUCT_TYPE_LABELS,
+  PRODUCT_UNITS,
+  PRODUCT_UNIT_LABELS,
+  type ProductType,
+  type ProductUnit,
+} from "@/lib/constants";
 import { fromDecimalString, toDecimalString } from "@/lib/money";
 import { createProduct, updateProduct } from "@/server/products";
 import type { SerializedCategory, SerializedProduct } from "@/types";
@@ -38,7 +46,12 @@ export function ProductForm({
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({
     name: product?.name ?? "",
+    productCode: product?.productCode ?? "",
     category: product?.category ?? (categories[0]?.name ?? "Fried Chicken"),
+    productType: (product?.productType ?? "finished") as ProductType,
+    unit: (product?.unit ?? "piece") as ProductUnit,
+    isRawMaterial: product?.isRawMaterial ?? false,
+    isFinishedGood: product?.isFinishedGood ?? true,
     price: product ? toDecimalString(product.price) : "0.00",
     cost: product ? toDecimalString(product.cost) : "0.00",
     stock: product?.stock ?? 0,
@@ -48,12 +61,22 @@ export function ProductForm({
     description: product?.description ?? "",
   });
 
+  function handleProductTypeChange(value: ProductType) {
+    setForm((prev) => ({
+      ...prev,
+      productType: value,
+      isRawMaterial: value === "raw",
+      isFinishedGood: value === "finished",
+    }));
+  }
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setLoading(true);
     try {
       const payload = {
         ...form,
+        productCode: form.productCode.trim(),
         price: fromDecimalString(form.price),
         cost: fromDecimalString(form.cost),
       };
@@ -95,6 +118,16 @@ export function ProductForm({
               />
             </div>
             <div>
+              <Label className="text-xs">Product Code</Label>
+              <Input
+                value={form.productCode}
+                onChange={(e) =>
+                  setForm({ ...form, productCode: e.target.value })
+                }
+                placeholder="e.g. C10, OS1, LECHON"
+              />
+            </div>
+            <div>
               <Label className="text-xs">Category</Label>
               <Input
                 list="categories"
@@ -109,6 +142,38 @@ export function ProductForm({
                   <option key={c.id} value={c.name} />
                 ))}
               </datalist>
+            </div>
+            <div>
+              <Label className="text-xs">Product Type</Label>
+              <select
+                value={form.productType}
+                onChange={(e) =>
+                  handleProductTypeChange(e.target.value as ProductType)
+                }
+                className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              >
+                {PRODUCT_TYPES.map((t) => (
+                  <option key={t} value={t}>
+                    {PRODUCT_TYPE_LABELS[t]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <Label className="text-xs">Unit</Label>
+              <select
+                value={form.unit}
+                onChange={(e) =>
+                  setForm({ ...form, unit: e.target.value as ProductUnit })
+                }
+                className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+              >
+                {PRODUCT_UNITS.map((u) => (
+                  <option key={u} value={u}>
+                    {PRODUCT_UNIT_LABELS[u]}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <Label className="text-xs">Image URL</Label>

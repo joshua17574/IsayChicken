@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { fromDecimalString, toDecimalString } from "@/lib/money";
 import { createSliceRecord, updateSliceRecord } from "@/server/slicing";
 import type { SerializedProduct, SerializedSliceRecord } from "@/types";
 
@@ -92,6 +93,21 @@ export function SliceForm({
   const [slicingDate, setSlicingDate] = useState<string>(
     record ? isoToDatetimeLocal(record.slicingDate) : nowDatetimeLocal(),
   );
+  const [productionNumber, setProductionNumber] = useState<string>(
+    record?.productionNumber ?? "",
+  );
+  const [marinadeCost, setMarinadeCost] = useState<string>(
+    record ? toDecimalString(record.marinadeCost) : "0.00",
+  );
+  const [packagingCost, setPackagingCost] = useState<string>(
+    record ? toDecimalString(record.packagingCost) : "0.00",
+  );
+  const [laborCost, setLaborCost] = useState<string>(
+    record ? toDecimalString(record.laborCost) : "0.00",
+  );
+  const [otherCost, setOtherCost] = useState<string>(
+    record ? toDecimalString(record.otherCost) : "0.00",
+  );
 
   function handleMainProduct(value: string) {
     setMainProductId(value);
@@ -130,6 +146,11 @@ export function SliceForm({
         kilos: Number(kilos) || 0,
         bags: Number(bags) || 0,
         butal: Number(butal) || 0,
+        productionNumber: productionNumber.trim(),
+        marinadeCost: fromDecimalString(marinadeCost || "0"),
+        packagingCost: fromDecimalString(packagingCost || "0"),
+        laborCost: fromDecimalString(laborCost || "0"),
+        otherCost: fromDecimalString(otherCost || "0"),
         slicingDate,
       };
       const result = record
@@ -311,6 +332,66 @@ export function SliceForm({
                 onChange={(e) => setSlicingDate(e.target.value)}
                 required
               />
+            </div>
+            <div className="md:col-span-2">
+              <Label className="text-xs">Production Number</Label>
+              <Input
+                value={productionNumber}
+                onChange={(e) => setProductionNumber(e.target.value)}
+                placeholder="Leave blank to auto-generate (PROD-YYYYMMDD-NNNN)"
+              />
+            </div>
+          </div>
+
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+              Production costs
+            </p>
+            <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-4">
+              <div>
+                <Label className="text-xs">Marinade (₱)</Label>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={marinadeCost}
+                  onChange={(e) => setMarinadeCost(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Packaging (₱)</Label>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={packagingCost}
+                  onChange={(e) => setPackagingCost(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Labor (₱)</Label>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={laborCost}
+                  onChange={(e) => setLaborCost(e.target.value)}
+                />
+              </div>
+              <div>
+                <Label className="text-xs">Other (₱)</Label>
+                <Input
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={otherCost}
+                  onChange={(e) => setOtherCost(e.target.value)}
+                />
+              </div>
             </div>
           </div>
 

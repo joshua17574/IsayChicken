@@ -15,6 +15,7 @@ import {
   listPurchaseBatchesPaged,
   summarizePurchaseBatches,
 } from "@/server/purchases";
+import { listSuppliers } from "@/server/suppliers";
 
 export const dynamic = "force-dynamic";
 
@@ -62,9 +63,10 @@ export default async function PurchasesPage({
   const canManage = canAccess(user.role, ["admin", "manager"]);
 
   const filter = { dateFrom, dateTo, minTotal, maxTotal };
-  const [list, summary] = await Promise.all([
+  const [list, summary, suppliers] = await Promise.all([
     listPurchaseBatchesPaged({ ...filter, page: pageNum, limit }),
     summarizePurchaseBatches(filter),
+    canManage ? listSuppliers() : Promise.resolve([]),
   ]);
 
   return (
@@ -77,6 +79,7 @@ export default async function PurchasesPage({
         actions={
           canManage ? (
             <PurchaseForm
+              suppliers={suppliers}
               trigger={
                 <Button type="button">
                   <Plus className="h-4 w-4" /> Add Purchase Batch
