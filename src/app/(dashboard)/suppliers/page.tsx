@@ -12,12 +12,12 @@ import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listSupplierNames, listSuppliersPaged } from "@/server/suppliers";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function SuppliersPage({
   searchParams,
 }: {
-  searchParams: { name?: string; page?: string; limit?: string };
+  searchParams: Promise<Record<string, string | undefined>>;
 }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -39,9 +39,10 @@ export default async function SuppliersPage({
     );
   }
 
-  const name = (searchParams.name ?? "").trim();
-  const page = Number(searchParams.page) || 1;
-  const limit = Number(searchParams.limit) || 10;
+  const params = await searchParams;
+  const name = (params.name ?? "").trim();
+  const page = Number(params.page) || 1;
+  const limit = Number(params.limit) || 10;
 
   const [{ items, page: currentPage, totalPages, limit: currentLimit }, names] =
     await Promise.all([

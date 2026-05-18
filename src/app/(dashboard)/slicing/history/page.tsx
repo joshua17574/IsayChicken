@@ -16,7 +16,7 @@ import {
   summarizeSliceRecords,
 } from "@/server/slicing";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export default async function SliceHistoryPage({
   searchParams,

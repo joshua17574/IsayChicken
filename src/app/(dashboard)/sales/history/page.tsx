@@ -11,7 +11,7 @@ import { isDbConfigured } from "@/lib/mongodb";
 import { listCustomers } from "@/server/customers";
 import { listSalesPaged, summarizeSales } from "@/server/sales";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 const decFmt = new Intl.NumberFormat("en-PH", {
   minimumFractionDigits: 2,

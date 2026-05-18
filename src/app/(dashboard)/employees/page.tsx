@@ -38,7 +38,7 @@ import { isDbConfigured } from "@/lib/mongodb";
 import { formatShortDate } from "@/lib/utils";
 import { listUsers, listUsersPaged } from "@/server/users";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 const ALLOWED_LIMITS = new Set([10, 25, 50, 100]);
 

@@ -466,6 +466,10 @@ export async function deleteSale(id: string): Promise<void> {
   await dbConnect();
   await Sale.findByIdAndDelete(id);
   revalidatePath("/sales");
+  revalidatePath("/sales/grocery");
   revalidatePath("/sales/history");
   revalidatePath("/sales/per-item");
+  revalidatePath("/inventory");
+  revalidatePath("/products");
+  revalidatePath("/customers");
 }
