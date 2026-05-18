@@ -3,7 +3,7 @@ import type { CategoryDoc } from "@/models/Category";
 import type { CustomerDoc } from "@/models/Customer";
 import type { InventoryLogDoc } from "@/models/InventoryLog";
 import type { OrderDoc, OrderItemDoc } from "@/models/Order";
-import type { DeliveryDoc } from "@/models/Delivery";
+import type { DeliveryDoc, DeliveryItemDoc } from "@/models/Delivery";
 import type { ProductDoc } from "@/models/Product";
 import type {
   PurchaseBatchDoc,
@@ -22,6 +22,7 @@ import type {
   SerializedCustomer,
   SerializedCustomerPayment,
   SerializedDelivery,
+  SerializedDeliveryItem,
   SerializedExpenseBodega,
   SerializedInventoryLog,
   SerializedOrder,
@@ -33,6 +34,7 @@ import type {
   SerializedSaleItem,
   SerializedSettings,
   SerializedSliceRecord,
+  SerializedSliceRecordOutput,
   SerializedStandardPack,
   SerializedSupplier,
   SerializedUser,
@@ -72,8 +74,13 @@ export function serializeProduct(doc: ProductDoc): SerializedProduct {
   return {
     id: id(doc._id),
     name: doc.name,
+    productCode: doc.productCode ?? "",
     category: doc.category,
     categoryId: doc.categoryId ? id(doc.categoryId) : null,
+    productType: doc.productType ?? "finished",
+    unit: doc.unit ?? "piece",
+    isRawMaterial: doc.isRawMaterial ?? false,
+    isFinishedGood: doc.isFinishedGood ?? true,
     price: asMoney(doc.price),
     cost: asMoney(doc.cost),
     stock: doc.stock,
@@ -180,11 +187,21 @@ export function serializeInventoryLog(
 function serializePurchaseItem(
   item: PurchaseItemDoc,
 ): SerializedPurchaseItem {
+  const orderedQuantity = item.orderedQuantity ?? item.quantity ?? 0;
+  const receivedQuantity = item.receivedQuantity ?? 0;
+  const unitCost = asMoney(item.unitCost ?? item.unitPrice ?? 0);
   return {
+    productId: item.productId ? id(item.productId) : null,
+    productCode: item.productCode ?? "",
     name: item.name,
-    quantity: item.quantity,
-    unitPrice: asMoney(item.unitPrice),
-    subtotal: asMoney(item.subtotal),
+    unit: item.unit ?? "piece",
+    orderedQuantity,
+    receivedQuantity,
+    varianceQuantity: item.varianceQuantity ?? receivedQuantity - orderedQuantity,
+    quantity: item.quantity ?? orderedQuantity,
+    unitPrice: asMoney(item.unitPrice ?? 0),
+    unitCost,
+    subtotal: asMoney(item.subtotal ?? 0),
   };
 }
 
@@ -194,12 +211,35 @@ export function serializePurchaseBatch(
   return {
     id: id(doc._id),
     date: doc.date.toISOString(),
+    supplierId: doc.supplierId ? id(doc.supplierId) : null,
+    supplierName: doc.supplierName ?? "",
+    drNumber: doc.drNumber ?? "",
+    status: doc.status ?? "draft",
+    receivedDate: doc.receivedDate ? doc.receivedDate.toISOString() : null,
+    receivedById: doc.receivedBy ? id(doc.receivedBy) : null,
+    receivedByName: doc.receivedByName ?? "",
     items: doc.items.map(serializePurchaseItem),
     totalItems: doc.totalItems,
     totalAmount: asMoney(doc.totalAmount),
     notes: doc.notes ?? "",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+function serializeDeliveryItem(item: DeliveryItemDoc): SerializedDeliveryItem {
+  const orderedQuantity = item.orderedQuantity ?? 0;
+  const receivedQuantity = item.receivedQuantity ?? 0;
+  return {
+    productId: item.productId ? id(item.productId) : null,
+    productCode: item.productCode ?? "",
+    name: item.name ?? "",
+    unit: item.unit ?? "piece",
+    orderedQuantity,
+    receivedQuantity,
+    varianceQuantity: item.varianceQuantity ?? receivedQuantity - orderedQuantity,
+    unitCost: asMoney(item.unitCost ?? 0),
+    subtotal: asMoney(item.subtotal ?? 0),
   };
 }
 
@@ -210,6 +250,12 @@ export function serializeDelivery(doc: DeliveryDoc): SerializedDelivery {
     supplierName: doc.supplierName,
     deliveryCode: doc.deliveryCode ?? "",
     receiptNumber: doc.receiptNumber ?? "",
+    drNumber: doc.drNumber ?? "",
+    status: doc.status ?? "draft",
+    receivedDate: doc.receivedDate ? doc.receivedDate.toISOString() : null,
+    receivedById: doc.receivedBy ? id(doc.receivedBy) : null,
+    receivedByName: doc.receivedByName ?? "",
+    items: (doc.items ?? []).map(serializeDeliveryItem),
     totalBags: doc.totalBags,
     totalKilos: doc.totalKilos,
     totalPieces: doc.totalPieces,
@@ -224,8 +270,18 @@ export function serializeDelivery(doc: DeliveryDoc): SerializedDelivery {
 export function serializeSliceRecord(
   doc: SliceRecordDoc,
 ): SerializedSliceRecord {
+  const outputs: SerializedSliceRecordOutput[] = (doc.outputs ?? []).map(
+    (output) => ({
+      productId: output.productId ? id(output.productId) : null,
+      productName: output.productName,
+      quantityProduced: output.quantityProduced ?? 0,
+      unit: output.unit ?? "piece",
+      costPerUnit: asMoney(output.costPerUnit ?? 0),
+    }),
+  );
   return {
     id: id(doc._id),
+    productionNumber: doc.productionNumber ?? "",
     mainProductId: doc.mainProduct ? id(doc.mainProduct) : null,
     mainProductName: doc.mainProductName,
     slicedProductId: doc.slicedProduct ? id(doc.slicedProduct) : null,
@@ -238,6 +294,15 @@ export function serializeSliceRecord(
     kilos: doc.kilos,
     bags: doc.bags,
     butal: doc.butal,
+    rawUnitCost: asMoney(doc.rawUnitCost ?? 0),
+    rawTotalCost: asMoney(doc.rawTotalCost ?? 0),
+    marinadeCost: asMoney(doc.marinadeCost ?? 0),
+    packagingCost: asMoney(doc.packagingCost ?? 0),
+    laborCost: asMoney(doc.laborCost ?? 0),
+    otherCost: asMoney(doc.otherCost ?? 0),
+    totalProductionCost: asMoney(doc.totalProductionCost ?? 0),
+    costPerUnit: asMoney(doc.costPerUnit ?? 0),
+    outputs,
     slicingDate: doc.slicingDate.toISOString(),
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
@@ -268,7 +333,9 @@ function serializeSaleItem(item: SaleItemDoc): SerializedSaleItem {
     category: item.category ?? "",
     quantity: item.quantity,
     price: asMoney(item.price),
+    cost: asMoney(item.cost ?? 0),
     lineTotal: asMoney(item.lineTotal),
+    lineCost: asMoney(item.lineCost ?? 0),
     remarks: item.remarks ?? "",
   };
 }

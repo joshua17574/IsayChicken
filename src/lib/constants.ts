@@ -54,5 +54,43 @@ export const INVENTORY_ACTIONS = [
   "sale",
   "waste",
   "return",
+  "production-in",
+  "production-out",
 ] as const;
 export type InventoryAction = (typeof INVENTORY_ACTIONS)[number];
+
+export const PRODUCT_TYPES = ["raw", "finished", "supply"] as const;
+export type ProductType = (typeof PRODUCT_TYPES)[number];
+
+export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
+  raw: "Raw Material",
+  finished: "Finished Good",
+  supply: "Supply / Expense Item",
+};
+
+export const PRODUCT_UNITS = ["kilo", "piece", "pack", "bag"] as const;
+export type ProductUnit = (typeof PRODUCT_UNITS)[number];
+
+export const PRODUCT_UNIT_LABELS: Record<ProductUnit, string> = {
+  kilo: "Kilo",
+  piece: "Piece",
+  pack: "Pack",
+  bag: "Bag",
+};
+
+export const PURCHASE_STATUSES = [
+  "draft",
+  "pending_receiving",
+  "received",
+  "partial",
+  "cancelled",
+] as const;
+export type PurchaseStatus = (typeof PURCHASE_STATUSES)[number];
+
+export const PURCHASE_STATUS_LABELS: Record<PurchaseStatus, string> = {
+  draft: "Draft",
+  pending_receiving: "Pending Receiving",
+  received: "Received",
+  partial: "Partial",
+  cancelled: "Cancelled",
+};

@@ -10,7 +10,9 @@ export interface SaleItemDoc {
   category: string;
   quantity: number;
   price: number;
+  cost: number;
   lineTotal: number;
+  lineCost: number;
   remarks?: string;
 }
 
@@ -39,7 +41,9 @@ const SaleItemSchema = new Schema<SaleItemDoc>(
     category: { type: String, default: "" },
     quantity: { type: Number, required: true, min: 0 },
     price: moneyField({ required: true }),
+    cost: moneyField({ required: true, default: 0 }),
     lineTotal: moneyField({ required: true }),
+    lineCost: moneyField({ required: true, default: 0 }),
     remarks: { type: String, default: "" },
   },
   { _id: false },

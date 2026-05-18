@@ -8,6 +8,7 @@ const chickenPack = {
   name: "Chicken Pack",
   category: "Bodega",
   price: fromDecimalString("120.00"),
+  cost: fromDecimalString("80.00"),
   stock: 10,
   available: true,
 };
@@ -17,6 +18,7 @@ const groceryItem = {
   name: "Grocery Item",
   category: "Grocery",
   price: fromDecimalString("35.50"),
+  cost: fromDecimalString("25.00"),
   stock: 3,
   available: true,
 };
@@ -48,7 +50,9 @@ describe("buildTrustedSaleTotals", () => {
         category: "Bodega",
         quantity: 2,
         price: 12_000,
+        cost: 8_000,
         lineTotal: 24_000,
+        lineCost: 16_000,
         remarks: "ok",
       },
     ]);

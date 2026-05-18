@@ -6,6 +6,11 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { getActiveBranchId } from "@/lib/branch";
+import {
+  PRODUCT_TYPES,
+  PRODUCT_UNITS,
+  type ProductType,
+} from "@/lib/constants";
 import { moneySchema } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import {
@@ -24,23 +29,37 @@ import type { SerializedProduct } from "@/types";
 
 const moneyInputSchema = z.coerce.number().pipe(moneySchema);
 
+const booleanLike = z
+  .union([z.boolean(), z.string()])
+  .transform((v) => v === true || v === "true" || v === "on");
+
 const productSchema = z.object({
   name: z.string().min(1, "Name is required"),
+  productCode: z.string().optional().default(""),
   category: z.string().min(1, "Category is required"),
+  productType: z.enum(PRODUCT_TYPES).optional().default("finished"),
+  unit: z.enum(PRODUCT_UNITS).optional().default("piece"),
+  isRawMaterial: booleanLike.optional().default(false),
+  isFinishedGood: booleanLike.optional().default(true),
   price: moneyInputSchema,
   cost: moneyInputSchema.default(0),
   stock: z.coerce.number().min(0).default(0),
   lowStockAlert: z.coerce.number().min(0).default(10),
   imageUrl: z.string().optional().default(""),
-  available: z
-    .union([z.boolean(), z.string()])
-    .transform((v) => v === true || v === "true" || v === "on")
-    .optional()
-    .default(true),
+  available: booleanLike.optional().default(true),
   description: z.string().optional().default(""),
 });
 
-export type ProductFormInput = z.infer<typeof productSchema>;
+function inferFlagsForType(productType: ProductType): {
+  isRawMaterial: boolean;
+  isFinishedGood: boolean;
+} {
+  if (productType === "raw") return { isRawMaterial: true, isFinishedGood: false };
+  if (productType === "finished") return { isRawMaterial: false, isFinishedGood: true };
+  return { isRawMaterial: false, isFinishedGood: false };
+}
+
+export type ProductFormInput = z.input<typeof productSchema>;
 
 export type ProductListResult = {
   items: SerializedProduct[];
@@ -234,14 +253,21 @@ export async function createProduct(
         { $setOnInsert: { name: data.category, active: true } },
         { upsert: true, ...sessionOptions(session) },
       );
-      const [doc] = await Product.create([{ ...data, branchId }], sessionOptions(session));
+      const flags = inferFlagsForType(data.productType);
+      const payload = {
+        ...data,
+        isRawMaterial: data.isRawMaterial || flags.isRawMaterial,
+        isFinishedGood: data.isFinishedGood || flags.isFinishedGood,
+        branchId,
+      };
+      const [doc] = await Product.create([payload], sessionOptions(session));
       if (!doc) throw new Error("Product was not created");
       await logAudit({
         action: "product.create",
         actor: user,
         entity: "product",
         entityId: String(doc._id),
-        after: data,
+        after: payload,
       });
       if (data.stock > 0) {
         await InventoryLog.create(
@@ -295,7 +321,12 @@ export async function updateProduct(
 
       const before = {
         name: existing.name,
+        productCode: existing.productCode,
         category: existing.category,
+        productType: existing.productType,
+        unit: existing.unit,
+        isRawMaterial: existing.isRawMaterial,
+        isFinishedGood: existing.isFinishedGood,
         price: existing.price,
         cost: existing.cost,
         stock: existing.stock,
@@ -303,8 +334,14 @@ export async function updateProduct(
         available: existing.available,
       };
       const previousStock = existing.stock;
+      const flags = inferFlagsForType(data.productType);
       existing.name = data.name;
+      existing.productCode = data.productCode;
       existing.category = data.category;
+      existing.productType = data.productType;
+      existing.unit = data.unit;
+      existing.isRawMaterial = data.isRawMaterial || flags.isRawMaterial;
+      existing.isFinishedGood = data.isFinishedGood || flags.isFinishedGood;
       existing.price = data.price;
       existing.cost = data.cost;
       existing.stock = data.stock;
