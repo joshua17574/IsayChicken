@@ -6,10 +6,12 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { PurchaseForm } from "@/components/purchases/purchase-form";
+import { ReceivePurchaseDialog } from "@/components/purchases/receive-purchase-dialog";
 import { Button } from "@/components/ui/button";
+import { PURCHASE_STATUS_LABELS } from "@/lib/constants";
 import { formatCurrency } from "@/lib/utils";
 import { deletePurchaseBatch } from "@/server/purchases";
-import type { SerializedPurchaseBatch } from "@/types";
+import type { SerializedPurchaseBatch, SerializedSupplier } from "@/types";
 
 const numberFormatter = new Intl.NumberFormat("en-PH");
 
@@ -24,10 +26,14 @@ function formatBatchDate(value: string): string {
 
 export function PurchasesTable({
   batches,
+  suppliers = [],
+  canManage = true,
   totalItems,
   grandTotal,
 }: {
   batches: SerializedPurchaseBatch[];
+  suppliers?: SerializedSupplier[];
+  canManage?: boolean;
   totalItems: number;
   grandTotal: number;
 }) {
@@ -61,6 +67,15 @@ export function PurchasesTable({
             <th className="border border-slate-700 px-3 py-2 text-left font-semibold">
               Date
             </th>
+            <th className="border border-slate-700 px-3 py-2 text-left font-semibold">
+              Supplier
+            </th>
+            <th className="border border-slate-700 px-3 py-2 text-left font-semibold">
+              DR #
+            </th>
+            <th className="border border-slate-700 px-3 py-2 text-left font-semibold">
+              Status
+            </th>
             <th className="border border-slate-700 px-3 py-2 text-right font-semibold">
               Total Items
             </th>
@@ -76,7 +91,7 @@ export function PurchasesTable({
           {batches.length === 0 ? (
             <tr>
               <td
-                colSpan={4}
+                colSpan={7}
                 className="border border-slate-300 px-3 py-6 text-center text-slate-500"
               >
                 No purchase batches match the current filters.
@@ -91,6 +106,15 @@ export function PurchasesTable({
                 <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
                   {formatBatchDate(batch.date)}
                 </td>
+                <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
+                  {batch.supplierName || "-"}
+                </td>
+                <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
+                  {batch.drNumber || "-"}
+                </td>
+                <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
+                  {PURCHASE_STATUS_LABELS[batch.status] ?? batch.status}
+                </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
                   {numberFormatter.format(batch.totalItems)}
                 </td>
@@ -98,9 +122,11 @@ export function PurchasesTable({
                   {formatCurrency(batch.totalAmount)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 align-middle">
-                  <div className="flex items-center gap-1">
+                  <div className="flex flex-wrap items-center gap-1">
+                    {canManage ? <ReceivePurchaseDialog batch={batch} /> : null}
                     <PurchaseForm
                       batch={batch}
+                      suppliers={suppliers}
                       trigger={
                         <Button
                           type="button"
@@ -131,7 +157,9 @@ export function PurchasesTable({
         {batches.length > 0 ? (
           <tfoot>
             <tr className="bg-slate-200 font-bold text-slate-900">
-              <td className="border border-slate-300 px-3 py-2">Total</td>
+              <td className="border border-slate-300 px-3 py-2" colSpan={4}>
+                Total
+              </td>
               <td className="border border-slate-300 px-3 py-2 text-right">
                 {numberFormatter.format(totalItems)}
               </td>
