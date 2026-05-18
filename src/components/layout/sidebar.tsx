@@ -7,12 +7,16 @@ import {
   ArrowLeftRight,
   Banknote,
   Building2,
+  ChefHat,
   ChevronDown,
   ClipboardList,
   DollarSign,
   Drumstick,
+  Factory,
+  FileText,
   History,
   LayoutDashboard,
+  LineChart,
   ListChecks,
   Package,
   PackageOpen,
@@ -143,6 +147,23 @@ const navSections: NavSection[] = [
           },
         ],
       },
+      {
+        href: "#productionGroup",
+        label: "Production",
+        icon: Factory,
+        children: [
+          {
+            href: "/recipes",
+            label: "Recipes",
+            icon: ChefHat,
+          },
+          {
+            href: "/production",
+            label: "Production Runs",
+            icon: Factory,
+          },
+        ],
+      },
     ],
   },
   {
@@ -229,6 +250,16 @@ const navSections: NavSection[] = [
         label: "Profit",
         icon: DollarSign,
         children: [
+          {
+            href: "/profit/statement",
+            label: "Statement of Comp. Income",
+            icon: FileText,
+          },
+          {
+            href: "/profit/price-analyst",
+            label: "Price Analyst",
+            icon: LineChart,
+          },
           {
             href: "/profit/bodega",
             label: "Bodega Profit",

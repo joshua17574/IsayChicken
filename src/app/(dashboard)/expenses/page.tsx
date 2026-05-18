@@ -8,6 +8,10 @@ import { ExpensesBodegaTable } from "@/components/expenses/expenses-bodega-table
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
+import {
+  EXPENSE_CATEGORIES,
+  type ExpenseCategory,
+} from "@/lib/constants";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listExpenseBodegasPaged } from "@/server/expensesBodega";
 
@@ -51,6 +55,12 @@ export default async function ExpensesBodegaPage({
 
   const params = await searchParams;
   const search = (params.q ?? "").trim();
+  const rawCategory = (params.category ?? "").trim();
+  const category = (EXPENSE_CATEGORIES as readonly string[]).includes(
+    rawCategory,
+  )
+    ? (rawCategory as ExpenseCategory)
+    : "";
   const startDate = params.start ?? "";
   const endDate = params.end ?? "";
   const page = parsePage(params.page);
@@ -59,6 +69,7 @@ export default async function ExpensesBodegaPage({
 
   const result = await listExpenseBodegasPaged({
     search,
+    category,
     startDate,
     endDate,
     page,
@@ -83,6 +94,7 @@ export default async function ExpensesBodegaPage({
 
       <ExpensesBodegaFilters
         search={search}
+        category={category}
         startDate={startDate}
         endDate={endDate}
       />

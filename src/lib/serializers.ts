@@ -1,3 +1,4 @@
+import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/constants";
 import { asMoney } from "@/lib/money";
 import type { CategoryDoc } from "@/models/Category";
 import type { CustomerDoc } from "@/models/Customer";
@@ -11,6 +12,11 @@ import type {
 } from "@/models/PurchaseBatch";
 import type { CustomerPaymentDoc } from "@/models/CustomerPayment";
 import type { ExpenseBodegaDoc } from "@/models/ExpenseBodega";
+import type {
+  ProductionRunDoc,
+  ProductionRunIngredientDoc,
+} from "@/models/ProductionRun";
+import type { RecipeDoc, RecipeIngredientDoc } from "@/models/Recipe";
 import type { SaleDoc, SaleItemDoc } from "@/models/Sale";
 import type { SettingsDoc } from "@/models/Settings";
 import type { SliceRecordDoc } from "@/models/SliceRecord";
@@ -28,8 +34,12 @@ import type {
   SerializedOrder,
   SerializedOrderItem,
   SerializedProduct,
+  SerializedProductionRun,
+  SerializedProductionRunIngredient,
   SerializedPurchaseBatch,
   SerializedPurchaseItem,
+  SerializedRecipe,
+  SerializedRecipeIngredient,
   SerializedSale,
   SerializedSaleItem,
   SerializedSettings,
@@ -39,6 +49,15 @@ import type {
   SerializedSupplier,
   SerializedUser,
 } from "@/types";
+
+const EXPENSE_CATEGORY_SET = new Set<string>(EXPENSE_CATEGORIES);
+
+function normalizeExpenseCategory(value: unknown): ExpenseCategory {
+  if (typeof value === "string" && EXPENSE_CATEGORY_SET.has(value)) {
+    return value as ExpenseCategory;
+  }
+  return "Other";
+}
 
 function id(v: unknown): string {
   if (!v) return "";
@@ -385,11 +404,96 @@ export function serializeExpenseBodega(
   return {
     id: id(doc._id),
     name: doc.name ?? "",
+    category: normalizeExpenseCategory(doc.category),
     expenseDate: doc.expenseDate.toISOString(),
     amount: asMoney(doc.amount),
     remarks: doc.remarks ?? "",
     cashierId: doc.cashierId ? id(doc.cashierId) : null,
     cashierName: doc.cashierName ?? "",
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+function serializeRecipeIngredient(
+  ingredient: RecipeIngredientDoc,
+): SerializedRecipeIngredient {
+  return {
+    productId: ingredient.productId ? id(ingredient.productId) : null,
+    productName: ingredient.productName,
+    quantity: ingredient.quantity ?? 0,
+    unit: ingredient.unit ?? "piece",
+  };
+}
+
+export function serializeRecipe(
+  doc: RecipeDoc,
+  costMap?: Map<string, number>,
+): SerializedRecipe {
+  const ingredients = (doc.ingredients ?? []).map(serializeRecipeIngredient);
+  let totalBatchCost = 0;
+  if (costMap) {
+    for (const ingredient of ingredients) {
+      if (!ingredient.productId) continue;
+      const unitCost = costMap.get(ingredient.productId) ?? 0;
+      totalBatchCost += unitCost * (ingredient.quantity ?? 0);
+    }
+  }
+  const yieldQuantity = doc.batchYield ?? 0;
+  const costPerOutputUnit =
+    yieldQuantity > 0 ? totalBatchCost / yieldQuantity : 0;
+  return {
+    id: id(doc._id),
+    name: doc.name,
+    description: doc.description ?? "",
+    outputProductId: doc.outputProductId ? id(doc.outputProductId) : null,
+    outputProductName: doc.outputProductName ?? "",
+    outputUnit: doc.outputUnit ?? "bag",
+    batchYield: yieldQuantity,
+    ingredients,
+    active: doc.active ?? true,
+    branchId: doc.branchId ?? "main",
+    totalBatchCost: asMoney(Math.round(totalBatchCost)),
+    costPerOutputUnit: asMoney(Math.round(costPerOutputUnit)),
+    createdAt: doc.createdAt.toISOString(),
+    updatedAt: doc.updatedAt.toISOString(),
+  };
+}
+
+function serializeProductionRunIngredient(
+  ingredient: ProductionRunIngredientDoc,
+): SerializedProductionRunIngredient {
+  return {
+    productId: ingredient.productId ? id(ingredient.productId) : null,
+    productName: ingredient.productName,
+    quantity: ingredient.quantity ?? 0,
+    unit: ingredient.unit ?? "piece",
+    unitCost: asMoney(ingredient.unitCost ?? 0),
+    totalCost: asMoney(ingredient.totalCost ?? 0),
+  };
+}
+
+export function serializeProductionRun(
+  doc: ProductionRunDoc,
+): SerializedProductionRun {
+  return {
+    id: id(doc._id),
+    runNumber: doc.runNumber ?? "",
+    recipeId: doc.recipeId ? id(doc.recipeId) : null,
+    recipeName: doc.recipeName,
+    outputProductId: doc.outputProductId ? id(doc.outputProductId) : null,
+    outputProductName: doc.outputProductName ?? "",
+    outputUnit: doc.outputUnit ?? "bag",
+    batches: doc.batches ?? 1,
+    yieldQuantity: doc.yieldQuantity ?? 0,
+    ingredients: (doc.ingredients ?? []).map(serializeProductionRunIngredient),
+    totalCost: asMoney(doc.totalCost ?? 0),
+    costPerOutputUnit: asMoney(doc.costPerOutputUnit ?? 0),
+    runDate: doc.runDate.toISOString(),
+    cashierId: doc.cashierId ? id(doc.cashierId) : null,
+    cashierName: doc.cashierName ?? "",
+    branchId: doc.branchId ?? "main",
+    notes: doc.notes ?? "",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };

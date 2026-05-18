@@ -94,3 +94,46 @@ export const PURCHASE_STATUS_LABELS: Record<PurchaseStatus, string> = {
   partial: "Partial",
   cancelled: "Cancelled",
 };
+
+// Operating expense categories used in the Excel Statement of Comprehensive
+// Income (see CHICKEN CUTS Financial Statement). Keep this list in sync with
+// the Excel template so the income statement can break expenses down by the
+// same buckets the accountant uses.
+export const EXPENSE_CATEGORIES = [
+  "Delivery",
+  "Cleaning Supplies",
+  "Transportation",
+  "Marinate",
+  "Office Supplies",
+  "Repairs & Maintenance",
+  "Salaries",
+  "Incentives & Allowances",
+  "Other",
+] as const;
+export type ExpenseCategory = (typeof EXPENSE_CATEGORIES)[number];
+
+export const EXPENSE_CATEGORY_LABELS: Record<ExpenseCategory, string> = {
+  Delivery: "Delivery Expenses",
+  "Cleaning Supplies": "Cleaning Supplies",
+  Transportation: "Transportation Expense",
+  Marinate: "Marinate Expense",
+  "Office Supplies": "Office Supplies",
+  "Repairs & Maintenance": "Repairs and Maintenance",
+  Salaries: "Salaries Expense",
+  "Incentives & Allowances": "Incentives and Allowances",
+  Other: "Other Operating Expenses",
+};
+
+// Canonical product (chicken-cut) categories used by the Statement of
+// Comprehensive Income and Price Analyst reports. Sales/products in other
+// categories are bucketed under "Other" for those reports.
+export const CHICKEN_CUT_CATEGORIES = [
+  "C10",
+  "C59",
+  "C99",
+  "WHOLE CHICKEN",
+  "LECHON",
+  "ISOL",
+  "SKIN",
+] as const;
+export type ChickenCutCategory = (typeof CHICKEN_CUT_CATEGORIES)[number];

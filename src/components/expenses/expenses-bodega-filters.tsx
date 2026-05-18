@@ -3,25 +3,33 @@
 import { useRouter, useSearchParams } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import {
+  EXPENSE_CATEGORIES,
+  EXPENSE_CATEGORY_LABELS,
+} from "@/lib/constants";
+
 export function ExpensesBodegaFilters({
   search,
+  category,
   startDate,
   endDate,
 }: {
   search: string;
+  category: string;
   startDate: string;
   endDate: string;
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [pending, startTransition] = useTransition();
-  const [form, setForm] = useState({ search, startDate, endDate });
+  const [form, setForm] = useState({ search, category, startDate, endDate });
 
   function apply(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const params = new URLSearchParams(searchParams.toString());
     const map: Record<string, string> = {
       q: form.search,
+      category: form.category,
       start: form.startDate,
       end: form.endDate,
     };
@@ -36,7 +44,7 @@ export function ExpensesBodegaFilters({
   }
 
   function reset() {
-    setForm({ search: "", startDate: "", endDate: "" });
+    setForm({ search: "", category: "", startDate: "", endDate: "" });
     startTransition(() => {
       router.replace("/expenses");
     });
@@ -51,7 +59,7 @@ export function ExpensesBodegaFilters({
       </div>
       <form onSubmit={apply} className="p-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
-          <div className="md:col-span-4">
+          <div className="md:col-span-3">
             <label className="mb-1 block text-sm font-medium text-slate-700">
               Search Name
             </label>
@@ -65,6 +73,23 @@ export function ExpensesBodegaFilters({
           </div>
           <div className="md:col-span-3">
             <label className="mb-1 block text-sm font-medium text-slate-700">
+              Category
+            </label>
+            <select
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+              className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            >
+              <option value="">All categories</option>
+              {EXPENSE_CATEGORIES.map((value) => (
+                <option key={value} value={value}>
+                  {EXPENSE_CATEGORY_LABELS[value]}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="md:col-span-2">
+            <label className="mb-1 block text-sm font-medium text-slate-700">
               Start Date
             </label>
             <input
@@ -74,7 +99,7 @@ export function ExpensesBodegaFilters({
               className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
             />
           </div>
-          <div className="md:col-span-3">
+          <div className="md:col-span-2">
             <label className="mb-1 block text-sm font-medium text-slate-700">
               End Date
             </label>

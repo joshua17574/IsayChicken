@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { EXPENSE_CATEGORIES, type ExpenseCategory } from "@/lib/constants";
 import { moneySchema } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeExpenseBodega } from "@/lib/serializers";
@@ -21,6 +22,7 @@ const positiveMoneyInputSchema = moneyInputSchema.refine((value) => value > 0, {
 
 const expenseSchema = z.object({
   name: z.string().min(1, "Name is required"),
+  category: z.enum(EXPENSE_CATEGORIES).default("Other"),
   expenseDate: z.string().min(1, "Date is required"),
   amount: positiveMoneyInputSchema,
   remarks: z.string().optional().default(""),
@@ -66,6 +68,13 @@ function parseDateRange(
   return range;
 }
 
+function isExpenseCategory(value: unknown): value is ExpenseCategory {
+  return (
+    typeof value === "string" &&
+    (EXPENSE_CATEGORIES as readonly string[]).includes(value)
+  );
+}
+
 function buildExpenseFilter(
   filter: ExpenseBodegaFilter,
 ): Record<string, unknown> {
@@ -76,11 +85,15 @@ function buildExpenseFilter(
     const escaped = filter.search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     where.name = { $regex: escaped, $options: "i" };
   }
+  if (filter.category && isExpenseCategory(filter.category)) {
+    where.category = filter.category;
+  }
   return where;
 }
 
 export async function listExpenseBodegasPaged({
   search = "",
+  category = "",
   startDate = "",
   endDate = "",
   page = 1,
@@ -93,7 +106,7 @@ export async function listExpenseBodegasPaged({
   await dbConnect();
   const safeLimit = Math.max(1, Math.min(500, Math.floor(limit) || 50));
   const safePage = Math.max(1, Math.floor(page) || 1);
-  const where = buildExpenseFilter({ search, startDate, endDate });
+  const where = buildExpenseFilter({ search, category, startDate, endDate });
   const total = await ExpenseBodega.countDocuments(where);
   const docs = await ExpenseBodega.find(where)
     .sort({ expenseDate: -1, createdAt: -1 })
