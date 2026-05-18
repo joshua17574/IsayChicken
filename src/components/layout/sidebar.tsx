@@ -303,20 +303,38 @@ const navSections: NavSection[] = [
 
 const navItems: NavItem[] = navSections.flatMap((s) => s.items);
 
+const allNavLinks: NavLink[] = navItems.flatMap((item) =>
+  isGroup(item) ? item.children : [item],
+);
+
+function matchesHref(pathname: string, href: string): boolean {
+  return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+function findActiveHref(pathname: string): string | null {
+  let best: string | null = null;
+  for (const link of allNavLinks) {
+    if (!matchesHref(pathname, link.href)) continue;
+    if (!best || link.href.length > best.length) best = link.href;
+  }
+  return best;
+}
+
 function findActiveGroupKey(pathname: string): string | null {
+  const activeHref = findActiveHref(pathname);
+  if (!activeHref) return null;
   for (const item of navItems) {
     if (!isGroup(item)) continue;
-    const match = item.children.some(
-      (child) =>
-        pathname === child.href || pathname.startsWith(`${child.href}/`),
-    );
-    if (match) return item.href;
+    if (item.children.some((child) => child.href === activeHref)) {
+      return item.href;
+    }
   }
   return null;
 }
 
 export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
+  const activeHref = findActiveHref(pathname);
   const initialOpen = findActiveGroupKey(pathname);
   const [openGroup, setOpenGroup] = useState<string | null>(initialOpen);
 
@@ -368,9 +386,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                 const Icon = item.icon;
 
                 if (!isGroup(item)) {
-                  const active =
-                    pathname === item.href ||
-                    pathname.startsWith(`${item.href}/`);
+                  const active = activeHref === item.href;
                   return (
                     <li key={item.href}>
                       <Link
@@ -390,9 +406,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
                 const expanded = openGroup === item.href;
                 const groupActive = item.children.some(
-                  (child) =>
-                    pathname === child.href ||
-                    pathname.startsWith(`${child.href}/`),
+                  (child) => child.href === activeHref,
                 );
 
                 return (
@@ -419,9 +433,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
                       <ul className="relative ms-3 mt-1 list-none space-y-0.5 border-l border-white/10 ps-3">
                         {item.children.map((child) => {
                           const ChildIcon = child.icon;
-                          const childActive =
-                            pathname === child.href ||
-                            pathname.startsWith(`${child.href}/`);
+                          const childActive = activeHref === child.href;
                           return (
                             <li key={child.href}>
                               <Link
