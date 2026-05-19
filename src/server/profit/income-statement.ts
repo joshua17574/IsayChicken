@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { toUtcDateRange } from "@/lib/date-range";
 import { dbConnect } from "@/lib/mongodb";
 import ExpenseBodega from "@/models/ExpenseBodega";
@@ -47,14 +48,15 @@ export async function getIncomeStatement(
   }
 
   const range = toUtcDateRange(startDate, endDate);
+  const branchId = await getActiveBranchId();
 
   const [salesAgg, costAgg, expensesAgg] = await Promise.all([
     Sale.aggregate<{ _id: null; grossSales: number }>([
-      { $match: { saleDate: range } },
+      { $match: { branchId, saleDate: range } },
       { $group: { _id: null, grossSales: { $sum: "$total" } } },
     ]),
     Sale.aggregate<{ _id: null; costOfSales: number }>([
-      { $match: { saleDate: range } },
+      { $match: { branchId, saleDate: range } },
       { $unwind: "$items" },
       {
         $lookup: {

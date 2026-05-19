@@ -3,6 +3,7 @@
 import { Types } from "mongoose";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { toUtcDateRange } from "@/lib/date-range";
 import { dbConnect } from "@/lib/mongodb";
 import Sale from "@/models/Sale";
@@ -64,8 +65,9 @@ export async function getProductsProfitReport(
     unitCost: number;
   };
 
+  const branchId = await getActiveBranchId();
   const rows = await Sale.aggregate<AggregatedRow>([
-    { $match: { saleDate: range, source: { $ne: "bodega" } } },
+    { $match: { branchId, saleDate: range, source: { $ne: "bodega" } } },
     { $unwind: "$items" },
     {
       $group: {

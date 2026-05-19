@@ -1,6 +1,7 @@
 "use server";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import {
   EXPENSE_CATEGORIES,
   EXPENSE_CATEGORY_LABELS,
@@ -114,6 +115,7 @@ export async function getComprehensiveIncomeStatement(
   if (!isValidDate(startDate) || !isValidDate(endDate)) return empty;
 
   const range = toUtcDateRange(startDate, endDate);
+  const branchId = await getActiveBranchId();
 
   type CategoryAgg = {
     _id: string | null;
@@ -131,7 +133,7 @@ export async function getComprehensiveIncomeStatement(
   const [categoryRows, expenseRows, weeklySaleRows, weeklyExpenseRows] =
     await Promise.all([
       Sale.aggregate<CategoryAgg>([
-        { $match: { saleDate: range } },
+        { $match: { branchId, saleDate: range } },
         { $unwind: "$items" },
         {
           $lookup: {
@@ -175,7 +177,7 @@ export async function getComprehensiveIncomeStatement(
         { $group: { _id: "$category", amount: { $sum: "$amount" } } },
       ]),
       Sale.aggregate<WeeklyAgg>([
-        { $match: { saleDate: range } },
+        { $match: { branchId, saleDate: range } },
         { $unwind: "$items" },
         {
           $lookup: {

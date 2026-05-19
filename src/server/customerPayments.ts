@@ -6,6 +6,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { moneySchema, sub } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeCustomerPayment } from "@/lib/serializers";
@@ -107,14 +108,15 @@ export async function listCustomerPaymentsPaged({
 }): Promise<CustomerPaymentListResult> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const safeLimit = Math.max(1, Math.min(500, Math.floor(limit) || 50));
   const safePage = Math.max(1, Math.floor(page) || 1);
-  const where = buildPaymentFilter({
+  const where = { branchId, ...buildPaymentFilter({
     startDate,
     endDate,
     customerId,
     customerName,
-  });
+  }) };
   const total = await CustomerPayment.countDocuments(where);
   const docs = await CustomerPayment.find(where)
     .sort({ paymentDate: -1, createdAt: -1 })
@@ -138,7 +140,8 @@ export async function summarizeCustomerPayments(
 }> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const where = buildPaymentFilter(filter);
+  const branchId = await getActiveBranchId();
+  const where = { branchId, ...buildPaymentFilter(filter) };
   const result = await CustomerPayment.aggregate<{
     _id: null;
     count: number;
@@ -169,6 +172,7 @@ export async function listCustomerPaymentSummary({
 } = {}): Promise<SerializedCustomerPaymentSummary[]> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const customerWhere: Record<string, unknown> = {};
   if (type && type !== "All") customerWhere.type = type;
   if (search) {
@@ -183,7 +187,7 @@ export async function listCustomerPaymentSummary({
     .map((v) => new Types.ObjectId(String(v)));
 
   const salesPipeline: PipelineStage[] = [
-    { $match: { customerId: { $in: customerIds } } },
+    { $match: { branchId, customerId: { $in: customerIds } } },
     { $unwind: "$items" },
     {
       $group: {
@@ -210,7 +214,7 @@ export async function listCustomerPaymentSummary({
     _id: Types.ObjectId;
     totalPaid: number;
   }>([
-    { $match: { customerId: { $in: customerIds } } },
+    { $match: { branchId, customerId: { $in: customerIds } } },
     {
       $group: {
         _id: "$customerId",
@@ -245,7 +249,8 @@ export async function getCustomerPayment(
 ): Promise<SerializedCustomerPayment | null> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const doc = await CustomerPayment.findById(id).lean();
+  const branchId = await getActiveBranchId();
+  const doc = await CustomerPayment.findOne({ _id: id, branchId }).lean();
   return doc ? serializeCustomerPayment(doc as never) : null;
 }
 
@@ -266,6 +271,7 @@ export async function createCustomerPayment(
     const customer = await Customer.findById(data.customerId).lean();
     if (!customer) return { ok: false, error: "Customer not found" };
 
+    const branchId = await getActiveBranchId();
     const doc = await CustomerPayment.create({
       customerId: new Types.ObjectId(data.customerId),
       customerName: data.customerName?.trim() || customer.name,
@@ -276,6 +282,7 @@ export async function createCustomerPayment(
       remarks: data.remarks ?? "",
       cashierId: user.id ? new Types.ObjectId(user.id) : null,
       cashierName: user.name,
+      branchId,
     });
     revalidatePath("/payments");
     revalidatePath("/payments/new");
@@ -291,7 +298,8 @@ export async function deleteCustomerPayment(
   try {
     await requireUser(["admin", "manager"]);
     await dbConnect();
-    await CustomerPayment.findByIdAndDelete(id);
+    const branchId = await getActiveBranchId();
+    await CustomerPayment.findOneAndDelete({ _id: id, branchId });
     revalidatePath("/payments");
     return { ok: true };
   } catch (err) {
