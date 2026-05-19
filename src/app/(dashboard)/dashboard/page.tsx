@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import { Gauge, Sparkles } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { BusinessOverview } from "@/components/dashboard/business-overview";
 import { IncomeStatementOverview } from "@/components/dashboard/income-statement-overview";
 import { PageHeader } from "@/components/layout/page-header";
+import { StatCardGridSkeleton } from "@/components/layout/page-skeletons";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { todayInTimezone } from "@/lib/date-range";
 import { isDbConfigured } from "@/lib/mongodb";
@@ -37,6 +39,31 @@ function emptyIncome(startDate: string, endDate: string): IncomeStatementReport 
   };
 }
 
+async function BusinessOverviewSection({ dbReady }: { dbReady: boolean }) {
+  const data = dbReady ? await getBusinessOverview() : EMPTY_OVERVIEW;
+  return <BusinessOverview data={data} />;
+}
+
+async function IncomeStatementSection({
+  dbReady,
+  today,
+  monthStart,
+}: {
+  dbReady: boolean;
+  today: string;
+  monthStart: string;
+}) {
+  const [todayIncome, monthIncome] = await Promise.all([
+    dbReady
+      ? getIncomeStatement({ startDate: today, endDate: today })
+      : Promise.resolve(emptyIncome(today, today)),
+    dbReady
+      ? getIncomeStatement({ startDate: monthStart, endDate: today })
+      : Promise.resolve(emptyIncome(monthStart, today)),
+  ]);
+  return <IncomeStatementOverview today={todayIncome} month={monthIncome} />;
+}
+
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -48,15 +75,6 @@ export default async function DashboardPage() {
   const today = todayInTimezone();
   const monthStart = `${today.slice(0, 7)}-01`;
   const canViewIncome = canAccess(user.role, ["admin", "manager"]);
-  const [overview, todayIncome, monthIncome] = await Promise.all([
-    dbReady ? getBusinessOverview() : Promise.resolve(EMPTY_OVERVIEW),
-    dbReady && canViewIncome
-      ? getIncomeStatement({ startDate: today, endDate: today })
-      : Promise.resolve(emptyIncome(today, today)),
-    dbReady && canViewIncome
-      ? getIncomeStatement({ startDate: monthStart, endDate: today })
-      : Promise.resolve(emptyIncome(monthStart, today)),
-  ]);
   const firstName = user.name?.split(" ")[0] ?? "Chef";
 
   return (
@@ -103,10 +121,22 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      <BusinessOverview data={overview} />
+      {/* Each tile group below streams in on its own — the welcome banner is
+        sent to the client immediately, then the business overview and income
+        statement flush in via <Suspense> as their server-side aggregations
+        resolve, instead of blocking the whole page on the slowest query. */}
+      <Suspense fallback={<StatCardGridSkeleton count={6} />}>
+        <BusinessOverviewSection dbReady={dbReady} />
+      </Suspense>
 
       {canViewIncome ? (
-        <IncomeStatementOverview today={todayIncome} month={monthIncome} />
+        <Suspense fallback={<StatCardGridSkeleton count={5} />}>
+          <IncomeStatementSection
+            dbReady={dbReady}
+            today={today}
+            monthStart={monthStart}
+          />
+        </Suspense>
       ) : null}
 
       {/* Sr-only header reference for SEO */}

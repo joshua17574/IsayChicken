@@ -16,13 +16,13 @@ import {
   withOptionalTransaction,
 } from "@/lib/mongodb-transaction";
 import { serializeOrder } from "@/lib/serializers";
-import { generateOrderNumber } from "@/lib/utils";
 import {
   type ActionResult,
   actionError,
   actionErrorFrom,
   actionOk,
 } from "@/server/action-result";
+import Counter from "@/models/Counter";
 import Customer from "@/models/Customer";
 import InventoryLog from "@/models/InventoryLog";
 import Order from "@/models/Order";
@@ -83,6 +83,31 @@ function isDuplicateKeyError(
   );
 }
 
+function todayDateCode(now: Date = new Date()): string {
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, "0");
+  const dd = String(now.getDate()).padStart(2, "0");
+  return `${yy}${mm}${dd}`;
+}
+
+/**
+ * Atomic per-day, per-branch order number. Uses a Counter document keyed by
+ * `orderNumber:<branchId>:<yymmdd>` and a single `$inc` upsert so concurrent
+ * callers cannot collide on the suffix (the previous random-suffix generator
+ * had ~10k unique values per day, which is well within birthday-collision
+ * range for a busy branch).
+ */
+async function nextOrderNumber(branchId: string): Promise<string> {
+  const dateCode = todayDateCode();
+  const counter = await Counter.findOneAndUpdate(
+    { key: `orderNumber:${branchId}:${dateCode}` },
+    { $inc: { value: 1 } },
+    { upsert: true, new: true },
+  ).lean();
+  const seq = String(counter?.value ?? 1).padStart(4, "0");
+  return `ISF-${dateCode}-${seq}`;
+}
+
 export type CreateOrderInput = z.infer<typeof createSchema>;
 
 export type CreateOrderResult = ActionResult<SerializedOrder>;
@@ -124,7 +149,10 @@ export async function createOrder(
     };
 
     const productIds = data.items.map((item) => new Types.ObjectId(item.productId));
-    const productDocs = await Product.find({ _id: { $in: productIds }, branchId }).lean();
+    const productDocs = await Product.find({
+      _id: { $in: productIds },
+      branchId,
+    }).lean();
     const totals = buildTrustedOrderTotals({
       items: data.items,
       products: productDocs.map((product) => ({
@@ -143,9 +171,17 @@ export async function createOrder(
       enabledPaymentMethods: paymentMethods,
     });
 
+    const productById = new Map(
+      productDocs.map((product) => [String(product._id), product]),
+    );
     const productCategoryById = new Map(
       productDocs.map((product) => [String(product._id), product.category ?? ""]),
     );
+
+    // Generate the order number outside the transaction so its single round
+    // trip is not bound to transaction retries; uniqueness is still guarded
+    // by the unique index on `orderNumber`.
+    const orderNumber = await nextOrderNumber(branchId);
 
     let orderObject: unknown = null;
     let duplicateClientOrderId = false;
@@ -154,7 +190,7 @@ export async function createOrder(
         const [order] = await Order.create(
           [
             {
-              orderNumber: generateOrderNumber(),
+              orderNumber,
               clientOrderId: data.clientOrderId ?? null,
               items: totals.items.map((item) => ({
                 ...item,
@@ -187,15 +223,19 @@ export async function createOrder(
         );
         if (!order) throw new Error("Order was not created");
 
-        for (const item of totals.items) {
-          const product = await Product.findOneAndUpdate(
-            {
+        // Decrement stock for every item in a single round trip. The per-op
+        // filter keeps the conditional `stock >= quantity` guarantee so we
+        // still cannot oversell even with a concurrent transaction running
+        // against the same product.
+        const stockOps = totals.items.map((item) => ({
+          updateOne: {
+            filter: {
               _id: new Types.ObjectId(item.productId),
+              branchId,
               available: true,
               stock: { $gte: item.quantity },
-              branchId,
             },
-            [
+            update: [
               {
                 $set: {
                   stock: { $subtract: ["$stock", item.quantity] },
@@ -205,29 +245,44 @@ export async function createOrder(
                 },
               },
             ],
-            { new: false, ...sessionOptions(session) },
-          );
-          if (!product) throw new Error(`${item.name} has insufficient stock`);
-          const previousStock = product.stock;
-          const newStock = previousStock - item.quantity;
-          await InventoryLog.create(
-            [
-              {
-                productId: product._id,
-                productName: product.name,
-                action: "sale",
-                quantity: -item.quantity,
-                previousStock,
-                newStock,
-                reason: `Sale on order ${order.orderNumber}`,
-                userId: user.id || null,
-                userName: user.name,
-                branchId,
-              },
-            ],
-            sessionOptions(session),
+          },
+        }));
+        const stockResult = await Product.bulkWrite(stockOps, {
+          ordered: true,
+          ...sessionOptions(session),
+        });
+        if ((stockResult.modifiedCount ?? 0) < totals.items.length) {
+          const failed = totals.items.find((item) => {
+            const snap = productById.get(item.productId);
+            return !snap || !snap.available || snap.stock < item.quantity;
+          });
+          throw new Error(
+            `${failed?.name ?? "Item"} has insufficient stock`,
           );
         }
+
+        // Build the inventory log entries in one insertMany. previousStock /
+        // newStock are derived from the snapshot we already loaded above,
+        // which mirrors the prior per-item findOneAndUpdate({new:false})
+        // semantics — duplicate products in a cart are rejected upstream by
+        // buildTrustedOrderTotals, so the snapshot is always consistent.
+        const logs = totals.items.map((item) => {
+          const snap = productById.get(item.productId);
+          const previousStock = snap?.stock ?? 0;
+          return {
+            productId: new Types.ObjectId(item.productId),
+            productName: snap?.name ?? item.name,
+            action: "sale" as const,
+            quantity: -item.quantity,
+            previousStock,
+            newStock: previousStock - item.quantity,
+            reason: `Sale on order ${order.orderNumber}`,
+            userId: user.id || null,
+            userName: user.name,
+            branchId,
+          };
+        });
+        await InventoryLog.insertMany(logs, sessionOptions(session) ?? {});
 
         if (totals.paymentStatus === "paid" && data.paymentMethod) {
           const payments =
