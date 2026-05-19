@@ -10,6 +10,11 @@ const isProduction = process.env.NODE_ENV === "production";
 // allow 'unsafe-inline' for those. The rest of the policy is deliberately
 // restrictive: no remote scripts, no third-party frames, and connections are
 // limited to the same origin (plus PayMongo for the payment integration).
+//
+// Note on PayMongo webhooks: signed webhook deliveries are *inbound*
+// server-to-server requests to /api/payments/paymongo/webhook and are not
+// subject to the browser's CSP. The `connect-src https://api.paymongo.com`
+// allowance below covers the browser-originated `POST /v1/links` flow only.
 const cspDirectives = [
   "default-src 'self'",
   "base-uri 'self'",

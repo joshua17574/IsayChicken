@@ -34,12 +34,25 @@ const PaymentSchema = new Schema<PaymentDoc>(
       default: "paid",
       index: true,
     },
-    providerPaymentId: { type: String, default: "", index: true },
+    providerPaymentId: { type: String, default: "" },
     checkoutUrl: { type: String, default: "" },
     branchId: { type: String, default: "main", index: true },
     metadata: { type: Schema.Types.Mixed, default: {} },
   },
   { timestamps: true },
+);
+
+// Enforce uniqueness of the upstream provider's payment/link identifier so
+// that a duplicated webhook delivery cannot create a second Payment row
+// for the same PayMongo link. Empty strings (legacy / manual payments) are
+// excluded from the constraint via a partial filter.
+PaymentSchema.index(
+  { providerPaymentId: 1 },
+  {
+    name: "providerPaymentId_unique_nonempty",
+    unique: true,
+    partialFilterExpression: { providerPaymentId: { $type: "string", $gt: "" } },
+  },
 );
 
 const Payment: Model<PaymentDoc> =

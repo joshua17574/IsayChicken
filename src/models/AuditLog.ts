@@ -18,6 +18,7 @@ export type AuditAction =
   | "order.status_update"
   | "order.payment_update"
   | "order.refund"
+  | "payment.webhook_received"
   | "sale.delete";
 
 export interface AuditLogDoc {
