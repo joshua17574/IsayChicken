@@ -29,5 +29,10 @@ export default auth((request) => {
 });
 
 export const config = {
-  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico).*)"],
+  // `api/payments/paymongo/webhook` is excluded so PayMongo's signed,
+  // unauthenticated webhook POST is not redirected to /login by the
+  // auth middleware. The route enforces its own HMAC signature check.
+  matcher: [
+    "/((?!api/auth|api/payments/paymongo/webhook|_next/static|_next/image|favicon.ico).*)",
+  ],
 };

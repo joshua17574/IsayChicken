@@ -29,6 +29,9 @@ export default defineConfig({
           NEXTAUTH_SECRET:
             process.env.NEXTAUTH_SECRET ?? "e2e-secret-do-not-use-in-production",
           NEXTAUTH_URL: baseURL,
+          PAYMONGO_WEBHOOK_SECRET:
+            process.env.PAYMONGO_WEBHOOK_SECRET ??
+            "whsec_e2e_test_do_not_use_in_production",
         },
       },
   projects: [
