@@ -35,6 +35,7 @@ export interface PurchaseBatchDoc {
   totalItems: number;
   totalAmount: number;
   notes?: string;
+  branchId: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -89,6 +90,7 @@ const PurchaseBatchSchema = new Schema<PurchaseBatchDoc>(
     totalItems: { type: Number, required: true, min: 0, default: 0 },
     totalAmount: moneyField({ required: true, default: 0 }),
     notes: { type: String, default: "" },
+    branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },
 );

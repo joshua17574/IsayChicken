@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { PRODUCT_UNITS } from "@/lib/constants";
 import { add, moneySchema, mul } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
@@ -122,9 +123,10 @@ export async function listSliceRecordsPaged({
 }): Promise<SliceRecordListResult> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const safeLimit = Math.max(1, Math.min(500, Math.floor(limit) || 50));
   const safePage = Math.max(1, Math.floor(page) || 1);
-  const where = buildSliceFilter({ startDate, endDate, slicedProductId });
+  const where = { branchId, ...buildSliceFilter({ startDate, endDate, slicedProductId }) };
   const total = await SliceRecord.countDocuments(where);
   const docs = await SliceRecord.find(where)
     .sort({ slicingDate: -1, createdAt: -1 })
@@ -145,7 +147,8 @@ export async function summarizeSliceRecords(
 ): Promise<SliceRecordTotals> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const where = buildSliceFilter(filter);
+  const branchId = await getActiveBranchId();
+  const where = { branchId, ...buildSliceFilter(filter) };
   const result = await SliceRecord.aggregate<{
     _id: null;
     count: number;
@@ -187,7 +190,8 @@ export async function listSliceDailySummary(
 ): Promise<SerializedSliceDailySummary[]> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const where = buildSliceFilter(filter);
+  const branchId = await getActiveBranchId();
+  const where = { branchId, ...buildSliceFilter(filter) };
   const rows = await SliceRecord.aggregate<{
     _id: {
       date: string;
@@ -245,7 +249,8 @@ export async function getSliceRecord(
 ): Promise<SerializedSliceRecord | null> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const doc = await SliceRecord.findById(id).lean();
+  const branchId = await getActiveBranchId();
+  const doc = await SliceRecord.findOne({ _id: id, branchId }).lean();
   return doc ? serializeSliceRecord(doc as never) : null;
 }
 
@@ -439,6 +444,7 @@ export async function createSliceRecord(
             costPerUnit,
             outputs: resolvedOutputs,
             slicingDate,
+            branchId: await getActiveBranchId(),
           },
         ],
         sessionOptions(session),
@@ -534,7 +540,8 @@ export async function deleteSliceRecord(
   try {
     await requireUser(["admin", "manager"]);
     await dbConnect();
-    await SliceRecord.findByIdAndDelete(id);
+    const branchId = await getActiveBranchId();
+    await SliceRecord.findOneAndDelete({ _id: id, branchId });
     revalidatePath("/slicing/history");
     revalidatePath("/slicing/daily-summary");
     return { ok: true };

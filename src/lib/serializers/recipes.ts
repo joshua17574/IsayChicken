@@ -21,6 +21,7 @@ function serializeRecipeIngredient(
     productName: ingredient.productName,
     quantity: ingredient.quantity ?? 0,
     unit: ingredient.unit ?? "piece",
+    unitCost: asMoney(ingredient.unitCost ?? 0),
   };
 }
 
@@ -32,8 +33,9 @@ export function serializeRecipe(
   let totalBatchCost = 0;
   if (costMap) {
     for (const ingredient of ingredients) {
-      if (!ingredient.productId) continue;
-      const unitCost = costMap.get(ingredient.productId) ?? 0;
+      const unitCost = ingredient.productId
+        ? (costMap.get(ingredient.productId) ?? 0)
+        : ingredient.unitCost;
       totalBatchCost += unitCost * (ingredient.quantity ?? 0);
     }
   }

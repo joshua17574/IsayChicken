@@ -26,12 +26,13 @@ type IngredientRow = {
   productName: string;
   quantity: string;
   unit: ProductUnit;
+  unitCost: string;
 };
 
 function asRows(recipe?: SerializedRecipe): IngredientRow[] {
   if (!recipe || recipe.ingredients.length === 0) {
     return [
-      { productId: "", productName: "", quantity: "0", unit: "piece" },
+      { productId: "", productName: "", quantity: "0", unit: "piece", unitCost: "0" },
     ];
   }
   return recipe.ingredients.map((ing) => ({
@@ -39,6 +40,7 @@ function asRows(recipe?: SerializedRecipe): IngredientRow[] {
     productName: ing.productName,
     quantity: String(ing.quantity),
     unit: ing.unit,
+    unitCost: String(ing.unitCost ?? 0),
   }));
 }
 
@@ -78,11 +80,13 @@ export function RecipeForm({
   const totalBatchCost = useMemo(() => {
     let total = 0;
     for (const row of rows) {
-      if (!row.productId) continue;
-      const product = productMap.get(row.productId);
-      if (!product) continue;
       const quantity = Number(row.quantity) || 0;
-      total += (product.cost ?? 0) * quantity;
+      if (row.productId) {
+        const product = productMap.get(row.productId);
+        if (product) total += (product.cost ?? 0) * quantity;
+      } else {
+        total += (Number(row.unitCost) || 0) * quantity;
+      }
     }
     return total;
   }, [rows, productMap]);
@@ -99,7 +103,7 @@ export function RecipeForm({
   function addRow() {
     setRows((prev) => [
       ...prev,
-      { productId: "", productName: "", quantity: "0", unit: "piece" },
+      { productId: "", productName: "", quantity: "0", unit: "piece", unitCost: "0" },
     ]);
   }
 
@@ -123,6 +127,7 @@ export function RecipeForm({
         productName: row.productName.trim(),
         quantity: Number(row.quantity) || 0,
         unit: row.unit,
+        unitCost: Number(row.unitCost) || 0,
       }))
       .filter((row) => row.productName.length > 0);
     if (ingredients.length === 0) {
@@ -282,7 +287,9 @@ export function RecipeForm({
                 const product = row.productId
                   ? productMap.get(row.productId)
                   : undefined;
-                const unitCost = product?.cost ?? 0;
+                const unitCost = product
+                  ? (product.cost ?? 0)
+                  : (Number(row.unitCost) || 0);
                 const quantity = Number(row.quantity) || 0;
                 const lineTotal = unitCost * quantity;
                 return (
@@ -353,7 +360,22 @@ export function RecipeForm({
                       </select>
                     </td>
                     <td className="px-2 py-1.5 text-right font-mono tabular-nums text-slate-700">
-                      {formatCurrency(unitCost)}
+                      {row.productId ? (
+                        formatCurrency(unitCost)
+                      ) : (
+                        <Input
+                          type="number"
+                          inputMode="decimal"
+                          step="0.01"
+                          min="0"
+                          value={row.unitCost}
+                          onChange={(e) =>
+                            updateRow(index, { unitCost: e.target.value })
+                          }
+                          className="h-9 text-right"
+                          placeholder="0"
+                        />
+                      )}
                     </td>
                     <td className="px-2 py-1.5 text-right font-mono tabular-nums text-slate-900">
                       {formatCurrency(lineTotal)}

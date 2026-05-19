@@ -30,6 +30,7 @@ export interface SaleDoc {
   cashierId: Types.ObjectId | null;
   cashierName: string;
   notes?: string;
+  branchId: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -69,13 +70,14 @@ const SaleSchema = new Schema<SaleDoc>(
     cashierId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     cashierName: { type: String, default: "" },
     notes: { type: String, default: "" },
+    branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },
 );
 
-SaleSchema.index({ saleDate: -1, createdAt: -1 });
-SaleSchema.index({ customerId: 1, saleDate: -1 });
-SaleSchema.index({ source: 1, saleDate: -1 });
+SaleSchema.index({ branchId: 1, saleDate: -1, createdAt: -1 });
+SaleSchema.index({ branchId: 1, customerId: 1, saleDate: -1 });
+SaleSchema.index({ branchId: 1, source: 1, saleDate: -1 });
 
 const Sale: Model<SaleDoc> =
   (models.Sale as Model<SaleDoc>) || model<SaleDoc>("Sale", SaleSchema);

@@ -12,6 +12,7 @@ export interface CustomerPaymentDoc {
   remarks: string;
   cashierId: Types.ObjectId | null;
   cashierName: string;
+  branchId: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -32,6 +33,7 @@ const CustomerPaymentSchema = new Schema<CustomerPaymentDoc>(
     remarks: { type: String, default: "" },
     cashierId: { type: Schema.Types.ObjectId, ref: "User", default: null },
     cashierName: { type: String, default: "" },
+    branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },
 );

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { Types } from "mongoose";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { dbConnect } from "@/lib/mongodb";
 import {
   sessionOptions,
@@ -108,6 +109,7 @@ export async function createSale(
       discount: data.discount,
     });
     const receiptNumber = data.receiptNumber.trim() || (await nextReceiptNumber());
+    const branchId = await getActiveBranchId();
 
     let saleObject: unknown = null;
     await withOptionalTransaction(async (session) => {
@@ -129,6 +131,7 @@ export async function createSale(
             cashierId: user.id ? new Types.ObjectId(user.id) : null,
             cashierName: user.name,
             notes: data.notes ?? "",
+            branchId,
           },
         ],
         sessionOptions(session),
@@ -178,7 +181,7 @@ export async function createSale(
       if (customerId) {
         await Customer.findByIdAndUpdate(
           customerId,
-          { $inc: { totalOrders: 1, totalSpent: totals.total } },
+          { $inc: { totalBodegaSales: 1, totalSpent: totals.total } },
           sessionOptions(session),
         );
       }

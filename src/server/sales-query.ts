@@ -3,6 +3,7 @@
 import { type PipelineStage } from "mongoose";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeSale } from "@/lib/serializers";
 import Sale, { type SaleSource } from "@/models/Sale";
@@ -29,6 +30,7 @@ export async function listSalesPaged({
 }): Promise<SaleListResult> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const safeLimit = Math.max(1, Math.min(500, Math.floor(limit) || 50));
   const safePage = Math.max(1, Math.floor(page) || 1);
   const where = buildSaleFilter({
@@ -36,6 +38,7 @@ export async function listSalesPaged({
     endDate,
     customerId,
     customerName,
+    branchId,
   });
   const total = await Sale.countDocuments(where);
   const docs = await Sale.find(where)
@@ -58,7 +61,8 @@ export async function summarizeSales(filter: SaleFilter): Promise<{
 }> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const where = buildSaleFilter(filter);
+  const branchId = await getActiveBranchId();
+  const where = buildSaleFilter({ ...filter, branchId });
   const result = await Sale.aggregate<{
     _id: null;
     count: number;
@@ -86,7 +90,8 @@ export async function listSaleLines(
 ): Promise<SerializedSaleLine[]> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const { $match, $itemMatch } = buildSaleLineFilter(filter);
+  const branchId = await getActiveBranchId();
+  const { $match, $itemMatch } = buildSaleLineFilter({ ...filter, branchId });
   const limit = Math.max(1, Math.min(5000, Math.floor(options.limit ?? 500)));
   const pipeline: PipelineStage[] = [
     { $match },
@@ -144,7 +149,8 @@ export async function summarizeSaleLines(
 ): Promise<SaleTotals> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const { $match, $itemMatch } = buildSaleLineFilter(filter);
+  const branchId = await getActiveBranchId();
+  const { $match, $itemMatch } = buildSaleLineFilter({ ...filter, branchId });
   const pipeline: PipelineStage[] = [
     { $match },
     { $unwind: "$items" },
@@ -175,7 +181,8 @@ export async function summarizeSaleLines(
 export async function listSaleLineCategories(): Promise<string[]> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const values = await Sale.distinct("items.category");
+  const branchId = await getActiveBranchId();
+  const values = await Sale.distinct("items.category", { branchId });
   return (values as string[])
     .filter((value) => value && value.trim().length > 0)
     .sort((a, b) => a.localeCompare(b));
@@ -184,7 +191,8 @@ export async function listSaleLineCategories(): Promise<string[]> {
 export async function listSaleLineProductNames(): Promise<string[]> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const values = await Sale.distinct("items.productName");
+  const branchId = await getActiveBranchId();
+  const values = await Sale.distinct("items.productName", { branchId });
   return (values as string[])
     .filter((value) => value && value.trim().length > 0)
     .sort((a, b) => a.localeCompare(b));
@@ -193,6 +201,7 @@ export async function listSaleLineProductNames(): Promise<string[]> {
 export async function getSale(id: string): Promise<SerializedSale | null> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const doc = await Sale.findById(id).lean();
+  const branchId = await getActiveBranchId();
+  const doc = await Sale.findOne({ _id: id, branchId }).lean();
   return doc ? serializeSale(doc as never) : null;
 }

@@ -3,6 +3,7 @@
 import type { Model, PipelineStage } from "mongoose";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { todayInTimezone, toUtcDateRange } from "@/lib/date-range";
 import { dbConnect } from "@/lib/mongodb";
 import Customer from "@/models/Customer";
@@ -32,6 +33,7 @@ async function sumField<TDoc>(
 export async function getBusinessOverview(): Promise<BusinessOverviewData> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
 
   const today = todayInTimezone();
   const monthStart = `${today.slice(0, 7)}-01`;
@@ -53,15 +55,15 @@ export async function getBusinessOverview(): Promise<BusinessOverviewData> {
   ] = await Promise.all([
     Customer.countDocuments({}),
     Supplier.countDocuments({}),
-    sumField(Sale, "total", {}),
-    sumField(Sale, "total", { saleDate: todayRange }),
-    sumField(Sale, "total", { saleDate: monthRange }),
-    sumField(Delivery, "totalAmount", {}),
-    sumField(Delivery, "totalAmount", { deliveryDate: todayRange }),
-    sumField(Delivery, "totalAmount", { deliveryDate: monthRange }),
-    sumField(CustomerPayment, "amount", {}),
-    sumField(CustomerPayment, "amount", { paymentDate: todayRange }),
-    sumField(CustomerPayment, "amount", { paymentDate: monthRange }),
+    sumField(Sale, "total", { branchId }),
+    sumField(Sale, "total", { branchId, saleDate: todayRange }),
+    sumField(Sale, "total", { branchId, saleDate: monthRange }),
+    sumField(Delivery, "totalAmount", { branchId }),
+    sumField(Delivery, "totalAmount", { branchId, deliveryDate: todayRange }),
+    sumField(Delivery, "totalAmount", { branchId, deliveryDate: monthRange }),
+    sumField(CustomerPayment, "amount", { branchId }),
+    sumField(CustomerPayment, "amount", { branchId, paymentDate: todayRange }),
+    sumField(CustomerPayment, "amount", { branchId, paymentDate: monthRange }),
   ]);
 
   return {
