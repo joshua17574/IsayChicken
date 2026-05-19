@@ -2,348 +2,79 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
+import { ChevronDown, Drumstick } from "lucide-react";
+
 import {
-  ArrowLeftRight,
-  Banknote,
-  Building2,
-  ChefHat,
-  ChevronDown,
-  ClipboardList,
-  DollarSign,
-  Drumstick,
-  Factory,
-  FileText,
-  History,
-  LayoutDashboard,
-  LineChart,
-  ListChecks,
-  Package,
-  PackageOpen,
-  PlusCircle,
-  Receipt,
-  Scissors,
-  Settings,
-  ShoppingBag,
-  ShoppingBasket,
-  ShieldCheck,
-  ShoppingCart,
-  Tags,
-  Truck,
-  UserCheck,
-  Users,
-  Wallet,
-  type LucideIcon,
-} from "lucide-react";
-
+  type NavItem,
+  type NavSection,
+  getVisibleSections,
+  isGroup,
+} from "@/components/layout/sidebar-nav";
+import type { Role } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-
-type NavLink = {
-  href: string;
-  label: string;
-  icon: LucideIcon;
-};
-
-type NavGroup = NavLink & {
-  children: NavLink[];
-};
-
-type NavItem = NavLink | NavGroup;
-
-type NavSection = {
-  label: string;
-  items: NavItem[];
-};
-
-function isGroup(item: NavItem): item is NavGroup {
-  return Array.isArray((item as NavGroup).children);
-}
-
-const navSections: NavSection[] = [
-  {
-    label: "Overview",
-    items: [
-      {
-        href: "/dashboard",
-        label: "Dashboard",
-        icon: LayoutDashboard,
-      },
-    ],
-  },
-  {
-    label: "People",
-    items: [
-      {
-        href: "/customers",
-        label: "Customer",
-        icon: Users,
-      },
-      {
-        href: "/suppliers",
-        label: "Supplier",
-        icon: UserCheck,
-      },
-    ],
-  },
-  {
-    label: "Catalog",
-    items: [
-      {
-        href: "/categories",
-        label: "Category",
-        icon: Tags,
-      },
-      {
-        href: "#productsGroup",
-        label: "Products",
-        icon: Package,
-        children: [
-          {
-            href: "/products",
-            label: "Grocery Products",
-            icon: Package,
-          },
-          {
-            href: "/products/bodega",
-            label: "Bodega Products",
-            icon: ShoppingBasket,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Operations",
-    items: [
-      {
-        href: "/purchases",
-        label: "Purchase Item",
-        icon: ShoppingBag,
-      },
-      {
-        href: "/deliveries",
-        label: "Deliveries",
-        icon: Truck,
-      },
-      {
-        href: "#slicingGroup",
-        label: "Slicing",
-        icon: Scissors,
-        children: [
-          {
-            href: "/slicing/history",
-            label: "Slice History",
-            icon: History,
-          },
-          {
-            href: "/slicing/daily-summary",
-            label: "Slice Daily Summary",
-            icon: History,
-          },
-          {
-            href: "/slicing/standard-packs",
-            label: "Standard PCS & Packs",
-            icon: PackageOpen,
-          },
-        ],
-      },
-      {
-        href: "#productionGroup",
-        label: "Production",
-        icon: Factory,
-        children: [
-          {
-            href: "/recipes",
-            label: "Recipes",
-            icon: ChefHat,
-          },
-          {
-            href: "/production",
-            label: "Production Runs",
-            icon: Factory,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Revenue",
-    items: [
-      {
-        href: "#salesGroup",
-        label: "Sales",
-        icon: ShoppingCart,
-        children: [
-          {
-            href: "/sales",
-            label: "Sales",
-            icon: Receipt,
-          },
-          {
-            href: "/sales/grocery",
-            label: "Sale Grocery",
-            icon: ShoppingBasket,
-          },
-          {
-            href: "/sales/history",
-            label: "Sales History",
-            icon: History,
-          },
-          {
-            href: "/sales/per-item",
-            label: "Sale Per Item",
-            icon: ListChecks,
-          },
-        ],
-      },
-      {
-        href: "#paymentsGroup",
-        label: "Payments",
-        icon: Wallet,
-        children: [
-          {
-            href: "/payments",
-            label: "Payment History",
-            icon: ClipboardList,
-          },
-          {
-            href: "/payments/new",
-            label: "Add Payment",
-            icon: PlusCircle,
-          },
-        ],
-      },
-    ],
-  },
-  {
-    label: "Stock",
-    items: [
-      {
-        href: "#inventoryGroup",
-        label: "Inventory",
-        icon: PackageOpen,
-        children: [
-          {
-            href: "/inventory",
-            label: "Whole Chicken Movement",
-            icon: ArrowLeftRight,
-          },
-          {
-            href: "/inventory/bodega",
-            label: "Bodega Stock Movement",
-            icon: ArrowLeftRight,
-          },
-        ],
-      },
-      {
-        href: "/expenses",
-        label: "Expenses Bodega",
-        icon: Banknote,
-      },
-    ],
-  },
-  {
-    label: "Insights",
-    items: [
-      {
-        href: "#profitGroup",
-        label: "Profit",
-        icon: DollarSign,
-        children: [
-          {
-            href: "/profit/statement",
-            label: "Statement of Comp. Income",
-            icon: FileText,
-          },
-          {
-            href: "/profit/price-analyst",
-            label: "Price Analyst",
-            icon: LineChart,
-          },
-          {
-            href: "/profit/bodega",
-            label: "Bodega Profit",
-            icon: Building2,
-          },
-          {
-            href: "/profit/products",
-            label: "Products Profit",
-            icon: PackageOpen,
-          },
-        ],
-      },
-      {
-        href: "/reports",
-        label: "Reports",
-        icon: ClipboardList,
-      },
-    ],
-  },
-  {
-    label: "System",
-    items: [
-      {
-        href: "/settings",
-        label: "Settings",
-        icon: Settings,
-      },
-      {
-        href: "/audit",
-        label: "Audit Log",
-        icon: ShieldCheck,
-      },
-      {
-        href: "/employees",
-        label: "Users",
-        icon: Users,
-      },
-    ],
-  },
-];
-
-const navItems: NavItem[] = navSections.flatMap((s) => s.items);
-
-const allNavLinks: NavLink[] = navItems.flatMap((item) =>
-  isGroup(item) ? item.children : [item],
-);
 
 function matchesHref(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function findActiveHref(pathname: string): string | null {
+function collectLinks(sections: NavSection[]): NavItem[] {
+  return sections.flatMap((s) =>
+    s.items.flatMap((item) => (isGroup(item) ? item.children : [item])),
+  );
+}
+
+function findActiveHref(
+  pathname: string,
+  sections: NavSection[],
+): string | null {
   let best: string | null = null;
-  for (const link of allNavLinks) {
+  for (const link of collectLinks(sections)) {
     if (!matchesHref(pathname, link.href)) continue;
     if (!best || link.href.length > best.length) best = link.href;
   }
   return best;
 }
 
-function findActiveGroupKey(pathname: string): string | null {
-  const activeHref = findActiveHref(pathname);
+function findActiveGroupKey(
+  pathname: string,
+  sections: NavSection[],
+): string | null {
+  const activeHref = findActiveHref(pathname, sections);
   if (!activeHref) return null;
-  for (const item of navItems) {
-    if (!isGroup(item)) continue;
-    if (item.children.some((child) => child.href === activeHref)) {
-      return item.href;
+  for (const section of sections) {
+    for (const item of section.items) {
+      if (!isGroup(item)) continue;
+      if (item.children.some((child) => child.href === activeHref)) {
+        return item.href;
+      }
     }
   }
   return null;
 }
 
-export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
+export function Sidebar({
+  userRole,
+  onNavigate,
+}: {
+  userRole: Role;
+  onNavigate?: () => void;
+}) {
   const pathname = usePathname();
-  const activeHref = findActiveHref(pathname);
+  const visibleSections = useMemo(
+    () => getVisibleSections(userRole),
+    [userRole],
+  );
+  const activeHref = findActiveHref(pathname, visibleSections);
   const [openGroup, setOpenGroup] = useState<string | null>(() =>
-    findActiveGroupKey(pathname),
+    findActiveGroupKey(pathname, visibleSections),
   );
   // Adjust state during render when pathname changes, instead of in an effect.
   // See https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes
   const [lastSyncedPath, setLastSyncedPath] = useState(pathname);
   if (pathname !== lastSyncedPath) {
     setLastSyncedPath(pathname);
-    const next = findActiveGroupKey(pathname);
+    const next = findActiveGroupKey(pathname, visibleSections);
     if (next) setOpenGroup(next);
   }
 
@@ -380,7 +111,7 @@ export function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
 
       {/* Nav scroll area */}
       <nav className="scrollbar-thin relative flex-1 overflow-y-auto px-3 py-4">
-        {navSections.map((section, sIdx) => (
+        {visibleSections.map((section, sIdx) => (
           <div key={section.label} className={cn(sIdx > 0 && "mt-5")}>
             <p className="mb-2 px-2 text-[10px] font-bold uppercase tracking-[0.22em] text-emerald-200/50">
               {section.label}

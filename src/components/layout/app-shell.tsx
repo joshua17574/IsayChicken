@@ -48,7 +48,7 @@ export function AppShell({
         {/* Desktop sidebar */}
         <aside className="hidden w-64 shrink-0 lg:block">
           <div className="sticky top-16 h-[calc(100vh-4rem)]">
-            <Sidebar />
+            <Sidebar userRole={user.role} />
           </div>
         </aside>
 
@@ -57,6 +57,7 @@ export function AppShell({
           <MobileSidebarSheet
             open={mobileOpen}
             onOpenChange={setMobileOpen}
+            userRole={user.role}
           />
         )}
 
