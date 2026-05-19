@@ -16,7 +16,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import {
   PRODUCT_TYPES,
@@ -239,18 +238,6 @@ export function ProductForm({
                   setForm({ ...form, description: e.target.value })
                 }
                 rows={3}
-              />
-            </div>
-            <div className="sm:col-span-2 flex items-center justify-between rounded-lg border bg-muted/40 p-3">
-              <div>
-                <p className="text-sm font-medium">Available for sale</p>
-                <p className="text-xs text-muted-foreground">
-                  Toggle off to hide from POS without deleting.
-                </p>
-              </div>
-              <Switch
-                checked={form.available}
-                onCheckedChange={(v) => setForm({ ...form, available: v })}
               />
             </div>
           </div>
