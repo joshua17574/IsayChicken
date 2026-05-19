@@ -34,6 +34,11 @@ const InventoryLogSchema = new Schema<InventoryLogDoc>(
 );
 
 InventoryLogSchema.index({ branchId: 1, createdAt: -1 });
+// Per-product audit pages (e.g. inventory/[id]) scan the log by productId
+// sorted by recency. Without this compound the query falls back to scanning
+// the branchId+createdAt index and post-filtering, which is wasteful as the
+// log grows.
+InventoryLogSchema.index({ productId: 1, createdAt: -1 });
 
 const InventoryLog: Model<InventoryLogDoc> =
   (models.InventoryLog as Model<InventoryLogDoc>) ||

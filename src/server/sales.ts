@@ -334,9 +334,27 @@ async function latestReceiptNumberValue(): Promise<number> {
   return Number.isFinite(lastNumber) ? lastNumber : 0;
 }
 
+/**
+ * Hot path: a single atomic `$inc` against an existing counter. The earlier
+ * implementation always read `latestReceiptNumberValue()` first, which gave
+ * concurrent callers two non-atomic round trips and a window where the read
+ * could lag a fresh insert. We now only fall back to the seed query when the
+ * counter has never been written (e.g. on a brand-new database, or after a
+ * collection drop), and even then the seed itself runs as a single upsert
+ * pipeline so concurrent seeders cannot hand out the same number.
+ */
 async function nextReceiptNumber(): Promise<string> {
+  const incremented = await Counter.findOneAndUpdate(
+    { key: "saleReceiptNumber" },
+    { $inc: { value: 1 } },
+    { new: true },
+  ).lean();
+  if (incremented) {
+    return String(incremented.value).padStart(7, "0");
+  }
+
   const latest = await latestReceiptNumberValue();
-  const counter = await Counter.findOneAndUpdate(
+  const seeded = await Counter.findOneAndUpdate(
     { key: "saleReceiptNumber" },
     [
       {
@@ -350,7 +368,7 @@ async function nextReceiptNumber(): Promise<string> {
     ],
     { upsert: true, new: true },
   ).lean();
-  return String(counter?.value ?? latest + 1).padStart(7, "0");
+  return String(seeded?.value ?? latest + 1).padStart(7, "0");
 }
 
 export async function createSale(

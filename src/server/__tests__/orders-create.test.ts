@@ -21,7 +21,6 @@ const requireUserMock = vi.fn(async () => ({
 const dbConnectMock = vi.fn(async () => {});
 const getActiveBranchIdMock = vi.fn(async () => "branch-1");
 const revalidatePathMock = vi.fn(() => {});
-const generateOrderNumberMock = vi.fn(() => "ORD-TEST-0001");
 
 vi.mock("next/cache", () => ({
   revalidatePath: revalidatePathMock,
@@ -56,24 +55,15 @@ vi.mock("@/lib/mongodb-transaction", () => ({
   sessionOptions: () => ({}),
 }));
 
-vi.mock("@/lib/utils", async () => {
-  const actual = await vi.importActual<typeof import("@/lib/utils")>(
-    "@/lib/utils",
-  );
-  return {
-    ...actual,
-    generateOrderNumber: generateOrderNumberMock,
-  };
-});
-
 const orderCreateMock = vi.fn();
 const orderFindOneMock = vi.fn();
 const productFindMock = vi.fn();
-const productFindOneAndUpdateMock = vi.fn();
-const inventoryLogCreateMock = vi.fn();
+const productBulkWriteMock = vi.fn();
+const inventoryLogInsertManyMock = vi.fn();
 const paymentCreateMock = vi.fn();
 const settingsFindOneMock = vi.fn();
 const customerFindByIdAndUpdateMock = vi.fn();
+const counterFindOneAndUpdateMock = vi.fn();
 
 vi.mock("@/models/Order", () => ({
   default: {
@@ -84,11 +74,11 @@ vi.mock("@/models/Order", () => ({
 vi.mock("@/models/Product", () => ({
   default: {
     find: productFindMock,
-    findOneAndUpdate: productFindOneAndUpdateMock,
+    bulkWrite: productBulkWriteMock,
   },
 }));
 vi.mock("@/models/InventoryLog", () => ({
-  default: { create: inventoryLogCreateMock },
+  default: { insertMany: inventoryLogInsertManyMock },
 }));
 vi.mock("@/models/Payment", () => ({
   default: { create: paymentCreateMock },
@@ -98,6 +88,11 @@ vi.mock("@/models/Settings", () => ({
 }));
 vi.mock("@/models/Customer", () => ({
   default: { findByIdAndUpdate: customerFindByIdAndUpdateMock },
+}));
+vi.mock("@/models/Counter", () => ({
+  default: {
+    findOneAndUpdate: counterFindOneAndUpdateMock,
+  },
 }));
 
 vi.mock("@/lib/serializers", () => ({
@@ -123,6 +118,10 @@ function buildLeanQuery<T>(result: T) {
   return { lean: vi.fn(async () => result) };
 }
 
+function buildCounterDoc(value = 1) {
+  return buildLeanQuery({ key: "orderNumber:branch-1:000000", value });
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
   checkRateLimitMock.mockResolvedValue({ allowed: true, remaining: 30 });
@@ -139,11 +138,9 @@ beforeEach(() => {
     }),
   );
   productFindMock.mockReturnValue(buildLeanQuery([buildProductDoc()]));
-  productFindOneAndUpdateMock.mockResolvedValue({
-    _id: PRODUCT_ID,
-    name: "Chicken Meal",
-    stock: 5,
-  });
+  productBulkWriteMock.mockResolvedValue({ modifiedCount: 1 });
+  counterFindOneAndUpdateMock.mockReturnValue(buildCounterDoc(1));
+  inventoryLogInsertManyMock.mockResolvedValue(undefined);
   orderCreateMock.mockResolvedValue([
     {
       _id: "order-1",
@@ -161,7 +158,6 @@ beforeEach(() => {
     },
   ]);
   orderFindOneMock.mockResolvedValue(null);
-  inventoryLogCreateMock.mockResolvedValue(undefined);
   paymentCreateMock.mockResolvedValue(undefined);
   customerFindByIdAndUpdateMock.mockResolvedValue(undefined);
 });
@@ -288,8 +284,17 @@ describe("createOrder", () => {
     const result = await createOrder(baseInput());
 
     expect(result.ok).toBe(true);
-    expect(productFindOneAndUpdateMock).toHaveBeenCalledTimes(1);
-    expect(inventoryLogCreateMock).toHaveBeenCalledTimes(1);
+    // The stock decrement is one bulk write covering every cart item, and
+    // the inventory log fans out into a single insertMany instead of N
+    // separate inserts.
+    expect(productBulkWriteMock).toHaveBeenCalledTimes(1);
+    expect(inventoryLogInsertManyMock).toHaveBeenCalledTimes(1);
+    const insertCall = inventoryLogInsertManyMock.mock.calls[0];
+    if (!insertCall) {
+      throw new Error("expected InventoryLog.insertMany to be invoked");
+    }
+    expect(insertCall[0]).toHaveLength(1);
+    expect(counterFindOneAndUpdateMock).toHaveBeenCalledTimes(1);
     expect(paymentCreateMock).toHaveBeenCalledTimes(1);
     const firstCall = paymentCreateMock.mock.calls[0];
     if (!firstCall) throw new Error("expected payment.create to be invoked");
@@ -304,7 +309,10 @@ describe("createOrder", () => {
   });
 
   it("rejects insufficient stock surfaced by the conditional update", async () => {
-    productFindOneAndUpdateMock.mockResolvedValueOnce(null);
+    // Simulate the bulkWrite filter failing for the cart item: the
+    // pre-transaction snapshot still says stock=5 but the conditional update
+    // returns modifiedCount=0 (e.g. a concurrent transaction beat us to it).
+    productBulkWriteMock.mockResolvedValueOnce({ modifiedCount: 0 });
     const createOrder = await loadCreateOrder();
 
     const result = await createOrder(baseInput());
@@ -324,11 +332,7 @@ describe("createOrder", () => {
       }),
     );
     productFindMock.mockReturnValueOnce(buildLeanQuery([buildProductDoc()]));
-    productFindOneAndUpdateMock.mockResolvedValueOnce({
-      _id: PRODUCT_ID,
-      name: "Chicken Meal",
-      stock: 5,
-    });
+    productBulkWriteMock.mockResolvedValueOnce({ modifiedCount: 1 });
     orderCreateMock.mockResolvedValueOnce([
       {
         _id: "unpaid-order",
