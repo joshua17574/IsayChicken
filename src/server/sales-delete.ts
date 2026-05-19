@@ -70,7 +70,7 @@ export async function deleteSale(id: string): Promise<SaleDeleteResult> {
       if (sale.customerId) {
         await Customer.findByIdAndUpdate(
           sale.customerId,
-          { $inc: { totalOrders: -1, totalSpent: -sale.total } },
+          { $inc: { totalBodegaSales: -1, totalSpent: -sale.total } },
           sessionOptions(session),
         );
       }

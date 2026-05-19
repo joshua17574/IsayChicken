@@ -6,17 +6,21 @@ import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
 import { PRODUCT_UNITS } from "@/lib/constants";
+import { moneySchema } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeRecipe } from "@/lib/serializers";
 import Product from "@/models/Product";
 import Recipe, { type RecipeDoc } from "@/models/Recipe";
 import type { SerializedRecipe } from "@/types";
 
+const moneyInputSchema = z.coerce.number().pipe(moneySchema);
+
 const ingredientSchema = z.object({
   productId: z.string().optional().default(""),
   productName: z.string().min(1, "Ingredient name is required"),
   quantity: z.coerce.number().min(0, "Quantity cannot be negative"),
   unit: z.enum(PRODUCT_UNITS).default("piece"),
+  unitCost: moneyInputSchema.optional().default(0),
 });
 
 const recipeSchema = z.object({
@@ -115,6 +119,7 @@ function normalizeIngredients(input: RecipeFormInput["ingredients"]) {
     productName: entry.productName.trim(),
     quantity: entry.quantity,
     unit: entry.unit,
+    unitCost: entry.unitCost ?? 0,
   }));
 }
 

@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { PRODUCT_UNITS } from "@/lib/constants";
 import { toUtcDateRange } from "@/lib/date-range";
 import { moneySchema } from "@/lib/money";
@@ -92,7 +93,8 @@ export async function listProductionRuns({
 } = {}): Promise<ProductionRunListResult> {
   await requireUser(["admin", "manager", "kitchen"]);
   await dbConnect();
-  const where: Record<string, unknown> = {};
+  const branchId = await getActiveBranchId();
+  const where: Record<string, unknown> = { branchId };
   const range = parseDateRange(startDate, endDate);
   if (range) where.runDate = range;
   if (search) {
@@ -113,7 +115,8 @@ export async function getProductionRun(
 ): Promise<SerializedProductionRun | null> {
   await requireUser(["admin", "manager", "kitchen"]);
   await dbConnect();
-  const doc = (await ProductionRun.findById(id).lean()) as ProductionRunDoc | null;
+  const branchId = await getActiveBranchId();
+  const doc = (await ProductionRun.findOne({ _id: id, branchId }).lean()) as ProductionRunDoc | null;
   return doc ? serializeProductionRun(doc) : null;
 }
 
@@ -266,7 +269,8 @@ export async function deleteProductionRun(
   try {
     await requireUser(["admin", "manager"]);
     await dbConnect();
-    await ProductionRun.findByIdAndDelete(id);
+    const branchId = await getActiveBranchId();
+    await ProductionRun.findOneAndDelete({ _id: id, branchId });
     revalidatePath("/production");
     return { ok: true };
   } catch (err) {

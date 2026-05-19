@@ -96,6 +96,7 @@ export type SerializedCustomer = {
   type: CustomerType;
   notes?: string;
   totalOrders: number;
+  totalBodegaSales: number;
   totalSpent: number;
   createdAt: string;
 };
@@ -406,6 +407,7 @@ export type SerializedRecipeIngredient = {
   productName: string;
   quantity: number;
   unit: ProductUnit;
+  unitCost: number;
 };
 
 export type SerializedRecipe = {

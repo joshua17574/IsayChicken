@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import {
   PRODUCT_UNITS,
   PURCHASE_STATUSES,
@@ -150,9 +151,10 @@ export async function listDeliveriesPaged({
 }): Promise<DeliveryListResult> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const safeLimit = Math.max(1, Math.min(500, Math.floor(limit) || 50));
   const safePage = Math.max(1, Math.floor(page) || 1);
-  const where = buildFilter({ dateFrom, dateTo, codeNumber, receiptNumber });
+  const where = { branchId, ...buildFilter({ dateFrom, dateTo, codeNumber, receiptNumber }) };
   const total = await Delivery.countDocuments(where);
   const docs = await Delivery.find(where)
     .sort({ deliveryDate: -1, createdAt: -1 })
@@ -173,7 +175,8 @@ export async function summarizeDeliveries(
 ): Promise<DeliverySummary> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const where = buildFilter(filter);
+  const branchId = await getActiveBranchId();
+  const where = { branchId, ...buildFilter(filter) };
   const result = await Delivery.aggregate<{
     _id: null;
     filteredDeliveries: number;
@@ -227,7 +230,8 @@ export async function getDelivery(
 ): Promise<SerializedDelivery | null> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const doc = await Delivery.findById(id).lean();
+  const branchId = await getActiveBranchId();
+  const doc = await Delivery.findOne({ _id: id, branchId }).lean();
   return doc ? serializeDelivery(doc as never) : null;
 }
 
@@ -270,6 +274,7 @@ export async function createDelivery(
     }
     const items = normalizeItems(data.items);
     const computedTotal = add(...items.map((item) => item.subtotal));
+    const branchId = await getActiveBranchId();
     const doc = await Delivery.create({
       supplier: supplier.id,
       supplierName: supplier.name,
@@ -284,6 +289,7 @@ export async function createDelivery(
       totalAmount: items.length > 0 ? computedTotal : data.totalAmount,
       deliveryDate,
       remarks: data.remarks,
+      branchId,
     });
     revalidatePath("/deliveries");
     return { ok: true, delivery: serializeDelivery(doc.toObject() as never) };
@@ -460,7 +466,8 @@ export async function deleteDelivery(
   try {
     await requireUser(["admin", "manager"]);
     await dbConnect();
-    await Delivery.findByIdAndDelete(id);
+    const branchId = await getActiveBranchId();
+    await Delivery.findOneAndDelete({ _id: id, branchId });
     revalidatePath("/deliveries");
     return { ok: true };
   } catch (err) {

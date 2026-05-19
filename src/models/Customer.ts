@@ -14,6 +14,7 @@ export interface CustomerDoc {
   type: CustomerType;
   notes?: string;
   totalOrders: number;
+  totalBodegaSales: number;
   totalSpent: number;
   createdAt: Date;
   updatedAt: Date;
@@ -33,6 +34,7 @@ const CustomerSchema = new Schema<CustomerDoc>(
     },
     notes: { type: String, default: "" },
     totalOrders: { type: Number, default: 0 },
+    totalBodegaSales: { type: Number, default: 0 },
     totalSpent: moneyField({ default: 0 }),
   },
   { timestamps: true },

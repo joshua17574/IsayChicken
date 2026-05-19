@@ -39,6 +39,7 @@ export type SaleFilter = {
   source?: SaleSource | "";
   categories?: string[];
   products?: string[];
+  branchId?: string;
 };
 
 export type SaleListResult = {
@@ -86,6 +87,7 @@ function parseDateRange(
 
 export function buildSaleFilter(filter: SaleFilter): Record<string, unknown> {
   const where: Record<string, unknown> = {};
+  if (filter.branchId) where.branchId = filter.branchId;
   const dateRange = parseDateRange(filter.startDate, filter.endDate);
   if (Object.keys(dateRange).length > 0) where.saleDate = dateRange;
   if (filter.customerId && Types.ObjectId.isValid(filter.customerId)) {

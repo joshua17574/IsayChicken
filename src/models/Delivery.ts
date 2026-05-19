@@ -37,6 +37,7 @@ export interface DeliveryDoc {
   totalAmount: number;
   deliveryDate: Date;
   remarks: string;
+  branchId: string;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -93,6 +94,7 @@ const DeliverySchema = new Schema<DeliveryDoc>(
     totalAmount: moneyField({ required: true, default: 0 }),
     deliveryDate: { type: Date, required: true, index: true },
     remarks: { type: String, default: "" },
+    branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },
 );

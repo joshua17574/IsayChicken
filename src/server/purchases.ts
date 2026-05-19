@@ -5,6 +5,7 @@ import { Types } from "mongoose";
 import { z } from "zod";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import {
   PRODUCT_UNITS,
   PURCHASE_STATUSES,
@@ -196,9 +197,10 @@ export async function listPurchaseBatchesPaged({
 }): Promise<PurchaseListResult> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
+  const branchId = await getActiveBranchId();
   const safeLimit = Math.max(1, Math.min(500, Math.floor(limit) || 25));
   const safePage = Math.max(1, Math.floor(page) || 1);
-  const where = buildFilter({ dateFrom, dateTo, minTotal, maxTotal });
+  const where = { branchId, ...buildFilter({ dateFrom, dateTo, minTotal, maxTotal }) };
   const total = await PurchaseBatch.countDocuments(where);
   const docs = await PurchaseBatch.find(where)
     .sort({ date: -1, createdAt: -1 })
@@ -219,7 +221,8 @@ export async function summarizePurchaseBatches(
 ): Promise<PurchaseSummary> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const where = buildFilter(filter);
+  const branchId = await getActiveBranchId();
+  const where = { branchId, ...buildFilter(filter) };
   const result = await PurchaseBatch.aggregate<{
     _id: null;
     filteredBatches: number;
@@ -249,7 +252,8 @@ export async function getPurchaseBatch(
 ): Promise<SerializedPurchaseBatch | null> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
-  const doc = await PurchaseBatch.findById(id).lean();
+  const branchId = await getActiveBranchId();
+  const doc = await PurchaseBatch.findOne({ _id: id, branchId }).lean();
   return doc ? serializePurchaseBatch(doc as never) : null;
 }
 
@@ -269,6 +273,7 @@ export async function createPurchaseBatch(
       supplierId: data.supplierId,
       supplierName: data.supplierName,
     });
+    const branchId = await getActiveBranchId();
     const doc = await PurchaseBatch.create({
       date,
       supplierId: supplier.id,
@@ -279,6 +284,7 @@ export async function createPurchaseBatch(
       totalItems,
       totalAmount,
       notes: data.notes,
+      branchId,
     });
     revalidatePath("/purchases");
     return { ok: true, batch: serializePurchaseBatch(doc.toObject() as never) };
@@ -443,7 +449,8 @@ export async function deletePurchaseBatch(
   try {
     await requireUser(["admin", "manager"]);
     await dbConnect();
-    await PurchaseBatch.findByIdAndDelete(id);
+    const branchId = await getActiveBranchId();
+    await PurchaseBatch.findOneAndDelete({ _id: id, branchId });
     revalidatePath("/purchases");
     return { ok: true };
   } catch (err) {

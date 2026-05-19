@@ -3,6 +3,7 @@
 import type { PipelineStage } from "mongoose";
 
 import { requireUser } from "@/lib/auth";
+import { getActiveBranchId } from "@/lib/branch";
 import { toUtcDateRange } from "@/lib/date-range";
 import { dbConnect } from "@/lib/mongodb";
 import ExpenseBodega from "@/models/ExpenseBodega";
@@ -50,8 +51,10 @@ export async function getBodegaProfitReport(
 
   const range = toUtcDateRange(startDate, endDate);
 
+  const branchId = await getActiveBranchId();
+
   const revenuePipeline: PipelineStage[] = [
-    { $match: { source: "bodega", saleDate: range } },
+    { $match: { branchId, source: "bodega", saleDate: range } },
     {
       $group: {
         _id: {

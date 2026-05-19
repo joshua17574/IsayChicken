@@ -153,6 +153,7 @@ export async function createExpenseBodega(
     }
     const doc = await ExpenseBodega.create({
       name: data.name.trim(),
+      category: data.category,
       expenseDate,
       amount: data.amount,
       remarks: data.remarks ?? "",
@@ -186,6 +187,7 @@ export async function updateExpenseBodega(
       {
         $set: {
           name: data.name.trim(),
+          category: data.category,
           expenseDate,
           amount: data.amount,
           remarks: data.remarks ?? "",

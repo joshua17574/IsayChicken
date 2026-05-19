@@ -31,6 +31,7 @@ export function serializeCustomer(doc: CustomerDoc): SerializedCustomer {
     type: doc.type ?? "Sale",
     notes: doc.notes,
     totalOrders: doc.totalOrders,
+    totalBodegaSales: doc.totalBodegaSales ?? 0,
     totalSpent: asMoney(doc.totalSpent),
     createdAt: doc.createdAt.toISOString(),
   };

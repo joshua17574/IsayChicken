@@ -17,6 +17,7 @@ import {
   actionErrorFrom,
   actionOk,
 } from "@/server/action-result";
+import Customer from "@/models/Customer";
 import Order from "@/models/Order";
 import Payment from "@/models/Payment";
 import type { SerializedOrder } from "@/types";
@@ -83,6 +84,12 @@ export async function updateOrderStatus(
       doc.paymentStatus = "paid";
     }
     await doc.save();
+
+    if (status === "cancelled" && doc.customerId) {
+      await Customer.findByIdAndUpdate(doc.customerId, {
+        $inc: { totalOrders: -1, totalSpent: -doc.total },
+      });
+    }
     await logAudit({
       action: "order.status_update",
       actor: user,

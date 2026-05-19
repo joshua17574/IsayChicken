@@ -1,5 +1,6 @@
 import { Schema, Types, model, models, type Model } from "mongoose";
 import { PRODUCT_UNITS, type ProductUnit } from "@/lib/constants";
+import { moneyField } from "@/lib/money";
 
 // A Recipe captures the Excel "Cost to Produce" sheet: a fixed list of raw
 // ingredients (e.g. sugar, salt, ajiso pepper, coke, magic sarap) that produce
@@ -12,6 +13,7 @@ export interface RecipeIngredientDoc {
   productName: string;
   quantity: number;
   unit: ProductUnit;
+  unitCost: number;
 }
 
 export interface RecipeDoc {
@@ -43,6 +45,7 @@ const RecipeIngredientSchema = new Schema<RecipeIngredientDoc>(
     productName: { type: String, required: true, trim: true },
     quantity: { type: Number, required: true, min: 0 },
     unit: { type: String, enum: PRODUCT_UNITS, default: "piece", required: true },
+    unitCost: moneyField({ required: false, default: 0 }),
   },
   { _id: false },
 );
