@@ -41,7 +41,7 @@ Screenshots are captured from the local app and should be refreshed whenever the
 - [Lucide React](https://lucide.dev/) for icons
 - [Recharts](https://recharts.org/) for charts
 - [Sonner](https://sonner.emilkowal.ski/) toasts
-- [Zod](https://zod.dev/) for validation, [bcryptjs](https://github.com/dcodeIO/bcrypt.js) for password hashing
+- [Zod](https://zod.dev/) for validation, [bcrypt](https://github.com/kelektiv/node.bcrypt.js) (native binding) for password hashing
 
 ## Quick start
 

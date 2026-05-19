@@ -1,6 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 
 import { dbConnect } from "@/lib/mongodb";
 import { BCRYPT_ROUNDS } from "@/lib/password-policy";
@@ -66,7 +66,6 @@ export async function ensureBootstrapAdmin(
     failedLoginAttempts: 0,
     lockedUntil: null,
     forcePasswordChange: false,
-    passwordChangeRequired: false,
     passwordChangedAt: new Date(),
     branchId,
   });

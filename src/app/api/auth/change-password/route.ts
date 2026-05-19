@@ -1,4 +1,4 @@
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -50,8 +50,6 @@ export async function POST(request: Request) {
   }
 
   user.passwordHash = await bcrypt.hash(parsed.data.newPassword, BCRYPT_ROUNDS);
-  // forcePasswordChange is canonical; the schema's pre-save hook keeps the
-  // deprecated passwordChangeRequired in sync for legacy callers.
   user.forcePasswordChange = false;
   user.passwordChangedAt = new Date();
   user.failedLoginAttempts = 0;

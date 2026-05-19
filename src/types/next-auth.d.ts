@@ -8,8 +8,6 @@ declare module "next-auth" {
       username?: string;
       role: Role;
       forcePasswordChange?: boolean;
-      /** @deprecated kept so mustChangePassword() can still read legacy JWTs */
-      passwordChangeRequired?: boolean;
     };
   }
 
@@ -17,8 +15,6 @@ declare module "next-auth" {
     username?: string;
     role?: Role;
     forcePasswordChange?: boolean;
-    /** @deprecated kept so mustChangePassword() can still read legacy DB rows */
-    passwordChangeRequired?: boolean;
   }
 }
 
@@ -28,7 +24,5 @@ declare module "next-auth/jwt" {
     username?: string;
     role?: Role;
     forcePasswordChange?: boolean;
-    /** @deprecated kept so mustChangePassword() can still read legacy JWTs */
-    passwordChangeRequired?: boolean;
   }
 }

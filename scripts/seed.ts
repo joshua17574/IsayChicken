@@ -1,7 +1,7 @@
 import "dotenv/config";
 import { randomBytes } from "node:crypto";
 import { config as loadDotenv } from "dotenv";
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 
 loadDotenv({ path: ".env.local" });
@@ -104,7 +104,6 @@ async function main() {
       failedLoginAttempts: 0,
       lockedUntil: null,
       forcePasswordChange: false,
-      passwordChangeRequired: false,
       passwordChangedAt: new Date(),
       branchId,
     });

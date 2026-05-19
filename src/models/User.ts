@@ -11,8 +11,6 @@ export interface UserDoc {
   failedLoginAttempts: number;
   lockedUntil?: Date | null;
   forcePasswordChange: boolean;
-  /** @deprecated retained only so legacy rows still mark a user as locked out; new code writes `forcePasswordChange`. */
-  passwordChangeRequired: boolean;
   passwordChangedAt?: Date | null;
   branchId: string;
   allowedBranchIds: string[];
@@ -42,22 +40,12 @@ const UserSchema = new Schema<UserDoc>(
     failedLoginAttempts: { type: Number, default: 0, min: 0 },
     lockedUntil: { type: Date, default: null, index: true },
     forcePasswordChange: { type: Boolean, default: false },
-    passwordChangeRequired: { type: Boolean, default: false },
     passwordChangedAt: { type: Date, default: null },
     branchId: { type: String, default: "main", index: true },
     allowedBranchIds: { type: [String], default: [] },
   },
   { timestamps: true },
 );
-
-UserSchema.pre("save", function syncPasswordChangeFlags(next) {
-  if (this.isModified("forcePasswordChange")) {
-    this.passwordChangeRequired = this.forcePasswordChange;
-  } else if (this.isModified("passwordChangeRequired")) {
-    this.forcePasswordChange = this.passwordChangeRequired;
-  }
-  next();
-});
 
 UserSchema.index({ branchId: 1, role: 1 });
 

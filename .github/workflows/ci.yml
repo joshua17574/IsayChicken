@@ -63,6 +63,9 @@ jobs:
           NEXTAUTH_SECRET: "ci-placeholder-secret-do-not-use-in-prod"
           NEXTAUTH_URL: "http://127.0.0.1:3000"
           SEED_ADMIN_PASSWORD: "AdminPass123!"
+          SEED_MANAGER_PASSWORD: "ManagerPass123!"
+          SEED_CASHIER_PASSWORD: "CashierPass123!"
+          SEED_KITCHEN_PASSWORD: "KitchenPass123!"
           E2E_ROTATED_PASSWORD: "AdminPass124!"
 
       - name: Build

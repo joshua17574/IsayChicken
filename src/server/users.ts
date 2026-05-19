@@ -1,6 +1,6 @@
 "use server";
 
-import bcrypt from "bcryptjs";
+import bcrypt from "bcrypt";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -186,7 +186,6 @@ export async function createUser(
       failedLoginAttempts: 0,
       lockedUntil: null,
       forcePasswordChange: data.forcePasswordChange,
-      passwordChangeRequired: data.forcePasswordChange,
       passwordChangedAt: null,
       branchId: data.branchId,
       allowedBranchIds: data.allowedBranchIds,
@@ -217,7 +216,6 @@ export async function updateUser(
     doc.active = data.active;
     if (typeof data.forcePasswordChange === "boolean") {
       doc.forcePasswordChange = data.forcePasswordChange;
-      doc.passwordChangeRequired = data.forcePasswordChange;
     }
     if (typeof data.branchId === "string") {
       doc.branchId = data.branchId;
@@ -228,7 +226,6 @@ export async function updateUser(
     if (data.password) {
       doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
       doc.forcePasswordChange = true;
-      doc.passwordChangeRequired = true;
       doc.passwordChangedAt = null;
       doc.failedLoginAttempts = 0;
       doc.lockedUntil = null;
@@ -319,7 +316,6 @@ export async function resetUserPassword(
     if (!doc) return actionError("User not found");
     doc.passwordHash = await bcrypt.hash(data.password, BCRYPT_ROUNDS);
     doc.forcePasswordChange = data.forcePasswordChange;
-    doc.passwordChangeRequired = data.forcePasswordChange;
     doc.passwordChangedAt = null;
     doc.failedLoginAttempts = 0;
     doc.lockedUntil = null;
@@ -391,7 +387,6 @@ export async function changeMyPassword(
     if (!ok) return actionError("Current password is incorrect");
     doc.passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
     doc.forcePasswordChange = false;
-    doc.passwordChangeRequired = false;
     doc.passwordChangedAt = new Date();
     doc.failedLoginAttempts = 0;
     doc.lockedUntil = null;

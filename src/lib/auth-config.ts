@@ -24,8 +24,6 @@ type AppUser = {
   username: string;
   role: Role;
   forcePasswordChange?: boolean;
-  /** @deprecated read by mustChangePassword for backward compat only */
-  passwordChangeRequired?: boolean;
 };
 
 type AuthToken = JWT & {
