@@ -119,17 +119,29 @@ describe("sidebar nav filtering", () => {
     });
 
     it("keeps groups visible only when at least one child is visible", () => {
-      // Cashier sees the Slicing group with both children.
+      // Cashier sees the Slicing group with the children they can access.
       const cashier = getVisibleSections("cashier");
       const slicing = cashier
         .flatMap((s) => s.items)
         .find((item): item is NavGroup => item.href === "#slicingGroup");
       expect(slicing).toBeDefined();
       const childHrefs = slicing!.children.map((c: NavLink) => c.href);
+      // Add Slicing is admin/manager only, so cashier should not see it.
       expect(childHrefs).toEqual([
         "/slicing/history",
         "/slicing/standard-packs",
       ]);
+    });
+
+    it("shows admin/manager the Add Slicing entry inside the Slicing group", () => {
+      for (const role of ["admin", "manager"] as const) {
+        const slicing = getVisibleSections(role)
+          .flatMap((s) => s.items)
+          .find((item): item is NavGroup => item.href === "#slicingGroup");
+        expect(slicing).toBeDefined();
+        const childHrefs = slicing!.children.map((c: NavLink) => c.href);
+        expect(childHrefs).toContain("/slicing/new");
+      }
     });
 
     it("returns no sections for an unauthenticated viewer", () => {

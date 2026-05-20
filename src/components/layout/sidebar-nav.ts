@@ -134,6 +134,12 @@ export const navSections: NavSection[] = [
         roles: ["admin", "manager", "cashier"],
         children: [
           {
+            href: "/slicing/new",
+            label: "Add Slicing",
+            icon: PlusCircle,
+            roles: ["admin", "manager"],
+          },
+          {
             href: "/slicing/history",
             label: "Slice History",
             icon: History,

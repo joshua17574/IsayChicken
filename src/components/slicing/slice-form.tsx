@@ -45,14 +45,23 @@ export function SliceForm({
   record,
   products,
   trigger,
+  defaultOpen = false,
+  onCloseAction,
 }: {
   record?: SerializedSliceRecord;
   products: SerializedProduct[];
-  trigger: React.ReactNode;
+  trigger?: React.ReactNode;
+  defaultOpen?: boolean;
+  onCloseAction?: () => void;
 }) {
   const router = useRouter();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
   const [loading, setLoading] = useState(false);
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (!next) onCloseAction?.();
+  }
 
   const [mainProductId, setMainProductId] = useState<string>(
     record?.mainProductId ?? "",
@@ -161,7 +170,7 @@ export function SliceForm({
         return;
       }
       toast.success(record ? "Slicing record updated" : "Slicing record added");
-      setOpen(false);
+      handleOpenChange(false);
       router.refresh();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Save failed";
@@ -172,8 +181,8 @@ export function SliceForm({
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>{trigger}</DialogTrigger>
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      {trigger ? <DialogTrigger asChild>{trigger}</DialogTrigger> : null}
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>
@@ -399,7 +408,7 @@ export function SliceForm({
             <Button
               type="button"
               variant="outline"
-              onClick={() => setOpen(false)}
+              onClick={() => handleOpenChange(false)}
             >
               Cancel
             </Button>
