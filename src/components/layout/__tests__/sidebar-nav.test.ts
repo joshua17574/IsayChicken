@@ -64,7 +64,6 @@ describe("sidebar nav filtering", () => {
       const visible = getVisibleSections("cashier");
       const hrefs = collectHrefs(visible);
       // Admin-only routes must not leak into the cashier sidebar.
-      expect(hrefs).not.toContain("/settings");
       expect(hrefs).not.toContain("/audit");
       expect(hrefs).not.toContain("/employees");
       // Manager-and-above routes also stay hidden.
@@ -83,7 +82,7 @@ describe("sidebar nav filtering", () => {
       expect(hrefs).toContain("/expenses");
     });
 
-    it("hides revenue, settings, reports, etc. from kitchen staff", () => {
+    it("hides revenue, reports, etc. from kitchen staff", () => {
       const visible = getVisibleSections("kitchen");
       const hrefs = collectHrefs(visible);
       expect(hrefs).not.toContain("/recipes");
@@ -91,7 +90,6 @@ describe("sidebar nav filtering", () => {
       expect(hrefs).not.toContain("/dashboard");
       expect(hrefs).not.toContain("/sales");
       expect(hrefs).not.toContain("/payments");
-      expect(hrefs).not.toContain("/settings");
       expect(hrefs).not.toContain("/audit");
       expect(hrefs).not.toContain("/employees");
       expect(hrefs).not.toContain("/inventory");

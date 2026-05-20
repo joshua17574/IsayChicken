@@ -11,7 +11,6 @@ import {
   Menu,
   PackageOpen,
   Receipt,
-  Settings,
   UserCircle2,
 } from "lucide-react";
 import { Suspense, use, useEffect, useRef, useState } from "react";
@@ -190,14 +189,6 @@ export function Topbar({
                   >
                     <UserCircle2 className="h-4 w-4" />
                     Edit profile
-                  </Link>
-                  <Link
-                    href="/settings"
-                    onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-brand-700"
-                  >
-                    <Settings className="h-4 w-4" />
-                    Settings
                   </Link>
                   <div className="my-1 h-px bg-slate-100" />
                   <button

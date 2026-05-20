@@ -14,7 +14,6 @@ import {
   PlusCircle,
   Receipt,
   Scissors,
-  Settings,
   ShoppingBag,
   ShoppingBasket,
   ShieldCheck,
@@ -290,12 +289,6 @@ export const navSections: NavSection[] = [
   {
     label: "System",
     items: [
-      {
-        href: "/settings",
-        label: "Settings",
-        icon: Settings,
-        roles: ["admin"],
-      },
       {
         href: "/audit",
         label: "Audit Log",
