@@ -1,10 +1,13 @@
 export {
   createSliceRecord,
+  createSliceRecordsBulk,
   deleteSliceRecord,
   getSliceRecord,
   listSliceRecordsPaged,
   summarizeSliceRecords,
   updateSliceRecord,
+  type BulkSliceCreateResult,
+  type BulkSliceCreateRowResult,
   type SliceRecordDeleteResult,
   type SliceRecordFilter,
   type SliceRecordFormInput,
@@ -16,6 +19,7 @@ export {
   createStandardPack,
   deleteStandardPack,
   getStandardPack,
+  listStandardPackOptions,
   listStandardPackSizeTypes,
   listStandardPacksPaged,
   updateStandardPack,
@@ -24,4 +28,5 @@ export {
   type StandardPackFormInput,
   type StandardPackListResult,
   type StandardPackMutationResult,
+  type StandardPackOption,
 } from "@/server/slicing/standard-packs";

@@ -52,6 +52,8 @@ const sliceSchema = z.object({
   otherCost: moneyInputSchema.default(0),
   outputs: z.array(outputSchema).optional().default([]),
   slicingDate: z.string().min(1, "Slicing date is required"),
+  slicer: z.string().optional().default(""),
+  packer: z.string().optional().default(""),
 });
 
 export type SliceRecordFormInput = z.input<typeof sliceSchema>;
@@ -382,6 +384,8 @@ export async function createSliceRecord(
             costPerUnit,
             outputs: resolvedOutputs,
             slicingDate,
+            slicer: data.slicer.trim(),
+            packer: data.packer.trim(),
             branchId: await getActiveBranchId(),
           },
         ],
@@ -468,6 +472,53 @@ export async function updateSliceRecord(
   } catch (err) {
     return { ok: false, error: mutationErrorMessage(err, "Failed to update slicing record") };
   }
+}
+
+/**
+ * Bulk create variant used by the letson-style multi-row Add Slicing form.
+ *
+ * Internally delegates one row at a time to `createSliceRecord` so that we
+ * keep its inventory-decrement / inventory-log / production-output behavior
+ * for every row, and so the schema-level validation matches.
+ *
+ * The result reports per-row outcome so the UI can show "3 of 4 saved" if
+ * something partially fails.
+ */
+export type BulkSliceCreateRowResult =
+  | { ok: true; index: number; record: SerializedSliceRecord }
+  | { ok: false; index: number; error: string };
+
+export type BulkSliceCreateResult = {
+  ok: boolean;
+  savedCount: number;
+  rowResults: BulkSliceCreateRowResult[];
+  records: SerializedSliceRecord[];
+};
+
+export async function createSliceRecordsBulk(
+  inputs: SliceRecordFormInput[],
+): Promise<BulkSliceCreateResult> {
+  const rowResults: BulkSliceCreateRowResult[] = [];
+  const records: SerializedSliceRecord[] = [];
+  for (let index = 0; index < inputs.length; index += 1) {
+    const input = inputs[index]!;
+    // We call the single-record creator so all schema rules + inventory
+    // side effects stay in one place. Each call runs in its own transaction.
+    const result = await createSliceRecord(input);
+    if (result.ok) {
+      rowResults.push({ ok: true, index, record: result.record });
+      records.push(result.record);
+    } else {
+      rowResults.push({ ok: false, index, error: result.error });
+    }
+  }
+  const savedCount = records.length;
+  return {
+    ok: savedCount === inputs.length,
+    savedCount,
+    rowResults,
+    records,
+  };
 }
 
 export async function deleteSliceRecord(
