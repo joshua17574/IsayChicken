@@ -246,7 +246,7 @@ export const navSections: NavSection[] = [
         children: [
           {
             href: "/inventory",
-            label: "Whole Chicken Movement",
+            label: "Grocery Stock Movement",
             icon: ArrowLeftRight,
             roles: ["admin", "manager"],
           },
