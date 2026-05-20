@@ -100,15 +100,15 @@ export const navSections: NavSection[] = [
         roles: ["admin", "manager"],
         children: [
           {
-            href: "/products",
-            label: "Grocery Products",
-            icon: Package,
-            roles: ["admin", "manager"],
-          },
-          {
             href: "/products/bodega",
             label: "Bodega Products",
             icon: ShoppingBasket,
+            roles: ["admin", "manager"],
+          },
+          {
+            href: "/products",
+            label: "Grocery Products",
+            icon: Package,
             roles: ["admin", "manager"],
           },
         ],
@@ -245,14 +245,14 @@ export const navSections: NavSection[] = [
         roles: ["admin", "manager"],
         children: [
           {
-            href: "/inventory",
-            label: "Grocery Stock Movement",
+            href: "/inventory/bodega",
+            label: "Bodega Stock Movement",
             icon: ArrowLeftRight,
             roles: ["admin", "manager"],
           },
           {
-            href: "/inventory/bodega",
-            label: "Bodega Stock Movement",
+            href: "/inventory",
+            label: "Grocery Stock Movement",
             icon: ArrowLeftRight,
             roles: ["admin", "manager"],
           },
