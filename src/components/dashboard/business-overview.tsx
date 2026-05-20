@@ -200,7 +200,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
                   <Calendar className="h-4 w-4" />
                 </span>
-                Today
+                Today’s activity
               </h3>
               <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider">
                 Live
@@ -230,7 +230,7 @@ export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
                   <CalendarDays className="h-4 w-4" />
                 </span>
-                This Month
+                This month’s activity
               </h3>
               <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider">
                 MTD
