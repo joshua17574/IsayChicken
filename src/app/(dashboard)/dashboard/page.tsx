@@ -1,5 +1,12 @@
 import { Suspense } from "react";
-import { Gauge, Sparkles } from "lucide-react";
+import Link from "next/link";
+import {
+  AlertTriangle,
+  CalendarDays,
+  CheckCircle2,
+  CreditCard,
+  ShoppingCart,
+} from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { BusinessOverview } from "@/components/dashboard/business-overview";
@@ -9,6 +16,7 @@ import { StatCardGridSkeleton } from "@/components/layout/page-skeletons";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { todayInTimezone } from "@/lib/date-range";
 import { isDbConfigured } from "@/lib/mongodb";
+import { formatCurrency } from "@/lib/utils";
 import { getBusinessOverview } from "@/server/dashboard";
 import { getIncomeStatement, type IncomeStatementReport } from "@/server/profit";
 import type { BusinessOverviewData } from "@/types";
@@ -44,6 +52,54 @@ async function BusinessOverviewSection({ dbReady }: { dbReady: boolean }) {
   return <BusinessOverview data={data} />;
 }
 
+async function ReceivablesAlertSection({ dbReady }: { dbReady: boolean }) {
+  const data = dbReady ? await getBusinessOverview() : EMPTY_OVERVIEW;
+  const receivables = data.receivables ?? 0;
+  return <ReceivablesAlert receivables={receivables} />;
+}
+
+function ReceivablesAlert({ receivables }: { receivables: number }) {
+  if (receivables > 0) {
+    return (
+      <div className="flex flex-col gap-3 rounded-3xl border border-rose-200 bg-rose-50 p-5 shadow-sm md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3">
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-rose-600 shadow-sm">
+            <AlertTriangle className="h-6 w-6" />
+          </span>
+          <div>
+            <p className="font-black text-rose-700">
+              Outstanding receivables need attention
+            </p>
+            <p className="text-sm text-rose-600">
+              Current unpaid customer balance is{" "}
+              <strong>{formatCurrency(receivables)}</strong>.
+            </p>
+          </div>
+        </div>
+        <Link
+          href="/payments"
+          className="inline-flex items-center justify-center rounded-2xl bg-rose-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700"
+        >
+          View Balances
+        </Link>
+      </div>
+    );
+  }
+  return (
+    <div className="flex items-center gap-3 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
+      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm">
+        <CheckCircle2 className="h-6 w-6" />
+      </span>
+      <div>
+        <p className="font-black text-emerald-700">Receivables are clear</p>
+        <p className="text-sm text-emerald-600">
+          No outstanding customer balance detected.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 async function IncomeStatementSection({
   dbReady,
   today,
@@ -76,43 +132,63 @@ export default async function DashboardPage() {
   const monthStart = `${today.slice(0, 7)}-01`;
   const canViewIncome = canAccess(user.role, ["admin", "manager"]);
   const firstName = user.name?.split(" ")[0] ?? "Chef";
+  const canRecordSale = canAccess(user.role, ["admin", "manager", "cashier"]);
+  const canRecordPayment = canAccess(user.role, [
+    "admin",
+    "manager",
+    "cashier",
+  ]);
+  const currentDate = new Date().toLocaleDateString("en-PH", {
+    weekday: "long",
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 
   return (
     <div className="space-y-6">
-      {/* Welcome / Page header */}
-      <div className="relative overflow-hidden rounded-3xl border border-emerald-100 bg-white shadow-soft">
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0 bg-brand-radial opacity-90"
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-emerald-300/30 blur-3xl"
-        />
-        <div className="relative flex flex-col gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7">
-          <div className="flex items-start gap-4">
-            <span className="brand-gradient-vivid flex h-14 w-14 items-center justify-center rounded-2xl text-white shadow-emerald-glow ring-1 ring-white/40">
-              <Gauge className="h-7 w-7" />
-            </span>
-            <div className="min-w-0 space-y-1">
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-700">
-                <Sparkles className="h-3 w-3" /> Dashboard
-              </p>
-              <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-                Welcome back, {firstName}
-              </h1>
-              <p className="max-w-2xl text-sm text-muted-foreground">
-                Here&rsquo;s a snapshot of how the shop is performing today and
-                this month — fresh and crispy.
-              </p>
-            </div>
+      {/* Executive Dashboard hero — date + greeting + quick-action CTAs */}
+      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:flex-row lg:items-center">
+        <div>
+          <div className="flex items-center gap-2 text-sm font-semibold text-brand-700">
+            <CalendarDays className="h-4 w-4" />
+            {currentDate}
           </div>
-          <div className="hidden items-center gap-2 self-start rounded-full border border-emerald-200 bg-white/80 px-3 py-1.5 text-xs font-semibold text-brand-700 shadow-sm backdrop-blur sm:inline-flex">
-            <span className="pulse-dot" />
-            Live data feed
-          </div>
+          <h1 className="mt-2 font-display text-3xl font-black tracking-tight text-slate-950">
+            Executive Dashboard
+          </h1>
+          <p className="mt-1 text-sm text-slate-500">
+            Welcome back, {firstName} — real-time overview of sales, payments,
+            deliveries, and receivables.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap gap-2">
+          {canRecordSale && (
+            <Link
+              href="/sales"
+              className="inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700"
+            >
+              <ShoppingCart className="h-4 w-4" />
+              New Sale
+            </Link>
+          )}
+          {canRecordPayment && (
+            <Link
+              href="/payments/new"
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-600"
+            >
+              <CreditCard className="h-4 w-4" />
+              Record Payment
+            </Link>
+          )}
         </div>
       </div>
+
+      {/* Receivables status banner */}
+      <Suspense fallback={null}>
+        <ReceivablesAlertSection dbReady={dbReady} />
+      </Suspense>
 
       {!dbReady && (
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-soft">
