@@ -65,39 +65,39 @@ async function ReceivablesAlertSection({ dbReady }: { dbReady: boolean }) {
 function ReceivablesAlert({ receivables }: { receivables: number }) {
   if (receivables > 0) {
     return (
-      <div className="flex flex-col gap-3 rounded-3xl border border-rose-200 bg-rose-50 p-5 shadow-sm ring-1 ring-foreground/10 md:flex-row md:items-center md:justify-between">
-        <div className="flex items-center gap-3">
-          <div className="rounded-2xl bg-white p-3 text-rose-600 shadow-sm">
-            <AlertTriangle className="h-6 w-6" />
-          </div>
+      <div className="flex flex-col gap-4 rounded-2xl border border-rose-200/60 bg-rose-50/50 p-5 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-4">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-100 text-rose-600">
+            <AlertTriangle className="h-5 w-5" />
+          </span>
           <div>
-            <p className="font-black text-rose-700">
-              Outstanding receivables need attention
+            <p className="text-sm font-semibold text-rose-800">
+              Outstanding receivables
             </p>
             <p className="text-sm text-rose-600">
-              Current unpaid customer balance is{" "}
-              <strong>{formatCurrency(receivables)}</strong>.
+              Unpaid balance:{" "}
+              <span className="font-semibold tabular-nums">{formatCurrency(receivables)}</span>
             </p>
           </div>
         </div>
         <Link
           href="/payments"
-          className="inline-flex items-center justify-center rounded-2xl bg-rose-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-rose-700"
+          className="inline-flex items-center justify-center rounded-xl bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition-all duration-200 hover:bg-rose-700 active:scale-[0.98]"
         >
-          View Balances
+          View balances
         </Link>
       </div>
     );
   }
   return (
-    <div className="flex items-center gap-3 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm ring-1 ring-foreground/10">
-      <div className="rounded-2xl bg-white p-3 text-emerald-600 shadow-sm">
-        <CheckCircle2 className="h-6 w-6" />
-      </div>
+    <div className="flex items-center gap-4 rounded-2xl border border-emerald-200/60 bg-emerald-50/50 p-5">
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
+        <CheckCircle2 className="h-5 w-5" />
+      </span>
       <div>
-        <p className="font-black text-emerald-700">Receivables are clear</p>
+        <p className="text-sm font-semibold text-emerald-800">All clear</p>
         <p className="text-sm text-emerald-600">
-          No outstanding customer balance detected.
+          No outstanding customer balance.
         </p>
       </div>
     </div>
@@ -149,65 +149,61 @@ export default async function DashboardPage() {
   });
 
   return (
-    <div className="space-y-6">
-      {/* Executive Dashboard hero — date + title + quick-action CTAs */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:flex-row lg:items-center">
-        <div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-red-600">
-            <CalendarDays className="h-4 w-4" />
+    <div className="space-y-8">
+      {/* Hero — left-aligned header with asymmetric layout */}
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="space-y-1">
+          <span className="inline-flex items-center gap-1.5 text-xs font-medium tracking-wide text-slate-500">
+            <CalendarDays className="h-3.5 w-3.5" />
             {currentDate}
-          </div>
-          <h1 className="mt-2 font-display text-3xl font-black tracking-tight text-slate-950">
-            Executive Dashboard
+          </span>
+          <h1 className="font-display text-3xl font-extrabold tracking-tighter text-slate-950 sm:text-4xl">
+            Dashboard
           </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Real-time overview of customers, sales, deliveries, payments, and
-            receivables.
+          <p className="max-w-md text-sm leading-relaxed text-slate-500">
+            Customers, sales, deliveries, payments, and receivables at a glance.
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
+        <div className="flex items-center gap-2">
           {canRecordSale && (
             <Link
               href="/sales"
-              className="inline-flex items-center gap-2 rounded-2xl bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-red-700"
+              className="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:bg-slate-800 active:scale-[0.98]"
             >
               <ShoppingCart className="h-4 w-4" />
-              New Sale
+              New sale
             </Link>
           )}
           {canRecordPayment && (
             <Link
               href="/payments/new"
-              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition-all duration-200 hover:bg-slate-50 active:scale-[0.98]"
             >
               <CreditCard className="h-4 w-4" />
-              Record Payment
+              Record payment
             </Link>
           )}
         </div>
       </div>
 
-      {/* Receivables status banner */}
+      {/* Receivables status */}
       <Suspense fallback={null}>
         <ReceivablesAlertSection dbReady={dbReady} />
       </Suspense>
 
       {!dbReady && (
-        <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 shadow-soft">
-          MongoDB is not configured yet. Live business totals will appear here
-          once the database is connected.
+        <div className="rounded-xl border border-amber-200/60 bg-amber-50/50 p-4 text-sm text-amber-800">
+          MongoDB is not configured. Live business totals appear once the database is connected.
         </div>
       )}
 
-      {/* Each tile group below streams in on its own — the welcome banner is
-        sent to the client immediately, then the business overview and income
-        statement flush in via <Suspense> as their server-side aggregations
-        resolve, instead of blocking the whole page on the slowest query. */}
+      {/* Business overview — streams in via Suspense */}
       <Suspense fallback={<StatCardGridSkeleton count={8} />}>
         <BusinessOverviewSection dbReady={dbReady} />
       </Suspense>
 
+      {/* Income statement — admin/manager only */}
       {canViewIncome ? (
         <Suspense fallback={<StatCardGridSkeleton count={5} />}>
           <IncomeStatementSection

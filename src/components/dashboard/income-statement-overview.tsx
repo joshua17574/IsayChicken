@@ -10,10 +10,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 
-import {
-  ACCENT_STYLES,
-  type Accent,
-} from "@/components/dashboard/accent-styles";
 import { cn, formatCurrency } from "@/lib/utils";
 import type { IncomeStatementReport } from "@/server/profit";
 
@@ -21,71 +17,94 @@ type Metric = {
   title: string;
   value: number;
   icon: LucideIcon;
-  accent: Accent;
+  tone: "emerald" | "amber" | "slate" | "teal";
+};
+
+const TONE_STYLES: Record<
+  Metric["tone"],
+  { icon: string; bg: string; text: string }
+> = {
+  emerald: {
+    icon: "bg-emerald-50 text-emerald-600",
+    bg: "bg-emerald-50/60",
+    text: "text-emerald-700",
+  },
+  amber: {
+    icon: "bg-amber-50 text-amber-600",
+    bg: "bg-amber-50/60",
+    text: "text-amber-700",
+  },
+  slate: {
+    icon: "bg-slate-100 text-slate-600",
+    bg: "bg-slate-50/60",
+    text: "text-slate-700",
+  },
+  teal: {
+    icon: "bg-teal-50 text-teal-600",
+    bg: "bg-teal-50/60",
+    text: "text-teal-700",
+  },
 };
 
 function metricsFor(report: IncomeStatementReport): Metric[] {
   return [
     {
-      title: "Gross Sales",
+      title: "Gross sales",
       value: report.grossSales,
       icon: Receipt,
-      accent: "emerald",
+      tone: "emerald",
     },
     {
-      title: "Cost of Sales",
+      title: "Cost of sales",
       value: report.costOfSales,
       icon: ChefHat,
-      accent: "amber",
+      tone: "amber",
     },
     {
-      title: "Gross Profit",
+      title: "Gross profit",
       value: report.grossProfit,
       icon: TrendingUp,
-      accent: "lime",
+      tone: "emerald",
     },
     {
-      title: "Operating Expenses",
+      title: "Operating expenses",
       value: report.operatingExpenses,
       icon: Coins,
-      accent: "slate",
+      tone: "slate",
     },
     {
-      title: "Net Income",
+      title: "Net income",
       value: report.netIncome,
       icon: Calculator,
-      accent: report.netIncome >= 0 ? "teal" : "amber",
+      tone: report.netIncome >= 0 ? "teal" : "amber",
     },
   ];
 }
 
-function MetricCard({ title, value, icon: Icon, accent }: Metric) {
-  const styles = ACCENT_STYLES[accent];
+function MetricTile({ title, value, icon: Icon, tone }: Metric) {
+  const styles = TONE_STYLES[tone];
   return (
-    <div
-      className={cn(
-        "kpi-tile h-full w-full",
-        styles.tile,
-        styles.border,
-      )}
-    >
-      <div className="relative z-[1] flex h-full items-center justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/85">
-            {title}
-          </p>
-          <p className="font-display text-[22px] font-extrabold leading-tight tracking-tight">
-            {formatCurrency(value)}
-          </p>
-        </div>
-        <span
+    <div className="group flex items-center gap-3 rounded-xl p-3 transition-colors duration-200 hover:bg-slate-50">
+      <span
+        className={cn(
+          "flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-transform duration-200 group-hover:scale-105",
+          styles.icon,
+        )}
+      >
+        <Icon className="h-4 w-4" />
+      </span>
+      <div className="min-w-0">
+        <p className="text-[11px] font-medium uppercase tracking-wide text-slate-500">
+          {title}
+        </p>
+        <p
           className={cn(
-            "flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl",
-            styles.icon,
+            "text-lg font-bold tabular-nums tracking-tight text-slate-900",
+            value < 0 && "text-rose-600",
           )}
         >
-          <Icon className="h-5 w-5" />
-        </span>
+          {formatCurrency(value)}
+        </p>
       </div>
     </div>
   );
@@ -102,35 +121,52 @@ export function IncomeStatementOverview({
   const monthMetrics = metricsFor(month);
 
   return (
-    <section aria-label="Income statement">
-      <div className="mb-3 flex flex-col items-start justify-between gap-1 md:flex-row md:items-center">
-        <h2 className="font-display text-lg font-bold tracking-tight text-slate-900">
+    <section aria-label="Income statement" className="space-y-4">
+      <div className="flex flex-col items-start justify-between gap-1 md:flex-row md:items-center">
+        <h2 className="text-sm font-semibold tracking-tight text-slate-900">
           Income statement
         </h2>
-        <p className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-          <PieChart className="h-3.5 w-3.5" />
-          Gross Sales − Cost of Sales = Gross Profit ·  − Operating Expenses
-          = Net Income
+        <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
+          <PieChart className="h-3 w-3" />
+          Sales - Cost = Gross Profit - Expenses = Net Income
         </p>
       </div>
-      <div className="space-y-3">
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-            Today so far
-          </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+
+      <div className="grid gap-6 xl:grid-cols-2">
+        {/* Today */}
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              Today so far
+            </p>
+            {today.marginPercent > 0 && (
+              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-700">
+                {today.marginPercent.toFixed(1)}% margin
+              </span>
+            )}
+          </div>
+          <div className="divide-y divide-slate-100">
             {todayMetrics.map((metric) => (
-              <MetricCard key={metric.title} {...metric} />
+              <MetricTile key={metric.title} {...metric} />
             ))}
           </div>
         </div>
-        <div>
-          <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-muted-foreground">
-            This month to date
-          </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+
+        {/* This month */}
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+              This month to date
+            </p>
+            {month.marginPercent > 0 && (
+              <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-emerald-700">
+                {month.marginPercent.toFixed(1)}% margin
+              </span>
+            )}
+          </div>
+          <div className="divide-y divide-slate-100">
             {monthMetrics.map((metric) => (
-              <MetricCard key={metric.title} {...metric} />
+              <MetricTile key={metric.title} {...metric} />
             ))}
           </div>
         </div>
