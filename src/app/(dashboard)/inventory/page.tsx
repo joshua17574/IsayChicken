@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
-import { listWholeChickenStockMovements } from "@/server/stockMovement";
+import { listGroceryStockMovements } from "@/server/stockMovement";
 
 export const dynamic = "force-dynamic";
 
@@ -41,7 +41,7 @@ export default async function InventoryPage({
   const startDate = (params.start ?? "").trim();
   const endDate = (params.end ?? "").trim();
 
-  const rows = await listWholeChickenStockMovements({
+  const rows = await listGroceryStockMovements({
     search,
     startDate,
     endDate,
