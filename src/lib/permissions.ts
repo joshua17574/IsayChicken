@@ -28,9 +28,6 @@ export const PERMISSIONS = {
 
   // User/employee permissions
   MANAGE_USERS: "manage_users",
-
-  // Settings permissions
-  MANAGE_SETTINGS: "manage_settings",
 } as const;
 
 export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];

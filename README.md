@@ -28,7 +28,6 @@ Screenshots are captured from the local app and should be refreshed whenever the
 - **Reports & analytics** — daily / 7d / 30d / month / yesterday ranges; revenue, profit, average order value; sales by payment & order type; best sellers; CSV/PDF exports.
 - **Employees (admin only)** — view, add, edit role, deactivate users.
 - **Receipt** — branded, print-friendly 80mm-style receipt with business info, items, totals, payment, thank-you message, and Web Serial thermal-printer scaffold.
-- **Settings (admin)** — business info, tax %, currency, low-stock default, receipt footer, payment method toggles.
 
 
 ## Tech stack
@@ -150,7 +149,6 @@ src/
 │   │   ├── customers/         # Customer CRUD
 │   │   ├── reports/           # Sales analytics
 │   │   ├── employees/         # User management (admin)
-│   │   ├── settings/          # Business / payment settings (admin)
 │   │   └── audit/             # Audit log review (admin)
 │   ├── api/auth/[...nextauth] # Auth.js route handler
 │   ├── login/                 # Login page
@@ -166,7 +164,6 @@ src/
 │   ├── customers/             # Customer form
 │   ├── employees/             # User form
 │   ├── reports/               # Range filter
-│   └── settings/              # Settings form
 ├── lib/
 │   ├── auth.ts                # NextAuth options + helpers
 │   ├── mongodb.ts             # Mongoose connection

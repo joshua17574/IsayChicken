@@ -10,7 +10,6 @@ import { signInAs } from "./helpers/auth";
 
 const ADMIN_ONLY_PATHS = [
   "/employees",
-  "/settings",
   "/audit",
 ];
 
