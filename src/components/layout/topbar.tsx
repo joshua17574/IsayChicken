@@ -69,6 +69,18 @@ export function Topbar({
   const onToggleBell = () => setBellOpen((s) => !s);
   const onCloseBell = () => setBellOpen(false);
 
+  // Show the role label as the profile card subtitle — unless the user's
+  // display name already happens to equal that label (e.g. a user whose
+  // display name is literally "Admin"). In that case we'd render
+  // "Admin / Admin", which looks like a UI bug. Fall back to "@username"
+  // since that is always unique.
+  const roleLabel = ROLE_LABELS[user.role] ?? user.role;
+  const nameLooksLikeRole =
+    (user.name ?? "").trim().toLowerCase() === roleLabel.toLowerCase();
+  const secondaryProfileLabel = nameLooksLikeRole
+    ? `@${user.username}`
+    : roleLabel;
+
   return (
     <header className="sticky top-0 z-30 border-b border-emerald-100/70 bg-white/85 backdrop-blur-md">
       <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
@@ -137,7 +149,7 @@ export function Topbar({
                 {user.name || "Account"}
               </span>
               <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">
-                {ROLE_LABELS[user.role] ?? user.role}
+                {secondaryProfileLabel}
               </span>
             </span>
           </Link>

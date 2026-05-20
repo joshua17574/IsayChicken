@@ -138,11 +138,11 @@ export function Sidebar({
           </span>
           {!collapsed && (
             <span className="flex flex-col leading-tight">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-200/80">
-                POS System
-              </span>
               <span className="font-display text-[15px] font-extrabold text-white">
-                Dashboard
+                ISAY Fried Chicken
+              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-[0.22em] text-emerald-200/80">
+                POS
               </span>
             </span>
           )}

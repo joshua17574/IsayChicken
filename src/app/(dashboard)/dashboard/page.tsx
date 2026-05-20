@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import {
@@ -11,7 +12,6 @@ import { redirect } from "next/navigation";
 
 import { BusinessOverview } from "@/components/dashboard/business-overview";
 import { IncomeStatementOverview } from "@/components/dashboard/income-statement-overview";
-import { PageHeader } from "@/components/layout/page-header";
 import { StatCardGridSkeleton } from "@/components/layout/page-skeletons";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { todayInTimezone } from "@/lib/date-range";
@@ -22,6 +22,10 @@ import { getIncomeStatement, type IncomeStatementReport } from "@/server/profit"
 import type { BusinessOverviewData } from "@/types";
 
 export const dynamic = "force-dynamic";
+
+export const metadata: Metadata = {
+  title: "Dashboard",
+};
 
 const EMPTY_OVERVIEW: BusinessOverviewData = {
   totalCustomers: 0,
@@ -214,11 +218,6 @@ export default async function DashboardPage() {
           />
         </Suspense>
       ) : null}
-
-      {/* Sr-only header reference for SEO */}
-      <span className="sr-only">
-        <PageHeader title="Dashboard" />
-      </span>
     </div>
   );
 }
