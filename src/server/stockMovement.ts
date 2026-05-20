@@ -147,28 +147,14 @@ async function listStockMovements(
   });
 }
 
-export async function listWholeChickenStockMovements(
+export async function listGroceryStockMovements(
   filter: StockMovementFilter = {},
 ): Promise<SerializedStockMovementRow[]> {
-  const where: Record<string, unknown> = {
-    $or: [
-      { category: { $regex: /chicken/i } },
-      { category: { $regex: /whole/i } },
-      { category: { $regex: /slic/i } },
-    ],
-  };
-  return listStockMovements(filter, where);
+  return listStockMovements(filter, { productType: "finished" });
 }
 
 export async function listBodegaStockMovements(
   filter: StockMovementFilter = {},
 ): Promise<SerializedStockMovementRow[]> {
-  const where: Record<string, unknown> = {
-    $nor: [
-      { category: { $regex: /chicken/i } },
-      { category: { $regex: /whole/i } },
-      { category: { $regex: /slic/i } },
-    ],
-  };
-  return listStockMovements(filter, where);
+  return listStockMovements(filter, { productType: { $in: ["raw", "supply"] } });
 }
