@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogFooter,
   DialogHeader,
   DialogTitle,
   DialogTrigger,
@@ -41,27 +40,23 @@ function nowDatetimeLocal(): string {
   return `${yyyy}-${mm}-${dd}T${hh}:${mi}`;
 }
 
-export function SliceForm({
-  record,
-  products,
-  trigger,
-  defaultOpen = false,
-  onCloseAction,
-}: {
+export type SliceFormBodyProps = {
   record?: SerializedSliceRecord;
   products: SerializedProduct[];
-  trigger?: React.ReactNode;
-  defaultOpen?: boolean;
-  onCloseAction?: () => void;
-}) {
-  const router = useRouter();
-  const [open, setOpen] = useState(defaultOpen);
-  const [loading, setLoading] = useState(false);
+  onSuccess?: () => void;
+  onCancel?: () => void;
+  showCancel?: boolean;
+};
 
-  function handleOpenChange(next: boolean) {
-    setOpen(next);
-    if (!next) onCloseAction?.();
-  }
+export function SliceFormBody({
+  record,
+  products,
+  onSuccess,
+  onCancel,
+  showCancel = true,
+}: SliceFormBodyProps) {
+  const router = useRouter();
+  const [loading, setLoading] = useState(false);
 
   const [mainProductId, setMainProductId] = useState<string>(
     record?.mainProductId ?? "",
@@ -167,14 +162,257 @@ export function SliceForm({
         return;
       }
       toast.success(record ? "Slicing record updated" : "Slicing record added");
-      handleOpenChange(false);
       router.refresh();
+      onSuccess?.();
     } catch (err) {
       const message = err instanceof Error ? err.message : "Save failed";
       toast.error(message);
     } finally {
       setLoading(false);
     }
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        <div>
+          <Label className="text-xs">Main Product</Label>
+          {products.length > 0 ? (
+            <select
+              value={mainProductId}
+              onChange={(e) => handleMainProduct(e.target.value)}
+              className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            >
+              <option value="">-- Select --</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <Input
+            className="mt-2"
+            value={mainProductName}
+            onChange={(e) => {
+              setMainProductName(e.target.value);
+              setMainProductId("");
+            }}
+            placeholder="e.g. OS1"
+            required
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Sliced Product</Label>
+          {products.length > 0 ? (
+            <select
+              value={slicedProductId}
+              onChange={(e) => handleSlicedProduct(e.target.value)}
+              className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+            >
+              <option value="">-- Select --</option>
+              {products.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          ) : null}
+          <Input
+            className="mt-2"
+            value={slicedProductName}
+            onChange={(e) => {
+              setSlicedProductName(e.target.value);
+              setSlicedProductId("");
+            }}
+            placeholder="e.g. C10"
+            required
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Quantity to Slice</Label>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            value={quantityToSlice}
+            onChange={(e) => setQuantityToSlice(e.target.value)}
+            required
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Actual Sliced PCS</Label>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            value={actualSlicedPcs}
+            onChange={(e) => setActualSlicedPcs(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Standard Packing</Label>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            value={standardPacking}
+            onChange={(e) => setStandardPacking(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Actual Packs</Label>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            value={actualPacks}
+            onChange={(e) => setActualPacks(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Variance</Label>
+          <Input
+            type="number"
+            inputMode="numeric"
+            step="1"
+            value={variance}
+            onChange={(e) => setVariance(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Butal</Label>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            value={butal}
+            onChange={(e) => setButal(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Kilos</Label>
+          <Input
+            type="number"
+            inputMode="decimal"
+            min="0"
+            step="0.01"
+            value={kilos}
+            onChange={(e) => setKilos(e.target.value)}
+          />
+        </div>
+        <div>
+          <Label className="text-xs">Bags</Label>
+          <Input
+            type="number"
+            inputMode="numeric"
+            min="0"
+            step="1"
+            value={bags}
+            onChange={(e) => setBags(e.target.value)}
+          />
+        </div>
+        <div className="md:col-span-2">
+          <Label className="text-xs">Slicing Date</Label>
+          <Input
+            type="datetime-local"
+            value={slicingDate}
+            onChange={(e) => setSlicingDate(e.target.value)}
+            required
+          />
+        </div>
+      </div>
+
+      <div>
+        <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+          Production costs
+        </p>
+        <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-4">
+          <div>
+            <Label className="text-xs">Marinade (₱)</Label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={marinadeCost}
+              onChange={(e) => setMarinadeCost(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Packaging (₱)</Label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={packagingCost}
+              onChange={(e) => setPackagingCost(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Labor (₱)</Label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={laborCost}
+              onChange={(e) => setLaborCost(e.target.value)}
+            />
+          </div>
+          <div>
+            <Label className="text-xs">Other (₱)</Label>
+            <Input
+              type="number"
+              inputMode="decimal"
+              min="0"
+              step="0.01"
+              value={otherCost}
+              onChange={(e) => setOtherCost(e.target.value)}
+            />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2">
+        {showCancel ? (
+          <Button type="button" variant="outline" onClick={() => onCancel?.()}>
+            Cancel
+          </Button>
+        ) : null}
+        <Button type="submit" disabled={loading}>
+          {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+          {record ? "Save changes" : "Add Slicing"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+export function SliceForm({
+  record,
+  products,
+  trigger,
+  defaultOpen = false,
+  onCloseAction,
+}: {
+  record?: SerializedSliceRecord;
+  products: SerializedProduct[];
+  trigger?: React.ReactNode;
+  defaultOpen?: boolean;
+  onCloseAction?: () => void;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+
+  function handleOpenChange(next: boolean) {
+    setOpen(next);
+    if (!next) onCloseAction?.();
   }
 
   return (
@@ -186,227 +424,12 @@ export function SliceForm({
             {record ? "Edit Slicing Record" : "Add New Slicing"}
           </DialogTitle>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div>
-              <Label className="text-xs">Main Product</Label>
-              {products.length > 0 ? (
-                <select
-                  value={mainProductId}
-                  onChange={(e) => handleMainProduct(e.target.value)}
-                  className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                >
-                  <option value="">-- Select --</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <Input
-                className="mt-2"
-                value={mainProductName}
-                onChange={(e) => {
-                  setMainProductName(e.target.value);
-                  setMainProductId("");
-                }}
-                placeholder="e.g. OS1"
-                required
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Sliced Product</Label>
-              {products.length > 0 ? (
-                <select
-                  value={slicedProductId}
-                  onChange={(e) => handleSlicedProduct(e.target.value)}
-                  className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                >
-                  <option value="">-- Select --</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <Input
-                className="mt-2"
-                value={slicedProductName}
-                onChange={(e) => {
-                  setSlicedProductName(e.target.value);
-                  setSlicedProductId("");
-                }}
-                placeholder="e.g. C10"
-                required
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Quantity to Slice</Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={quantityToSlice}
-                onChange={(e) => setQuantityToSlice(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Actual Sliced PCS</Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={actualSlicedPcs}
-                onChange={(e) => setActualSlicedPcs(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Standard Packing</Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={standardPacking}
-                onChange={(e) => setStandardPacking(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Actual Packs</Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={actualPacks}
-                onChange={(e) => setActualPacks(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Variance</Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                step="1"
-                value={variance}
-                onChange={(e) => setVariance(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Butal</Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={butal}
-                onChange={(e) => setButal(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Kilos</Label>
-              <Input
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                value={kilos}
-                onChange={(e) => setKilos(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Bags</Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={bags}
-                onChange={(e) => setBags(e.target.value)}
-              />
-            </div>
-            <div className="md:col-span-2">
-              <Label className="text-xs">Slicing Date</Label>
-              <Input
-                type="datetime-local"
-                value={slicingDate}
-                onChange={(e) => setSlicingDate(e.target.value)}
-                required
-              />
-            </div>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              Production costs
-            </p>
-            <div className="mt-2 grid grid-cols-1 gap-3 md:grid-cols-4">
-              <div>
-                <Label className="text-xs">Marinade (₱)</Label>
-                <Input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={marinadeCost}
-                  onChange={(e) => setMarinadeCost(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label className="text-xs">Packaging (₱)</Label>
-                <Input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={packagingCost}
-                  onChange={(e) => setPackagingCost(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label className="text-xs">Labor (₱)</Label>
-                <Input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={laborCost}
-                  onChange={(e) => setLaborCost(e.target.value)}
-                />
-              </div>
-              <div>
-                <Label className="text-xs">Other (₱)</Label>
-                <Input
-                  type="number"
-                  inputMode="decimal"
-                  min="0"
-                  step="0.01"
-                  value={otherCost}
-                  onChange={(e) => setOtherCost(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => handleOpenChange(false)}
-            >
-              Cancel
-            </Button>
-            <Button type="submit" disabled={loading}>
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-              {record ? "Save changes" : "Add Slicing"}
-            </Button>
-          </DialogFooter>
-        </form>
+        <SliceFormBody
+          record={record}
+          products={products}
+          onSuccess={() => handleOpenChange(false)}
+          onCancel={() => handleOpenChange(false)}
+        />
       </DialogContent>
     </Dialog>
   );
