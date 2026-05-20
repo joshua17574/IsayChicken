@@ -102,9 +102,6 @@ export function SliceForm({
   const [slicingDate, setSlicingDate] = useState<string>(
     record ? isoToDatetimeLocal(record.slicingDate) : nowDatetimeLocal(),
   );
-  const [productionNumber, setProductionNumber] = useState<string>(
-    record?.productionNumber ?? "",
-  );
   const [marinadeCost, setMarinadeCost] = useState<string>(
     record ? toDecimalString(record.marinadeCost) : "0.00",
   );
@@ -155,7 +152,7 @@ export function SliceForm({
         kilos: Number(kilos) || 0,
         bags: Number(bags) || 0,
         butal: Number(butal) || 0,
-        productionNumber: productionNumber.trim(),
+        productionNumber: "",
         marinadeCost: fromDecimalString(marinadeCost || "0"),
         packagingCost: fromDecimalString(packagingCost || "0"),
         laborCost: fromDecimalString(laborCost || "0"),
@@ -340,14 +337,6 @@ export function SliceForm({
                 value={slicingDate}
                 onChange={(e) => setSlicingDate(e.target.value)}
                 required
-              />
-            </div>
-            <div className="md:col-span-2">
-              <Label className="text-xs">Production Number</Label>
-              <Input
-                value={productionNumber}
-                onChange={(e) => setProductionNumber(e.target.value)}
-                placeholder="Leave blank to auto-generate (PROD-YYYYMMDD-NNNN)"
               />
             </div>
           </div>
