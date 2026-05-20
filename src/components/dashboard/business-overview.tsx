@@ -1,24 +1,22 @@
-"use client";
-
-import dynamic from "next/dynamic";
-import { useState } from "react";
+import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
-  Calendar,
-  CalendarDays,
-  Coins,
-  Package,
+  Boxes,
+  ClipboardList,
+  ChartColumn,
+  CreditCard,
+  PackagePlus,
+  ReceiptText,
   ShoppingCart,
   Truck,
+  TrendingUp,
   Users,
+  WalletCards,
+  Package,
   type LucideIcon,
 } from "lucide-react";
 
-import {
-  ACCENT_STYLES,
-  type Accent,
-} from "@/components/dashboard/accent-styles";
 import { cn, formatCurrency } from "@/lib/utils";
 import type {
   BusinessOverviewData,
@@ -27,241 +25,305 @@ import type {
 
 export type { BusinessOverviewData, SectionKey };
 
-const BusinessOverviewDetailDialog = dynamic(
-  () =>
-    import("@/components/dashboard/business-overview-detail-dialog").then(
-      (mod) => mod.BusinessOverviewDetailDialog,
-    ),
-  { ssr: false },
-);
+type StatTone = "emerald" | "blue" | "rose" | "cyan" | "slate" | "amber";
 
-type SummaryCardProps = {
-  title: string;
-  value: string;
-  icon: LucideIcon;
-  accent: Accent;
-  hint?: string;
-  onSelect: () => void;
+const TONE_STYLES: Record<StatTone, string> = {
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-100",
+  blue: "bg-blue-50 text-blue-700 ring-blue-100",
+  rose: "bg-rose-50 text-rose-700 ring-rose-100",
+  cyan: "bg-cyan-50 text-cyan-700 ring-cyan-100",
+  slate: "bg-slate-100 text-slate-700 ring-slate-200",
+  amber: "bg-amber-50 text-amber-700 ring-amber-100",
 };
 
-function SummaryCard({
+function StatCard({
   title,
   value,
-  icon: Icon,
-  accent,
   hint,
-  onSelect,
-}: SummaryCardProps) {
-  const styles = ACCENT_STYLES[accent];
+  icon: Icon,
+  tone,
+}: {
+  title: string;
+  value: string;
+  hint: string;
+  icon: LucideIcon;
+  tone: StatTone;
+}) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-label={`Open summary for ${title}`}
-      className={cn(
-        "kpi-tile group h-full w-full cursor-pointer text-left transition-all duration-300 hover:-translate-y-1 hover:shadow-emerald-glow-lg focus:outline-none focus-visible:-translate-y-1 focus-visible:shadow-emerald-glow-lg focus-visible:ring-2 focus-visible:ring-white/70 focus-visible:ring-offset-2 focus-visible:ring-offset-emerald-700",
-        styles.tile,
-        styles.border,
-      )}
-    >
-      <div className="relative z-[1] flex h-full items-center justify-between gap-3">
-        <div className="min-w-0 space-y-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/85">
-            {title}
-          </p>
-          <p className="font-display text-[26px] font-extrabold leading-tight tracking-tight">
+    <div className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm ring-1 ring-foreground/10 transition hover:-translate-y-0.5 hover:shadow-md">
+      <div className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-sm font-semibold text-slate-500">{title}</p>
+          <p className="mt-2 text-2xl font-black tracking-tight text-slate-950">
             {value}
           </p>
-          {hint && (
-            <span
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                styles.chip,
-              )}
-            >
-              {hint}
-            </span>
-          )}
+          <p className="mt-1 text-xs text-slate-500">{hint}</p>
+        </div>
+        <div className={cn("rounded-2xl p-3 ring-1", TONE_STYLES[tone])}>
+          <Icon className="h-6 w-6" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PerformanceBar({
+  label,
+  value,
+  total,
+  barClass,
+}: {
+  label: string;
+  value: number;
+  total: number;
+  barClass: string;
+}) {
+  const pct = total > 0 ? (value / total) * 100 : 0;
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center justify-between text-sm">
+        <span className="font-medium text-slate-600">{label}</span>
+        <span className="font-bold text-slate-950">{formatCurrency(value)}</span>
+      </div>
+      <div className="h-2 overflow-hidden rounded-full bg-slate-100">
+        <div
+          className={cn("h-full rounded-full", barClass)}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function PerformanceBlock({
+  label,
+  badge,
+  badgeClass,
+  sales,
+  deliveries,
+  payments,
+}: {
+  label: string;
+  badge: string;
+  badgeClass: string;
+  sales: number;
+  deliveries: number;
+  payments: number;
+}) {
+  const total = sales + deliveries + payments;
+  return (
+    <div className="rounded-3xl bg-slate-50 p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <div>
+          <p className="text-sm font-semibold text-slate-500">{label}</p>
+          <p className="text-2xl font-black text-slate-950">
+            {formatCurrency(total)}
+          </p>
         </div>
         <span
           className={cn(
-            "flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6",
-            styles.icon,
+            "rounded-full px-3 py-1 text-xs font-bold text-white",
+            badgeClass,
           )}
         >
-          <Icon className="h-6 w-6" />
+          {badge}
         </span>
       </div>
-      <span className="pointer-events-none absolute bottom-2 right-3 z-[1] inline-flex items-center gap-1 rounded-full bg-white/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-white/90 opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
-        Details <ArrowRight className="h-3 w-3" />
-      </span>
-    </button>
+      <div className="space-y-4">
+        <PerformanceBar
+          label="Sales"
+          value={sales}
+          total={total}
+          barClass="bg-emerald-600"
+        />
+        <PerformanceBar
+          label="Deliveries"
+          value={deliveries}
+          total={total}
+          barClass="bg-cyan-600"
+        />
+        <PerformanceBar
+          label="Payments"
+          value={payments}
+          total={total}
+          barClass="bg-blue-600"
+        />
+      </div>
+    </div>
   );
 }
 
-function MetricLineButton({
-  label,
-  value,
-  onSelect,
+function QuickOperation({
+  href,
+  title,
+  description,
+  icon: Icon,
 }: {
-  label: string;
-  value: string;
-  onSelect: () => void;
+  href: string;
+  title: string;
+  description: string;
+  icon: LucideIcon;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      aria-label={`Open details for ${label}`}
-      className="group flex w-full items-baseline justify-between gap-3 border-b border-white/10 py-2 text-left transition-colors hover:bg-white/5 focus:outline-none focus-visible:bg-white/10 last:border-b-0"
+    <Link
+      href={href}
+      className="group flex items-center justify-between rounded-2xl border border-slate-200 bg-white p-4 transition hover:border-red-200 hover:bg-red-50/40"
     >
-      <span className="inline-flex items-center gap-1.5 text-sm text-white/80 group-hover:text-white">
-        {label}
-        <ArrowRight className="h-3 w-3 opacity-0 transition-opacity group-hover:opacity-100" />
-      </span>
-      <span className="font-display text-lg font-extrabold tracking-tight">
-        {value}
-      </span>
-    </button>
+      <div className="flex items-center gap-3">
+        <div className="rounded-2xl bg-slate-100 p-3 text-slate-700 transition group-hover:bg-red-100 group-hover:text-red-600">
+          <Icon className="h-5 w-5" />
+        </div>
+        <div>
+          <p className="font-bold text-slate-950">{title}</p>
+          <p className="text-sm text-slate-500">{description}</p>
+        </div>
+      </div>
+      <ArrowRight className="h-5 w-5 text-slate-400 transition group-hover:text-red-600" />
+    </Link>
   );
+}
+
+function formatPercent(part: number, whole: number): string {
+  if (!Number.isFinite(part) || !Number.isFinite(whole) || whole <= 0) {
+    return "0%";
+  }
+  return `${((part / whole) * 100).toFixed(1)}%`;
 }
 
 export function BusinessOverview({ data }: { data: BusinessOverviewData }) {
-  const [active, setActive] = useState<SectionKey | null>(null);
+  const collectionRate = formatPercent(data.totalPayments, data.totalSales);
+  const receivablesShare = formatPercent(data.receivables, data.totalSales);
 
   return (
     <>
-      <section aria-label="Business summary">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-display text-lg font-bold tracking-tight text-slate-900">
-            Business overview
-          </h2>
-          <p className="text-xs font-medium text-muted-foreground">
-            Tap any card for a detailed summary
-          </p>
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3">
-          <SummaryCard
-            title="Total Customers"
-            value={String(data.totalCustomers)}
-            icon={Users}
-            accent="teal"
-            hint="All time"
-            onSelect={() => setActive("customers")}
-          />
-          <SummaryCard
-            title="Total Suppliers"
-            value={String(data.totalSuppliers)}
-            icon={Truck}
-            accent="lime"
-            hint="Active partners"
-            onSelect={() => setActive("suppliers")}
-          />
-          <SummaryCard
-            title="Total Sales"
-            value={formatCurrency(data.totalSales)}
-            icon={ShoppingCart}
-            accent="emerald"
-            hint="Lifetime revenue"
-            onSelect={() => setActive("sales")}
-          />
-          <SummaryCard
-            title="Total Deliveries"
-            value={formatCurrency(data.totalDeliveries)}
-            icon={Package}
-            accent="sky"
-            hint="Lifetime"
-            onSelect={() => setActive("deliveries")}
-          />
-          <SummaryCard
-            title="Total Payments"
-            value={formatCurrency(data.totalPayments)}
-            icon={Coins}
-            accent="slate"
-            hint="Collected"
-            onSelect={() => setActive("payments")}
-          />
-          <SummaryCard
-            title="Outstanding Receivables"
-            value={formatCurrency(data.receivables)}
-            icon={AlertTriangle}
-            accent="amber"
-            hint="Needs attention"
-            onSelect={() => setActive("receivables")}
-          />
-        </div>
-      </section>
-
-      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <div className="kpi-tile bg-gradient-to-br from-emerald-900 via-emerald-700 to-emerald-600 text-white">
-          <div className="relative z-[1]">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-base font-bold">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
-                  <Calendar className="h-4 w-4" />
-                </span>
-                Today’s activity
-              </h3>
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider">
-                Live
-              </span>
-            </div>
-            <MetricLineButton
-              label="Sales"
-              value={formatCurrency(data.today.sales)}
-              onSelect={() => setActive("sales")}
-            />
-            <MetricLineButton
-              label="Deliveries"
-              value={formatCurrency(data.today.deliveries)}
-              onSelect={() => setActive("deliveries")}
-            />
-            <MetricLineButton
-              label="Payments"
-              value={formatCurrency(data.today.payments)}
-              onSelect={() => setActive("payments")}
-            />
-          </div>
-        </div>
-        <div className="kpi-tile bg-gradient-to-br from-teal-700 via-teal-600 to-emerald-500 text-white">
-          <div className="relative z-[1]">
-            <div className="mb-4 flex items-center justify-between">
-              <h3 className="flex items-center gap-2 text-base font-bold">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-white/15 ring-1 ring-white/25">
-                  <CalendarDays className="h-4 w-4" />
-                </span>
-                This month’s activity
-              </h3>
-              <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider">
-                MTD
-              </span>
-            </div>
-            <MetricLineButton
-              label="Sales"
-              value={formatCurrency(data.thisMonth.sales)}
-              onSelect={() => setActive("sales")}
-            />
-            <MetricLineButton
-              label="Deliveries"
-              value={formatCurrency(data.thisMonth.deliveries)}
-              onSelect={() => setActive("deliveries")}
-            />
-            <MetricLineButton
-              label="Payments"
-              value={formatCurrency(data.thisMonth.payments)}
-              onSelect={() => setActive("payments")}
-            />
-          </div>
-        </div>
-      </section>
-
-      {active && (
-        <BusinessOverviewDetailDialog
-          active={active}
-          data={data}
-          onClose={() => setActive(null)}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <StatCard
+          title="Total Sales"
+          value={formatCurrency(data.totalSales)}
+          hint="All recorded sales"
+          icon={ShoppingCart}
+          tone="emerald"
         />
-      )}
+        <StatCard
+          title="Total Payments"
+          value={formatCurrency(data.totalPayments)}
+          hint={`${collectionRate} collection rate`}
+          icon={WalletCards}
+          tone="blue"
+        />
+        <StatCard
+          title="Receivables"
+          value={formatCurrency(data.receivables)}
+          hint={`${receivablesShare} of total sales`}
+          icon={AlertTriangle}
+          tone="rose"
+        />
+        <StatCard
+          title="Deliveries"
+          value={formatCurrency(data.totalDeliveries)}
+          hint="Total delivery value"
+          icon={Package}
+          tone="cyan"
+        />
+        <StatCard
+          title="Customers"
+          value={String(data.totalCustomers)}
+          hint="Active customer records"
+          icon={Users}
+          tone="slate"
+        />
+        <StatCard
+          title="Suppliers"
+          value={String(data.totalSuppliers)}
+          hint="Active supplier records"
+          icon={Truck}
+          tone="amber"
+        />
+        <StatCard
+          title="Today Sales"
+          value={formatCurrency(data.today.sales)}
+          hint="Sales generated today"
+          icon={TrendingUp}
+          tone="emerald"
+        />
+        <StatCard
+          title="Today Payments"
+          value={formatCurrency(data.today.payments)}
+          hint="Cash collected today"
+          icon={CreditCard}
+          tone="blue"
+        />
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
+        <div className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white py-4 text-sm text-card-foreground shadow-sm ring-1 ring-foreground/10">
+          <div className="px-4">
+            <div className="font-heading flex items-center gap-2 text-lg font-black">
+              <ChartColumn className="h-5 w-5 text-red-600" />
+              Business Performance
+            </div>
+          </div>
+          <div className="space-y-6 px-4">
+            <PerformanceBlock
+              label="Today"
+              badge="Daily activity"
+              badgeClass="bg-slate-900"
+              sales={data.today.sales}
+              deliveries={data.today.deliveries}
+              payments={data.today.payments}
+            />
+            <PerformanceBlock
+              label="This Month"
+              badge="Monthly activity"
+              badgeClass="bg-red-600"
+              sales={data.thisMonth.sales}
+              deliveries={data.thisMonth.deliveries}
+              payments={data.thisMonth.payments}
+            />
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white py-4 text-sm text-card-foreground shadow-sm ring-1 ring-foreground/10">
+          <div className="px-4">
+            <div className="font-heading flex items-center gap-2 text-lg font-black">
+              <ClipboardList className="h-5 w-5 text-red-600" />
+              Quick Operations
+            </div>
+          </div>
+          <div className="space-y-3 px-4">
+            <QuickOperation
+              href="/sales"
+              title="Create Chicken Sale"
+              description="Sell packed chicken products"
+              icon={ShoppingCart}
+            />
+            <QuickOperation
+              href="/sales/grocery"
+              title="Create Grocery Sale"
+              description="Sell bodega grocery products"
+              icon={ReceiptText}
+            />
+            <QuickOperation
+              href="/payments/new"
+              title="Record Payment"
+              description="Apply payment to customer balance"
+              icon={WalletCards}
+            />
+            <QuickOperation
+              href="/purchases"
+              title="Add Purchase Batch"
+              description="Stock-in purchased grocery items"
+              icon={PackagePlus}
+            />
+            <QuickOperation
+              href="/inventory"
+              title="Inventory Movement"
+              description="Review stock in and stock out"
+              icon={Boxes}
+            />
+          </div>
+        </div>
+      </div>
     </>
   );
 }
