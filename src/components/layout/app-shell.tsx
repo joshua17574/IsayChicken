@@ -46,7 +46,7 @@ export function AppShell({
 
       <div className="flex w-full flex-1">
         {/* Desktop sidebar */}
-        <aside className="hidden w-64 shrink-0 lg:block">
+        <aside className="hidden w-64 shrink-0 bg-sidebar-emerald lg:block">
           <div className="sticky top-16 h-[calc(100vh-4rem)]">
             <Sidebar userRole={user.role} />
           </div>
@@ -66,7 +66,7 @@ export function AppShell({
         </main>
       </div>
 
-      <footer className="mt-4 border-t border-emerald-100/70 bg-white/70 px-6 py-4 text-center backdrop-blur">
+      <footer className="border-t border-emerald-100/70 bg-white/70 px-6 py-4 text-center backdrop-blur">
         <p className="text-xs font-medium text-slate-500">
           © {new Date().getFullYear()} POS System
         </p>
