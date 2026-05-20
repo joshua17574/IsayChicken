@@ -175,16 +175,6 @@ export function ProductForm({
               </select>
             </div>
             <div>
-              <Label className="text-xs">Image URL</Label>
-              <Input
-                value={form.imageUrl}
-                onChange={(e) =>
-                  setForm({ ...form, imageUrl: e.target.value })
-                }
-                placeholder="https://..."
-              />
-            </div>
-            <div>
               <Label className="text-xs">Price (₱)</Label>
               <Input
                 type="number"
