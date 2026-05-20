@@ -65,12 +65,6 @@ export function AppShell({
           <div className="mx-auto w-full max-w-[1600px]">{children}</div>
         </main>
       </div>
-
-      <footer className="border-t border-emerald-100/70 bg-white/70 px-6 py-4 text-center backdrop-blur">
-        <p className="text-xs font-medium text-slate-500">
-          © {new Date().getFullYear()} POS System
-        </p>
-      </footer>
     </div>
   );
 }
