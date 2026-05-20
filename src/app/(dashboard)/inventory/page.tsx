@@ -26,7 +26,7 @@ export default async function InventoryPage({
       <div className="space-y-6">
         <PageHeader
           eyebrow="Stock"
-          title="Whole Chicken Movement"
+          title="Grocery Stock Movement"
           icon={<ArrowLeftRight className="h-6 w-6" />}
         />
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
@@ -51,8 +51,8 @@ export default async function InventoryPage({
     <div className="space-y-6">
       <PageHeader
         eyebrow="Stock"
-        title="Whole Chicken Movement"
-        description="Track stock ins and outs for whole chicken products."
+        title="Grocery Stock Movement"
+        description="Track stock ins and outs for grocery products."
         icon={<ArrowLeftRight className="h-6 w-6" />}
         actions={
           <Button asChild variant="outline" className="no-print">
@@ -71,7 +71,7 @@ export default async function InventoryPage({
 
       <Card>
         <CardHeader className="flex-row items-center justify-between gap-3 border-b py-4">
-          <CardTitle className="text-sm">Whole Chicken Movement</CardTitle>
+          <CardTitle className="text-sm">Grocery Stock Movement</CardTitle>
           <span className="text-xs text-muted-foreground">
             {rows.length} {rows.length === 1 ? "product" : "products"}
           </span>
