@@ -10,6 +10,7 @@ import { BodegaProductsTable } from "@/components/products/bodega-products-table
 import { ProductForm } from "@/components/products/product-form";
 import { ProductPagination } from "@/components/products/product-pagination";
 import { canAccess, getCurrentUser } from "@/lib/auth";
+import type { ProductType } from "@/lib/constants";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listCategories } from "@/server/categories";
 import {
@@ -17,6 +18,8 @@ import {
   listProductsPaged,
 } from "@/server/products";
 import { getSettings } from "@/server/settings";
+
+const BODEGA_TYPES: ProductType[] = ["raw", "supply"];
 
 export const dynamic = "force-dynamic";
 
@@ -50,8 +53,8 @@ export default async function BodegaProductsPage({
   const limit = Math.max(1, Number(params.limit ?? "100") || 100);
 
   const [list, categoryNames, categories, settings] = await Promise.all([
-    listProductsPaged({ category, search, page: pageNum, limit }),
-    listProductCategoryNames(),
+    listProductsPaged({ category, search, page: pageNum, limit, productTypes: BODEGA_TYPES }),
+    listProductCategoryNames(BODEGA_TYPES),
     listCategories(),
     getSettings(),
   ]);

@@ -10,6 +10,7 @@ import { ProductForm } from "@/components/products/product-form";
 import { ProductPagination } from "@/components/products/product-pagination";
 import { ProductsTable } from "@/components/products/products-table";
 import { canAccess, getCurrentUser } from "@/lib/auth";
+import type { ProductType } from "@/lib/constants";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listCategories } from "@/server/categories";
 import {
@@ -17,6 +18,8 @@ import {
   listProductsPaged,
 } from "@/server/products";
 import { getSettings } from "@/server/settings";
+
+const GROCERY_TYPES: ProductType[] = ["finished"];
 
 export const dynamic = "force-dynamic";
 
@@ -49,8 +52,8 @@ export default async function ProductsPage({
   const limit = Math.max(1, Number(params.limit ?? "10") || 10);
 
   const [list, categoryNames, categories, settings] = await Promise.all([
-    listProductsPaged({ category, page: pageNum, limit }),
-    listProductCategoryNames(),
+    listProductsPaged({ category, page: pageNum, limit, productTypes: GROCERY_TYPES }),
+    listProductCategoryNames(GROCERY_TYPES),
     listCategories(),
     getSettings(),
   ]);

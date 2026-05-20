@@ -2,6 +2,7 @@
 
 import { requireUser } from "@/lib/auth";
 import { getActiveBranchId } from "@/lib/branch";
+import type { ProductType } from "@/lib/constants";
 import { dbConnect } from "@/lib/mongodb";
 import { serializeProduct } from "@/lib/serializers";
 import Product from "@/models/Product";
@@ -14,11 +15,13 @@ export async function listProductsPaged({
   search = "",
   page = 1,
   limit = 10,
+  productTypes,
 }: {
   category?: string;
   search?: string;
   page?: number;
   limit?: number;
+  productTypes?: ProductType[];
 }): Promise<ProductListResult> {
   await requireUser(["admin", "manager"]);
   await dbConnect();
@@ -30,6 +33,9 @@ export async function listProductsPaged({
   if (search) {
     const escaped = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     filter.name = { $regex: escaped, $options: "i" };
+  }
+  if (productTypes && productTypes.length > 0) {
+    filter.productType = { $in: productTypes };
   }
   const total = await Product.countDocuments(filter);
   const docs = await Product.find(filter)
@@ -46,11 +52,17 @@ export async function listProductsPaged({
   };
 }
 
-export async function listProductCategoryNames(): Promise<string[]> {
+export async function listProductCategoryNames(
+  productTypes?: ProductType[],
+): Promise<string[]> {
   await requireUser(["admin", "manager"]);
   await dbConnect();
   const branchId = await getActiveBranchId();
-  const names = await Product.distinct("category", { branchId });
+  const filter: Record<string, unknown> = { branchId };
+  if (productTypes && productTypes.length > 0) {
+    filter.productType = { $in: productTypes };
+  }
+  const names = await Product.distinct("category", filter);
   return (names as string[]).filter(Boolean).sort();
 }
 
