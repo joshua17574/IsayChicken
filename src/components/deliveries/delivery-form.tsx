@@ -161,16 +161,6 @@ export function DeliveryForm({
                   ))}
                 </select>
               ) : null}
-              <Input
-                className="mt-2"
-                value={supplierName}
-                onChange={(e) => {
-                  setSupplierName(e.target.value);
-                  setSupplierId("");
-                }}
-                placeholder="Supplier name"
-                required
-              />
             </div>
             <div>
               <Label className="text-xs">Delivery Date</Label>
