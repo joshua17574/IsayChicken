@@ -34,23 +34,34 @@ export function ProductForm({
   categories,
   trigger,
   defaultLowStockAlert = 10,
+  allowedProductTypes,
 }: {
   product?: SerializedProduct;
   categories: SerializedCategory[];
   trigger: React.ReactNode;
   defaultLowStockAlert?: number;
+  allowedProductTypes?: ProductType[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const visibleProductTypes: readonly ProductType[] =
+    allowedProductTypes && allowedProductTypes.length > 0
+      ? allowedProductTypes
+      : PRODUCT_TYPES;
+  const existingType = product?.productType as ProductType | undefined;
+  const initialProductType: ProductType =
+    existingType && visibleProductTypes.includes(existingType)
+      ? existingType
+      : (visibleProductTypes[0] ?? "finished");
   const [form, setForm] = useState({
     name: product?.name ?? "",
     productCode: product?.productCode ?? "",
     category: product?.category ?? (categories[0]?.name ?? "Fried Chicken"),
-    productType: (product?.productType ?? "finished") as ProductType,
+    productType: initialProductType,
     unit: (product?.unit ?? "piece") as ProductUnit,
-    isRawMaterial: product?.isRawMaterial ?? false,
-    isFinishedGood: product?.isFinishedGood ?? true,
+    isRawMaterial: product?.isRawMaterial ?? initialProductType === "raw",
+    isFinishedGood: product?.isFinishedGood ?? initialProductType === "finished",
     price: product ? toDecimalString(product.price) : "0.00",
     cost: product ? toDecimalString(product.cost) : "0.00",
     stock: product?.stock ?? 0,
@@ -149,9 +160,10 @@ export function ProductForm({
                 onChange={(e) =>
                   handleProductTypeChange(e.target.value as ProductType)
                 }
-                className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                disabled={visibleProductTypes.length <= 1}
+                className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500 disabled:bg-slate-100 disabled:text-slate-500"
               >
-                {PRODUCT_TYPES.map((t) => (
+                {visibleProductTypes.map((t) => (
                   <option key={t} value={t}>
                     {PRODUCT_TYPE_LABELS[t]}
                   </option>

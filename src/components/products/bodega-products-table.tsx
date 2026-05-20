@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { BodegaAddStockForm } from "@/components/products/bodega-add-stock-form";
 import { ProductForm } from "@/components/products/product-form";
+import type { ProductType } from "@/lib/constants";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { RowActionButton, RowActions } from "@/components/ui/row-actions";
@@ -21,6 +22,8 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { deleteProduct } from "@/server/products";
 import type { SerializedCategory, SerializedProduct } from "@/types";
+
+const BODEGA_TYPES: ProductType[] = ["raw", "supply"];
 
 export function BodegaProductsTable({
   products,
@@ -121,6 +124,7 @@ export function BodegaProductsTable({
                           product={p}
                           categories={categories}
                           defaultLowStockAlert={defaultLowStockAlert}
+                          allowedProductTypes={BODEGA_TYPES}
                           trigger={
                             <RowActionButton
                               tone="edit"

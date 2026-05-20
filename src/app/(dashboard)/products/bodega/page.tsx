@@ -84,6 +84,7 @@ export default async function BodegaProductsPage({
             <ProductForm
               categories={categories}
               defaultLowStockAlert={settings.lowStockDefault}
+              allowedProductTypes={BODEGA_TYPES}
               trigger={
                 <Button type="button">
                   <Plus className="h-4 w-4" /> Add Product
