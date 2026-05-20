@@ -1,5 +1,15 @@
 import { cn } from "@/lib/utils";
 
+/**
+ * Module header used on top of every page inside the dashboard shell.
+ *
+ * Visual style mirrors letson's `ModuleHeader`: a large black title, optional
+ * description, and an action area on the right — separated from the page body
+ * by a thin bottom border.
+ *
+ * `icon` and `eyebrow` are kept as opt-in props so existing pages that want a
+ * branded badge or eyebrow tag still render the same way as before.
+ */
 export function PageHeader({
   title,
   description,
@@ -18,45 +28,33 @@ export function PageHeader({
   return (
     <div
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-emerald-100/80 bg-white/80 px-5 py-4 shadow-soft backdrop-blur sm:px-6",
+        "mb-6 flex flex-col justify-between gap-4 border-b border-slate-200 pb-5 lg:flex-row lg:items-center",
         className,
       )}
     >
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -right-12 -top-12 h-40 w-40 rounded-full bg-emerald-200/40 blur-3xl"
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-teal-200/30 blur-3xl"
-      />
-      <div className="relative flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
-        <div className="flex min-w-0 items-start gap-4">
-          {icon && (
-            <span className="brand-gradient-vivid flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-emerald-glow ring-1 ring-white/40">
-              {icon}
-            </span>
-          )}
-          <div className="min-w-0 space-y-1">
-            {eyebrow && (
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-700">
-                {eyebrow}
-              </p>
-            )}
-            <h1 className="font-display text-2xl font-extrabold tracking-tight text-slate-900 sm:text-[28px]">
-              {title}
-            </h1>
-            {description && (
-              <p className="max-w-2xl text-sm text-muted-foreground">
-                {description}
-              </p>
-            )}
-          </div>
-        </div>
-        {actions && (
-          <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      <div className="flex min-w-0 items-start gap-4">
+        {icon && (
+          <span className="brand-gradient-vivid flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-white shadow-emerald-glow ring-1 ring-white/40">
+            {icon}
+          </span>
         )}
+        <div className="min-w-0 space-y-1">
+          {eyebrow && (
+            <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-100/80 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.18em] text-brand-700">
+              {eyebrow}
+            </p>
+          )}
+          <h1 className="font-display text-2xl font-black tracking-tight text-slate-950 sm:text-3xl">
+            {title}
+          </h1>
+          {description && (
+            <p className="max-w-2xl text-sm text-slate-500">{description}</p>
+          )}
+        </div>
       </div>
+      {actions && (
+        <div className="flex flex-wrap items-center gap-2">{actions}</div>
+      )}
     </div>
   );
 }

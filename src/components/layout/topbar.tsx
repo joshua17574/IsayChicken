@@ -5,18 +5,21 @@ import Link from "next/link";
 import {
   AlertTriangle,
   Bell,
-  ChevronDown,
-  Drumstick,
   LogOut,
   Menu,
   PackageOpen,
   Receipt,
+  Search,
   UserCircle2,
 } from "lucide-react";
 import { Suspense, use, useEffect, useRef, useState } from "react";
 
-import { BranchSwitcher, type BranchOption } from "@/components/layout/branch-switcher";
+import {
+  BranchSwitcher,
+  type BranchOption,
+} from "@/components/layout/branch-switcher";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { ROLE_LABELS, type Role } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -40,16 +43,13 @@ export function Topbar({
   onOpenMobileNav?: () => void;
 }) {
   const [bellOpen, setBellOpen] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement | null>(null);
-  const profileRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       const target = event.target as Node;
-      if (bellRef.current && !bellRef.current.contains(target)) setBellOpen(false);
-      if (profileRef.current && !profileRef.current.contains(target))
-        setProfileOpen(false);
+      if (bellRef.current && !bellRef.current.contains(target))
+        setBellOpen(false);
     }
     document.addEventListener("mousedown", handleClickOutside);
     return () => document.removeEventListener("mousedown", handleClickOutside);
@@ -62,23 +62,23 @@ export function Topbar({
       .filter(Boolean)
       .slice(0, 2)
       .join("")
-      .toUpperCase() || user.username[0]?.toUpperCase() || "U";
+      .toUpperCase() ||
+    user.username[0]?.toUpperCase() ||
+    "U";
 
-  const onToggleBell = () => {
-    setBellOpen((s) => !s);
-    setProfileOpen(false);
-  };
+  const onToggleBell = () => setBellOpen((s) => !s);
   const onCloseBell = () => setBellOpen(false);
 
   return (
-    <nav className="sticky top-0 z-30 flex h-16 w-full items-center border-b border-emerald-100/70 bg-white/85 px-4 backdrop-blur-md shadow-[0_1px_0_rgba(16,185,129,0.06),0_8px_24px_-16px_rgba(15,23,42,0.08)]">
-      <div className="flex w-full items-center justify-between">
-        <div className="flex items-center gap-3">
+    <header className="sticky top-0 z-30 border-b border-emerald-100/70 bg-white/85 backdrop-blur-md">
+      <div className="flex h-16 items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Left: mobile-nav button + search */}
+        <div className="flex min-w-0 items-center gap-3">
           {onOpenMobileNav && (
             <Button
               variant="ghost"
               size="icon"
-              className="lg:hidden"
+              className="rounded-xl lg:hidden"
               onClick={onOpenMobileNav}
               aria-label="Open navigation"
             >
@@ -86,25 +86,17 @@ export function Topbar({
             </Button>
           )}
 
-          <Link
-            href="/dashboard"
-            className="group flex items-center gap-3"
-            aria-label="POS Dashboard"
-          >
-            <span className="brand-gradient-vivid flex h-10 w-10 items-center justify-center rounded-xl text-white shadow-emerald-glow ring-1 ring-white/40 transition-transform duration-200 group-hover:rotate-[-3deg]">
-              <Drumstick className="h-5 w-5" />
-            </span>
-            <span className="hidden flex-col leading-tight sm:flex">
-              <span className="text-[14px] font-extrabold tracking-tight text-slate-900">
-                POS System
-              </span>
-              <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brand-700">
-                Dashboard
-              </span>
-            </span>
-          </Link>
+          <div className="hidden w-[420px] items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3 lg:flex">
+            <Search className="h-4 w-4 shrink-0 text-slate-400" />
+            <Input
+              className="h-10 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
+              placeholder="Search products, orders, customers..."
+              aria-label="Search"
+            />
+          </div>
         </div>
 
+        {/* Right: branch + notifications + profile + logout */}
         <div className="flex items-center gap-2">
           <Suspense fallback={null}>
             <BranchSwitcherAsync
@@ -113,7 +105,6 @@ export function Topbar({
             />
           </Suspense>
 
-          {/* Notifications */}
           <div ref={bellRef} className="relative">
             <Suspense
               fallback={
@@ -134,78 +125,42 @@ export function Topbar({
             </Suspense>
           </div>
 
-          {/* Profile menu */}
-          <div ref={profileRef} className="relative">
-            <button
-              type="button"
-              onClick={() => {
-                setProfileOpen((s) => !s);
-                setBellOpen(false);
-              }}
-              aria-label="Account menu"
-              className={cn(
-                "flex items-center gap-2 rounded-xl border border-transparent px-1.5 py-1 transition-all hover:border-emerald-200 hover:bg-emerald-50",
-                profileOpen && "border-emerald-200 bg-emerald-50",
-              )}
-            >
-              <span className="brand-gradient-vivid flex h-9 w-9 items-center justify-center rounded-full font-display text-sm font-extrabold text-white shadow-emerald-glow ring-1 ring-white/40">
-                {initials}
+          <Link
+            href="/profile/edit"
+            className="hidden items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition-colors hover:border-emerald-200 hover:bg-emerald-50/40 md:flex"
+          >
+            <span className="brand-gradient-vivid flex h-9 w-9 items-center justify-center rounded-full font-display text-sm font-extrabold text-white shadow-emerald-glow ring-1 ring-white/40">
+              {initials}
+            </span>
+            <span className="flex flex-col text-left leading-tight">
+              <span className="text-sm font-bold text-slate-900">
+                {user.name || "Account"}
               </span>
-              <span className="hidden flex-col text-left leading-tight sm:flex">
-                <span className="text-sm font-bold text-slate-900">
-                  {user.name || "Account"}
-                </span>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">
-                  {ROLE_LABELS[user.role] ?? user.role}
-                </span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">
+                {ROLE_LABELS[user.role] ?? user.role}
               </span>
-              <ChevronDown
-                className={cn(
-                  "hidden h-4 w-4 text-slate-400 transition-transform sm:block",
-                  profileOpen && "rotate-180",
-                )}
-              />
-            </button>
-            {profileOpen && (
-              <div className="absolute right-0 top-12 z-40 w-64 origin-top-right animate-fade-in rounded-2xl border border-slate-200 bg-white p-2 shadow-soft-lg ring-1 ring-emerald-100">
-                <div className="flex items-center gap-3 rounded-xl bg-emerald-50/70 p-3">
-                  <span className="brand-gradient-vivid flex h-10 w-10 items-center justify-center rounded-full font-display text-sm font-extrabold text-white shadow-emerald-glow ring-1 ring-white/40">
-                    {initials}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-bold text-slate-900">
-                      {user.name || "Account"}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      @{user.username}
-                    </p>
-                  </div>
-                </div>
-                <div className="mt-2 flex flex-col">
-                  <Link
-                    href="/profile/edit"
-                    onClick={() => setProfileOpen(false)}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-700 transition-colors hover:bg-emerald-50 hover:text-brand-700"
-                  >
-                    <UserCircle2 className="h-4 w-4" />
-                    Edit profile
-                  </Link>
-                  <div className="my-1 h-px bg-slate-100" />
-                  <button
-                    type="button"
-                    onClick={() => signOut({ callbackUrl: "/login" })}
-                    className="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-semibold text-rose-600 transition-colors hover:bg-rose-50"
-                  >
-                    <LogOut className="h-4 w-4" />
-                    Sign out
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
+            </span>
+          </Link>
+
+          <Link
+            href="/profile/edit"
+            aria-label="Account"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-emerald-50 hover:text-brand-700 md:hidden"
+          >
+            <UserCircle2 className="h-5 w-5" />
+          </Link>
+
+          <Button
+            type="button"
+            onClick={() => signOut({ callbackUrl: "/login" })}
+            className="rounded-2xl bg-rose-600 px-3 font-bold text-white shadow-sm hover:bg-rose-700"
+          >
+            <LogOut className="mr-2 h-4 w-4" />
+            <span className="hidden sm:inline">Logout</span>
+          </Button>
         </div>
       </div>
-    </nav>
+    </header>
   );
 }
 
