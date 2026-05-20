@@ -350,7 +350,6 @@ export async function createOrder(
     if (!orderObject) return actionError("Order was not created");
 
     revalidatePath("/orders");
-    revalidatePath("/kitchen");
     revalidatePath("/dashboard");
     revalidatePath("/inventory");
     revalidatePath("/products");

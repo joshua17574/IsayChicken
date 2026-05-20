@@ -99,7 +99,6 @@ export async function updateOrderStatus(
       after: { status: doc.status, paymentStatus: doc.paymentStatus },
     });
     revalidatePath("/orders");
-    revalidatePath("/kitchen");
     revalidatePath("/dashboard");
     return actionOk(serializeOrder(doc.toObject() as never));
   } catch (err) {
