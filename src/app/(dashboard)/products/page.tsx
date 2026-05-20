@@ -82,6 +82,7 @@ export default async function ProductsPage({
             <ProductForm
               categories={categories}
               defaultLowStockAlert={settings.lowStockDefault}
+              allowedProductTypes={GROCERY_TYPES}
               trigger={
                 <Button type="button">
                   <Plus className="h-4 w-4" /> Add Product

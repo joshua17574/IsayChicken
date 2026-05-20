@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { ProductForm } from "@/components/products/product-form";
 import { ProductStockInForm } from "@/components/products/product-stock-in-form";
+import type { ProductType } from "@/lib/constants";
 import { Badge } from "@/components/ui/badge";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -22,6 +23,8 @@ import {
 import { cn, formatCurrency } from "@/lib/utils";
 import { deleteProduct } from "@/server/products";
 import type { SerializedCategory, SerializedProduct } from "@/types";
+
+const GROCERY_TYPES: ProductType[] = ["finished"];
 
 export function ProductsTable({
   products,
@@ -122,6 +125,7 @@ export function ProductsTable({
                         product={p}
                         categories={categories}
                         defaultLowStockAlert={defaultLowStockAlert}
+                        allowedProductTypes={GROCERY_TYPES}
                         trigger={
                           <RowActionButton
                             tone="edit"
