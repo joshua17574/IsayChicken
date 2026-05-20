@@ -140,12 +140,6 @@ export const navSections: NavSection[] = [
             roles: ["admin", "manager", "cashier"],
           },
           {
-            href: "/slicing/daily-summary",
-            label: "Slice Daily Summary",
-            icon: History,
-            roles: ["admin", "manager", "cashier"],
-          },
-          {
             href: "/slicing/standard-packs",
             label: "Standard PCS & Packs",
             icon: PackageOpen,

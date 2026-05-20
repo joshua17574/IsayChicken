@@ -21,10 +21,7 @@ import {
   mutationErrorMessage,
   resolveProduct,
 } from "@/server/slicing/shared";
-import type {
-  SerializedSliceDailySummary,
-  SerializedSliceRecord,
-} from "@/types";
+import type { SerializedSliceRecord } from "@/types";
 
 const moneyInputSchema = z.coerce.number().pipe(moneySchema);
 
@@ -183,65 +180,6 @@ export async function summarizeSliceRecords(
     kilos: summary?.kilos ?? 0,
     bags: summary?.bags ?? 0,
   };
-}
-
-export async function listSliceDailySummary(
-  filter: SliceRecordFilter,
-): Promise<SerializedSliceDailySummary[]> {
-  await requireUser(["admin", "manager", "cashier"]);
-  await dbConnect();
-  const branchId = await getActiveBranchId();
-  const where = { branchId, ...buildSliceFilter(filter) };
-  const rows = await SliceRecord.aggregate<{
-    _id: {
-      date: string;
-      slicedProduct: Types.ObjectId | null;
-      slicedProductName: string;
-    };
-    totalQuantityToSlice: number;
-    totalActualSlicedPcs: number;
-    totalActualPacks: number;
-    totalVariance: number;
-    totalKilos: number;
-    totalBags: number;
-  }>([
-    { $match: where },
-    {
-      $group: {
-        _id: {
-          date: {
-            $dateToString: {
-              format: "%Y-%m-%d",
-              date: "$slicingDate",
-              timezone: "UTC",
-            },
-          },
-          slicedProduct: "$slicedProduct",
-          slicedProductName: "$slicedProductName",
-        },
-        totalQuantityToSlice: { $sum: "$quantityToSlice" },
-        totalActualSlicedPcs: { $sum: "$actualSlicedPcs" },
-        totalActualPacks: { $sum: "$actualPacks" },
-        totalVariance: { $sum: "$variance" },
-        totalKilos: { $sum: "$kilos" },
-        totalBags: { $sum: "$bags" },
-      },
-    },
-    { $sort: { "_id.date": -1, "_id.slicedProductName": 1 } },
-  ]);
-  return rows.map((row) => ({
-    date: row._id.date,
-    slicedProductId: row._id.slicedProduct
-      ? String(row._id.slicedProduct)
-      : null,
-    slicedProductName: row._id.slicedProductName,
-    totalQuantityToSlice: row.totalQuantityToSlice,
-    totalActualSlicedPcs: row.totalActualSlicedPcs,
-    totalActualPacks: row.totalActualPacks,
-    totalVariance: row.totalVariance,
-    totalKilos: row.totalKilos,
-    totalBags: row.totalBags,
-  }));
 }
 
 export async function getSliceRecord(
@@ -458,7 +396,6 @@ export async function createSliceRecord(
     }
 
     revalidatePath("/slicing/history");
-    revalidatePath("/slicing/daily-summary");
     revalidatePath("/inventory");
     revalidatePath("/products");
     return { ok: true, record: result };
@@ -527,7 +464,6 @@ export async function updateSliceRecord(
     existing.slicingDate = slicingDate;
     await existing.save();
     revalidatePath("/slicing/history");
-    revalidatePath("/slicing/daily-summary");
     return { ok: true, record: serializeSliceRecord(existing.toObject() as never) };
   } catch (err) {
     return { ok: false, error: mutationErrorMessage(err, "Failed to update slicing record") };
@@ -543,7 +479,6 @@ export async function deleteSliceRecord(
     const branchId = await getActiveBranchId();
     await SliceRecord.findOneAndDelete({ _id: id, branchId });
     revalidatePath("/slicing/history");
-    revalidatePath("/slicing/daily-summary");
     return { ok: true };
   } catch (err) {
     return { ok: false, error: mutationErrorMessage(err, "Failed to delete slicing record") };

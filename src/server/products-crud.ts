@@ -246,7 +246,6 @@ export async function deleteProduct(id: string): Promise<ProductDeleteResult> {
     revalidatePath("/sales/history");
     revalidatePath("/sales/per-item");
     revalidatePath("/slicing/history");
-    revalidatePath("/slicing/daily-summary");
     revalidatePath("/slicing/standard-packs");
     return { ok: true };
   } catch (err) {

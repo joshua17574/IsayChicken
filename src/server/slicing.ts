@@ -2,7 +2,6 @@ export {
   createSliceRecord,
   deleteSliceRecord,
   getSliceRecord,
-  listSliceDailySummary,
   listSliceRecordsPaged,
   summarizeSliceRecords,
   updateSliceRecord,
