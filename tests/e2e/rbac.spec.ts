@@ -21,7 +21,7 @@ async function expectRedirectedAwayFrom(page: Page, path: string) {
   await expect(page).not.toHaveURL(new RegExp(`${path}(\\?|$|/)`));
   // The middleware/page redirects authenticated-but-unauthorised users to
   // /dashboard. Stay loose and just verify we left the gated route.
-  await expect(page).toHaveURL(/\/dashboard|\/pos|\/kitchen|\/orders|\/login/);
+  await expect(page).toHaveURL(/\/dashboard|\/kitchen|\/orders|\/login/);
 }
 
 async function expectReachable(page: Page, path: string) {
