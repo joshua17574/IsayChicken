@@ -159,6 +159,8 @@ export function serializeSliceRecord(
     costPerUnit: asMoney(doc.costPerUnit ?? 0),
     outputs,
     slicingDate: doc.slicingDate.toISOString(),
+    slicer: doc.slicer ?? "",
+    packer: doc.packer ?? "",
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };

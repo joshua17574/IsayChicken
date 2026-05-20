@@ -260,6 +260,8 @@ export type SerializedSliceRecord = {
   costPerUnit: number;
   outputs: SerializedSliceRecordOutput[];
   slicingDate: string;
+  slicer: string;
+  packer: string;
   createdAt: string;
   updatedAt: string;
 };

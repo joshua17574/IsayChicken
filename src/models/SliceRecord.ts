@@ -35,6 +35,8 @@ export interface SliceRecordDoc {
   costPerUnit: number;
   outputs: SliceRecordOutputDoc[];
   slicingDate: Date;
+  slicer: string;
+  packer: string;
   branchId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -99,6 +101,8 @@ const SliceRecordSchema = new Schema<SliceRecordDoc>(
     costPerUnit: moneyField({ required: true, default: 0 }),
     outputs: { type: [SliceRecordOutputSchema], default: [] },
     slicingDate: { type: Date, required: true, index: true },
+    slicer: { type: String, default: "", trim: true },
+    packer: { type: String, default: "", trim: true },
     branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },

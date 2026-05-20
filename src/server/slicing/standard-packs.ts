@@ -83,6 +83,43 @@ export async function listStandardPacksPaged({
   };
 }
 
+export type StandardPackOption = {
+  id: string;
+  wholeChickenId: string;
+  wholeChickenName: string;
+  productId: string;
+  productName: string;
+  standardPacking: number;
+  standardSlice: number;
+  chickenSizeType: string;
+};
+
+/**
+ * Lightweight option list of every standard pack, used by the multi-row
+ * Add Slicing form to populate its picker. Not paged — the picker shows the
+ * entire catalog at once.
+ */
+export async function listStandardPackOptions(): Promise<StandardPackOption[]> {
+  await requireUser(["admin", "manager", "cashier"]);
+  await dbConnect();
+  const docs = await StandardPack.find({})
+    .sort({ wholeChickenName: 1, productName: 1, chickenSizeType: 1 })
+    .lean();
+  return docs.map((doc) => {
+    const pack = serializeStandardPack(doc as never);
+    return {
+      id: pack.id,
+      wholeChickenId: pack.wholeChickenId ?? "",
+      wholeChickenName: pack.wholeChickenName,
+      productId: pack.productId ?? "",
+      productName: pack.productName,
+      standardPacking: pack.standardPacking,
+      standardSlice: pack.standardSlice,
+      chickenSizeType: pack.chickenSizeType,
+    };
+  });
+}
+
 export async function listStandardPackSizeTypes(): Promise<string[]> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();

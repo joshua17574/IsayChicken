@@ -2,10 +2,11 @@ import { Plus } from "lucide-react";
 import { redirect } from "next/navigation";
 
 import { PageHeader } from "@/components/layout/page-header";
-import { AddSlicingPanel } from "@/components/slicing/add-slicing-panel";
+import { AddSlicingMultiRow } from "@/components/slicing/add-slicing-multi-row";
+import { Button } from "@/components/ui/button";
 import { canAccess, getCurrentUser } from "@/lib/auth";
 import { isDbConfigured } from "@/lib/mongodb";
-import { listAvailableProducts } from "@/server/products";
+import { listStandardPackOptions } from "@/server/slicing";
 
 export const dynamic = "force-dynamic";
 
@@ -20,7 +21,7 @@ export default async function AddSlicingPage() {
       <div className="space-y-6">
         <PageHeader
           eyebrow="Operations"
-          title="Add Slicing"
+          title="Add New Slicing"
           icon={<Plus className="h-6 w-6" />}
         />
         <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900 shadow-soft">
@@ -30,17 +31,22 @@ export default async function AddSlicingPage() {
     );
   }
 
-  const products = await listAvailableProducts();
+  const standards = await listStandardPackOptions();
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="Operations"
-        title="Add Slicing"
-        description="Record a new slicing batch. Saves to Slice History when submitted."
+        title="Add New Slicing"
+        description="Record multiple slicing entries and automatically calculate packs, butal, and variance."
         icon={<Plus className="h-6 w-6" />}
+        actions={
+          <Button variant="secondary" asChild>
+            <a href="/slicing/history">Back to History</a>
+          </Button>
+        }
       />
-      <AddSlicingPanel products={products} />
+      <AddSlicingMultiRow standards={standards} />
     </div>
   );
 }
