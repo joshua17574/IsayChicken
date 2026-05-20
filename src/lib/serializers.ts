@@ -18,8 +18,4 @@ export {
   serializeExpenseBodega,
   serializeSale,
 } from "./serializers/sales";
-export {
-  serializeProductionRun,
-  serializeRecipe,
-} from "./serializers/recipes";
 export { serializeSettings } from "./serializers/settings";
