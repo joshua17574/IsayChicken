@@ -3,8 +3,8 @@ import { vi } from "vitest";
 /**
  * Shared cross-cutting mocks for the server-action integration tests.
  *
- * The seven server modules under test (`products`, `slicing`, `profit`,
- * `sales`, `purchases`, `deliveries`, `productionRuns`) all sit on top of
+ * The server modules under test (`products`, `slicing`, `profit`,
+ * `sales`, `purchases`, `deliveries`) all sit on top of
  * the same handful of side-effecting helpers: `requireUser`, `logAudit`,
  * `getActiveBranchId`, `revalidatePath`, the rate-limiter, and the
  * `dbConnect` / `withOptionalTransaction` wrappers. None of those are the

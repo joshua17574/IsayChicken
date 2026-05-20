@@ -83,12 +83,11 @@ describe("sidebar nav filtering", () => {
       expect(hrefs).toContain("/expenses");
     });
 
-    it("limits kitchen staff to the production/recipes workflow", () => {
+    it("hides revenue, settings, reports, etc. from kitchen staff", () => {
       const visible = getVisibleSections("kitchen");
       const hrefs = collectHrefs(visible);
-      expect(hrefs).toContain("/recipes");
-      expect(hrefs).toContain("/production");
-      // Kitchen must not see revenue, settings, reports, etc.
+      expect(hrefs).not.toContain("/recipes");
+      expect(hrefs).not.toContain("/production");
       expect(hrefs).not.toContain("/dashboard");
       expect(hrefs).not.toContain("/sales");
       expect(hrefs).not.toContain("/payments");
@@ -101,10 +100,11 @@ describe("sidebar nav filtering", () => {
     it("drops sections that have zero visible items", () => {
       const visible = getVisibleSections("kitchen");
       const labels = collectSectionLabels(visible);
-      // Kitchen has no items in Overview/People/Catalog/Revenue/Stock/Insights/System.
+      // Kitchen has no items in any section once the production group is gone.
       expect(labels).not.toContain("Overview");
       expect(labels).not.toContain("People");
       expect(labels).not.toContain("Catalog");
+      expect(labels).not.toContain("Operations");
       expect(labels).not.toContain("Revenue");
       expect(labels).not.toContain("Stock");
       expect(labels).not.toContain("Insights");

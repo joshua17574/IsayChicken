@@ -402,63 +402,6 @@ export type ExpenseBodegaFilter = {
   endDate?: string;
 };
 
-export type SerializedRecipeIngredient = {
-  productId: string | null;
-  productName: string;
-  quantity: number;
-  unit: ProductUnit;
-  unitCost: number;
-};
-
-export type SerializedRecipe = {
-  id: string;
-  name: string;
-  description: string;
-  outputProductId: string | null;
-  outputProductName: string;
-  outputUnit: ProductUnit;
-  batchYield: number;
-  ingredients: SerializedRecipeIngredient[];
-  active: boolean;
-  branchId: string;
-  // Live (computed) cost numbers based on the current cost of each ingredient.
-  totalBatchCost: number;
-  costPerOutputUnit: number;
-  createdAt: string;
-  updatedAt: string;
-};
-
-export type SerializedProductionRunIngredient = {
-  productId: string | null;
-  productName: string;
-  quantity: number;
-  unit: ProductUnit;
-  unitCost: number;
-  totalCost: number;
-};
-
-export type SerializedProductionRun = {
-  id: string;
-  runNumber: string;
-  recipeId: string | null;
-  recipeName: string;
-  outputProductId: string | null;
-  outputProductName: string;
-  outputUnit: ProductUnit;
-  batches: number;
-  yieldQuantity: number;
-  ingredients: SerializedProductionRunIngredient[];
-  totalCost: number;
-  costPerOutputUnit: number;
-  runDate: string;
-  cashierId: string | null;
-  cashierName: string;
-  branchId: string;
-  notes: string;
-  createdAt: string;
-  updatedAt: string;
-};
-
 export type SerializedSettings = {
   businessName: string;
   address: string;
