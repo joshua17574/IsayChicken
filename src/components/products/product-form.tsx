@@ -175,7 +175,7 @@ export function ProductForm({
               </select>
             </div>
             <div>
-              <Label className="text-xs">Price (₱)</Label>
+              <Label className="text-xs">Selling price (₱)</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -186,7 +186,7 @@ export function ProductForm({
               />
             </div>
             <div>
-              <Label className="text-xs">Cost (₱)</Label>
+              <Label className="text-xs">Buying price (₱)</Label>
               <Input
                 type="number"
                 step="0.01"
