@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 
-import { SliceForm } from "@/components/slicing/slice-form";
+import { SliceFormBody } from "@/components/slicing/slice-form";
+import { Card, CardContent } from "@/components/ui/card";
 import type { SerializedProduct } from "@/types";
 
 export function AddSlicingPanel({
@@ -14,10 +15,14 @@ export function AddSlicingPanel({
 }) {
   const router = useRouter();
   return (
-    <SliceForm
-      products={products}
-      defaultOpen
-      onCloseAction={() => router.push(returnTo)}
-    />
+    <Card>
+      <CardContent className="p-6">
+        <SliceFormBody
+          products={products}
+          onSuccess={() => router.push(returnTo)}
+          onCancel={() => router.push(returnTo)}
+        />
+      </CardContent>
+    </Card>
   );
 }
