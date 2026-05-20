@@ -12,15 +12,14 @@ Built with Next.js App Router, TypeScript, Auth.js v5, MongoDB/Mongoose, Tailwin
 
 Screenshots are captured from the local app and should be refreshed whenever the UI changes.
 
-| POS | Kitchen | Dashboard | Receipt |
-| --- | --- | --- | --- |
-| ![POS screen](docs/screenshots/pos.png) | ![Kitchen display](docs/screenshots/kitchen.png) | ![Dashboard](docs/screenshots/dashboard.png) | ![Receipt](docs/screenshots/receipt.png) |
+| Kitchen | Dashboard | Receipt |
+| --- | --- | --- |
+| ![Kitchen display](docs/screenshots/kitchen.png) | ![Dashboard](docs/screenshots/dashboard.png) | ![Receipt](docs/screenshots/receipt.png) |
 
 ## Features
 
 - **Authentication & roles** — Auth.js v5 with JWT sessions and 4 roles: Admin, Manager, Cashier, Kitchen Staff. Protected routes via Next.js middleware.
 - **Dashboard** — daily sales, orders, pending orders, low-stock alerts, best sellers, 7-day chart, and quick action buttons.
-- **POS screen** — product grid with categories, search, cart with quantity + notes + discounts, order types (Dine-in / Takeout / Delivery), customer & table input, payment methods (Cash / GCash / Card / Split), receipt preview, and print.
 - **Product management** — CRUD with image URL, price, cost, stock, low-stock alert, category, and availability.
 - **Inventory** — automatic stock decrement on sales, restock + adjustment + waste, low-stock callouts, and full inventory log history.
 - **Orders** — all/pending/preparing/ready/completed/cancelled views, order detail page with status transitions, generated order numbers, and timestamps.
@@ -144,7 +143,6 @@ src/
 ├── app/
 │   ├── (dashboard)/           # Authenticated app shell with sidebar
 │   │   ├── dashboard/         # Overview, KPIs, charts
-│   │   ├── pos/               # POS order screen
 │   │   ├── orders/            # All orders + detail page
 │   │   ├── kitchen/           # Kitchen display
 │   │   ├── products/          # Product CRUD
@@ -161,7 +159,6 @@ src/
 ├── components/
 │   ├── ui/                    # shadcn-style primitives
 │   ├── layout/                # Sidebar, topbar
-│   ├── pos/                   # POS UI
 │   ├── orders/                # Order tables, status badge
 │   ├── products/              # Product form
 │   ├── inventory/             # Adjust stock form
@@ -211,7 +208,7 @@ This project uses [Vitest](https://vitest.dev/) for unit tests and [Playwright](
 npm test            # Run unit tests once
 npm run test:watch  # Watch mode
 npm run test:coverage   # Generate coverage report (HTML + lcov)
-npm run test:e2e        # Login → POS order → kitchen flow + accessibility checks
+npm run test:e2e        # Login → orders → kitchen flow + accessibility checks
 ```
 
 Tests live next to the code they cover, under `src/**/__tests__/*.test.ts`.
