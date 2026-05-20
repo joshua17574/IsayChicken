@@ -65,11 +65,11 @@ async function ReceivablesAlertSection({ dbReady }: { dbReady: boolean }) {
 function ReceivablesAlert({ receivables }: { receivables: number }) {
   if (receivables > 0) {
     return (
-      <div className="flex flex-col gap-3 rounded-3xl border border-rose-200 bg-rose-50 p-5 shadow-sm md:flex-row md:items-center md:justify-between">
+      <div className="flex flex-col gap-3 rounded-3xl border border-rose-200 bg-rose-50 p-5 shadow-sm ring-1 ring-foreground/10 md:flex-row md:items-center md:justify-between">
         <div className="flex items-center gap-3">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-rose-600 shadow-sm">
+          <div className="rounded-2xl bg-white p-3 text-rose-600 shadow-sm">
             <AlertTriangle className="h-6 w-6" />
-          </span>
+          </div>
           <div>
             <p className="font-black text-rose-700">
               Outstanding receivables need attention
@@ -90,10 +90,10 @@ function ReceivablesAlert({ receivables }: { receivables: number }) {
     );
   }
   return (
-    <div className="flex items-center gap-3 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm">
-      <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-emerald-600 shadow-sm">
+    <div className="flex items-center gap-3 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm ring-1 ring-foreground/10">
+      <div className="rounded-2xl bg-white p-3 text-emerald-600 shadow-sm">
         <CheckCircle2 className="h-6 w-6" />
-      </span>
+      </div>
       <div>
         <p className="font-black text-emerald-700">Receivables are clear</p>
         <p className="text-sm text-emerald-600">
@@ -135,7 +135,6 @@ export default async function DashboardPage() {
   const today = todayInTimezone();
   const monthStart = `${today.slice(0, 7)}-01`;
   const canViewIncome = canAccess(user.role, ["admin", "manager"]);
-  const firstName = user.name?.split(" ")[0] ?? "Chef";
   const canRecordSale = canAccess(user.role, ["admin", "manager", "cashier"]);
   const canRecordPayment = canAccess(user.role, [
     "admin",
@@ -151,10 +150,10 @@ export default async function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      {/* Executive Dashboard hero — date + greeting + quick-action CTAs */}
+      {/* Executive Dashboard hero — date + title + quick-action CTAs */}
       <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:flex-row lg:items-center">
         <div>
-          <div className="flex items-center gap-2 text-sm font-semibold text-brand-700">
+          <div className="flex items-center gap-2 text-sm font-semibold text-red-600">
             <CalendarDays className="h-4 w-4" />
             {currentDate}
           </div>
@@ -162,8 +161,8 @@ export default async function DashboardPage() {
             Executive Dashboard
           </h1>
           <p className="mt-1 text-sm text-slate-500">
-            Welcome back, {firstName} — real-time overview of sales, payments,
-            deliveries, and receivables.
+            Real-time overview of customers, sales, deliveries, payments, and
+            receivables.
           </p>
         </div>
 
@@ -171,7 +170,7 @@ export default async function DashboardPage() {
           {canRecordSale && (
             <Link
               href="/sales"
-              className="inline-flex items-center gap-2 rounded-2xl bg-brand-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-brand-700"
+              className="inline-flex items-center gap-2 rounded-2xl bg-red-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-red-700"
             >
               <ShoppingCart className="h-4 w-4" />
               New Sale
@@ -180,7 +179,7 @@ export default async function DashboardPage() {
           {canRecordPayment && (
             <Link
               href="/payments/new"
-              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-500 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-600"
+              className="inline-flex items-center gap-2 rounded-2xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700"
             >
               <CreditCard className="h-4 w-4" />
               Record Payment
@@ -205,7 +204,7 @@ export default async function DashboardPage() {
         sent to the client immediately, then the business overview and income
         statement flush in via <Suspense> as their server-side aggregations
         resolve, instead of blocking the whole page on the slowest query. */}
-      <Suspense fallback={<StatCardGridSkeleton count={6} />}>
+      <Suspense fallback={<StatCardGridSkeleton count={8} />}>
         <BusinessOverviewSection dbReady={dbReady} />
       </Suspense>
 
