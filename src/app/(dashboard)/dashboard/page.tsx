@@ -11,14 +11,11 @@ import {
 import { redirect } from "next/navigation";
 
 import { BusinessOverview } from "@/components/dashboard/business-overview";
-import { IncomeStatementOverview } from "@/components/dashboard/income-statement-overview";
 import { StatCardGridSkeleton } from "@/components/layout/page-skeletons";
 import { canAccess, getCurrentUser } from "@/lib/auth";
-import { todayInTimezone } from "@/lib/date-range";
 import { isDbConfigured } from "@/lib/mongodb";
 import { formatCurrency } from "@/lib/utils";
 import { getBusinessOverview } from "@/server/dashboard";
-import { getIncomeStatement, type IncomeStatementReport } from "@/server/profit";
 import type { BusinessOverviewData } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -37,19 +34,6 @@ const EMPTY_OVERVIEW: BusinessOverviewData = {
   today: { sales: 0, deliveries: 0, payments: 0 },
   thisMonth: { sales: 0, deliveries: 0, payments: 0 },
 };
-
-function emptyIncome(startDate: string, endDate: string): IncomeStatementReport {
-  return {
-    startDate,
-    endDate,
-    grossSales: 0,
-    costOfSales: 0,
-    grossProfit: 0,
-    operatingExpenses: 0,
-    netIncome: 0,
-    marginPercent: 0,
-  };
-}
 
 async function BusinessOverviewSection({ dbReady }: { dbReady: boolean }) {
   const data = dbReady ? await getBusinessOverview() : EMPTY_OVERVIEW;
@@ -104,26 +88,6 @@ function ReceivablesAlert({ receivables }: { receivables: number }) {
   );
 }
 
-async function IncomeStatementSection({
-  dbReady,
-  today,
-  monthStart,
-}: {
-  dbReady: boolean;
-  today: string;
-  monthStart: string;
-}) {
-  const [todayIncome, monthIncome] = await Promise.all([
-    dbReady
-      ? getIncomeStatement({ startDate: today, endDate: today })
-      : Promise.resolve(emptyIncome(today, today)),
-    dbReady
-      ? getIncomeStatement({ startDate: monthStart, endDate: today })
-      : Promise.resolve(emptyIncome(monthStart, today)),
-  ]);
-  return <IncomeStatementOverview today={todayIncome} month={monthIncome} />;
-}
-
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
@@ -132,9 +96,6 @@ export default async function DashboardPage() {
   }
 
   const dbReady = await isDbConfigured();
-  const today = todayInTimezone();
-  const monthStart = `${today.slice(0, 7)}-01`;
-  const canViewIncome = canAccess(user.role, ["admin", "manager"]);
   const canRecordSale = canAccess(user.role, ["admin", "manager", "cashier"]);
   const canRecordPayment = canAccess(user.role, [
     "admin",
@@ -207,16 +168,6 @@ export default async function DashboardPage() {
       <Suspense fallback={<StatCardGridSkeleton count={8} />}>
         <BusinessOverviewSection dbReady={dbReady} />
       </Suspense>
-
-      {canViewIncome ? (
-        <Suspense fallback={<StatCardGridSkeleton count={5} />}>
-          <IncomeStatementSection
-            dbReady={dbReady}
-            today={today}
-            monthStart={monthStart}
-          />
-        </Suspense>
-      ) : null}
     </div>
   );
 }
