@@ -119,7 +119,7 @@ describe("sidebar nav filtering", () => {
     });
 
     it("keeps groups visible only when at least one child is visible", () => {
-      // Cashier sees the Slicing group with all three children.
+      // Cashier sees the Slicing group with both children.
       const cashier = getVisibleSections("cashier");
       const slicing = cashier
         .flatMap((s) => s.items)
@@ -128,7 +128,6 @@ describe("sidebar nav filtering", () => {
       const childHrefs = slicing!.children.map((c: NavLink) => c.href);
       expect(childHrefs).toEqual([
         "/slicing/history",
-        "/slicing/daily-summary",
         "/slicing/standard-packs",
       ]);
     });

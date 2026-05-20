@@ -17,7 +17,6 @@ import {
   deleteStandardPack,
   getSliceRecord,
   getStandardPack,
-  listSliceDailySummary,
   listSliceRecordsPaged,
   listStandardPacksPaged,
   listStandardPackSizeTypes,
@@ -98,7 +97,7 @@ function defaultSliceInput(
   };
 }
 
-describe("listSliceRecordsPaged + summarizeSliceRecords + listSliceDailySummary", () => {
+describe("listSliceRecordsPaged + summarizeSliceRecords", () => {
   beforeEach(async () => {
     await SliceRecord.create([
       {
@@ -168,13 +167,6 @@ describe("listSliceRecordsPaged + summarizeSliceRecords + listSliceDailySummary"
     expect(totals.actualSlicedPcs).toBe(13);
     expect(totals.variance).toBe(-1);
     expect(totals.bags).toBe(3);
-  });
-
-  it("returns daily summary buckets", async () => {
-    const rows = await listSliceDailySummary({});
-    expect(rows).toHaveLength(2);
-    expect(rows[0]?.date).toBe("2026-02-01");
-    expect(rows[1]?.date).toBe("2026-01-01");
   });
 
   it("returns empty summary when filter matches nothing", async () => {

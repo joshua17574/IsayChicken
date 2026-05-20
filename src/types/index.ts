@@ -264,18 +264,6 @@ export type SerializedSliceRecord = {
   updatedAt: string;
 };
 
-export type SerializedSliceDailySummary = {
-  date: string;
-  slicedProductId: string | null;
-  slicedProductName: string;
-  totalQuantityToSlice: number;
-  totalActualSlicedPcs: number;
-  totalActualPacks: number;
-  totalVariance: number;
-  totalKilos: number;
-  totalBags: number;
-};
-
 export type SerializedStandardPack = {
   id: string;
   wholeChickenId: string | null;
