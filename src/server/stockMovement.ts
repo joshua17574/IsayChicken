@@ -1,6 +1,6 @@
 "use server";
 
-import type { PipelineStage } from "mongoose";
+import { Types, type PipelineStage } from "mongoose";
 
 import { requireUser } from "@/lib/auth";
 import { dbConnect } from "@/lib/mongodb";
@@ -58,8 +58,15 @@ async function aggregateLogs(
   >
 > {
   if (productIds.length === 0) return new Map();
+  // $match in an aggregation pipeline does not auto-cast strings to
+  // ObjectId the way `Model.find()` does, so we coerce here. Without
+  // this the lookup silently returns no logs and every product reads
+  // as 0 in/0 out.
+  const objectIds = productIds
+    .filter((id) => Types.ObjectId.isValid(id))
+    .map((id) => new Types.ObjectId(id));
   const match: Record<string, unknown> = {
-    productId: { $in: productIds },
+    productId: { $in: objectIds },
   };
   const dateRange = parseDateRange(filter.startDate, filter.endDate);
   if (dateRange) match.createdAt = dateRange;
@@ -126,25 +133,31 @@ async function listStockMovements(
     .lean();
   const productIds = products.map((p) => String(p._id));
   const aggs = await aggregateLogs(productIds, filter);
+  const hasDateFilter =
+    parseDateRange(filter.startDate, filter.endDate) !== null;
 
-  return products.map((p) => {
-    const pid = String(p._id);
-    const log = aggs.get(pid);
-    const updated = log?.lastUpdated ?? p.updatedAt;
-    return {
-      productId: pid,
-      productName: p.name,
-      category: p.category ?? "",
-      inPcs: log?.inQty ?? 0,
-      inBags: 0,
-      inKilos: 0,
-      outQty: log?.outQty ?? 0,
-      currentStock: p.stock,
-      price: p.price,
-      lastUpdated: updated ? updated.toISOString() : p.createdAt.toISOString(),
-      createdAt: p.createdAt.toISOString(),
-    };
-  });
+  return products
+    .filter((p) => !hasDateFilter || aggs.has(String(p._id)))
+    .map((p) => {
+      const pid = String(p._id);
+      const log = aggs.get(pid);
+      const updated = log?.lastUpdated ?? p.updatedAt;
+      return {
+        productId: pid,
+        productName: p.name,
+        category: p.category ?? "",
+        inPcs: log?.inQty ?? 0,
+        inBags: 0,
+        inKilos: 0,
+        outQty: log?.outQty ?? 0,
+        currentStock: p.stock,
+        price: p.price,
+        lastUpdated: updated
+          ? updated.toISOString()
+          : p.createdAt.toISOString(),
+        createdAt: p.createdAt.toISOString(),
+      };
+    });
 }
 
 export async function listGroceryStockMovements(
