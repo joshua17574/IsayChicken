@@ -40,7 +40,7 @@ export function ProductFilters({
   }
 
   return (
-    <Toolbar as="form">
+    <Toolbar>
       <ToolbarField label="Filter by category" htmlFor="product-category-filter">
         <Select
           value={category || "__all__"}

@@ -45,7 +45,7 @@ export function UsersFilters({
   }
 
   return (
-    <Toolbar as="form">
+    <Toolbar>
       <ToolbarField label="Filter by position" htmlFor="users-role-filter">
         <Select
           value={role || "__all__"}

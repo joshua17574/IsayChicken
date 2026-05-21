@@ -56,8 +56,8 @@ export function StockMovementFilters({
   }
 
   return (
-    <Toolbar as="form" className="no-print">
-      <form onSubmit={apply} className="contents">
+    <form onSubmit={apply} className="contents">
+      <Toolbar className="no-print">
         <ToolbarField label="Search product" htmlFor="stock-search">
           <ToolbarSearch
             id="stock-search"
@@ -99,7 +99,7 @@ export function StockMovementFilters({
             <RotateCcw className="h-4 w-4" /> Reset
           </Button>
         </ToolbarActions>
-      </form>
-    </Toolbar>
+      </Toolbar>
+    </form>
   );
 }
