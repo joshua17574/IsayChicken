@@ -42,7 +42,7 @@ export function CustomerFilters({
   }
 
   return (
-    <Toolbar as="form">
+    <Toolbar>
       <ToolbarField label="Filter by name" htmlFor="customer-name-filter">
         <Select
           value={currentName || "__all__"}

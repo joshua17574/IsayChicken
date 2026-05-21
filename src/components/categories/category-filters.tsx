@@ -42,7 +42,7 @@ export function CategoryFilters({
   }
 
   return (
-    <Toolbar as="form">
+    <Toolbar>
       <ToolbarField label="Filter by name" htmlFor="category-name-filter">
         <Select
           value={currentName || "__all__"}

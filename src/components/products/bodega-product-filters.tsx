@@ -62,8 +62,8 @@ export function BodegaProductFilters({
   }
 
   return (
-    <Toolbar as="form">
-      <form onSubmit={handleSubmit} className="contents">
+    <form onSubmit={handleSubmit} className="contents">
+      <Toolbar>
         <ToolbarField label="Search product" htmlFor="bodega-search-input">
           <ToolbarSearch
             id="bodega-search-input"
@@ -118,7 +118,7 @@ export function BodegaProductFilters({
             Search
           </Button>
         </ToolbarActions>
-      </form>
-    </Toolbar>
+      </Toolbar>
+    </form>
   );
 }
