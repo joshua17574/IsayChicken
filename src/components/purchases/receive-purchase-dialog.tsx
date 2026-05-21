@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PURCHASE_DESTINATION_LABELS } from "@/lib/constants";
 import { fromDecimalString, toDecimalString } from "@/lib/money";
 import { receivePurchaseBatch } from "@/server/purchases";
 import type { SerializedPurchaseBatch } from "@/types";
@@ -152,6 +153,9 @@ export function ReceivePurchaseDialog({
                     <th className="px-3 py-2 text-left font-semibold">Item</th>
                     <th className="px-3 py-2 text-left font-semibold">Code</th>
                     <th className="px-3 py-2 text-left font-semibold">Unit</th>
+                    <th className="px-3 py-2 text-left font-semibold">
+                      Destination
+                    </th>
                     <th className="px-3 py-2 text-right font-semibold">
                       Ordered
                     </th>
@@ -181,6 +185,13 @@ export function ReceivePurchaseDialog({
                         </td>
                         <td className="px-3 py-2 text-slate-700">
                           {item.unit}
+                        </td>
+                        <td className="px-3 py-2 text-slate-700">
+                          {
+                            PURCHASE_DESTINATION_LABELS[
+                              item.destination ?? "bodega"
+                            ]
+                          }
                         </td>
                         <td className="px-3 py-2 text-right">{ordered}</td>
                         <td className="px-3 py-2">
@@ -230,13 +241,12 @@ export function ReceivePurchaseDialog({
             </div>
           </div>
 
-          {batch.items.some((it) => !it.productId) ? (
-            <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
-              Items without a linked product will be recorded but will not move
-              stock. Edit the batch to link items to products if you want stock
-              to update on receiving.
-            </p>
-          ) : null}
+          <p className="rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+            Items will be added to the matching destination on receive — bodega
+            items appear in Bodega Stock Movement, grocery items in Grocery
+            Stock Movement. New products are created automatically when the
+            code or name doesn't match an existing one.
+          </p>
 
           <DialogFooter>
             <Button

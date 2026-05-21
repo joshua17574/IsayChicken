@@ -50,6 +50,7 @@ function serializePurchaseItem(
     productCode: item.productCode ?? "",
     name: item.name,
     unit: item.unit ?? "piece",
+    destination: item.destination ?? "bodega",
     orderedQuantity,
     receivedQuantity,
     varianceQuantity: item.varianceQuantity ?? receivedQuantity - orderedQuantity,

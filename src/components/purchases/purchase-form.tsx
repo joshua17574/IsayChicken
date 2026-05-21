@@ -21,9 +21,12 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   PRODUCT_UNITS,
   PRODUCT_UNIT_LABELS,
+  PURCHASE_DESTINATIONS,
+  PURCHASE_DESTINATION_LABELS,
   PURCHASE_STATUSES,
   PURCHASE_STATUS_LABELS,
   type ProductUnit,
+  type PurchaseDestination,
   type PurchaseStatus,
 } from "@/lib/constants";
 import { add, fromDecimalString, mul, toDecimalString } from "@/lib/money";
@@ -38,6 +41,7 @@ type LineItem = {
   name: string;
   productCode: string;
   unit: ProductUnit;
+  destination: PurchaseDestination;
   quantity: string;
   unitPrice: string;
 };
@@ -47,6 +51,7 @@ function emptyLine(): LineItem {
     name: "",
     productCode: "",
     unit: "piece",
+    destination: "bodega",
     quantity: "1",
     unitPrice: "0",
   };
@@ -109,6 +114,7 @@ export function PurchaseForm({
           name: it.name,
           productCode: it.productCode ?? "",
           unit: (it.unit ?? "piece") as ProductUnit,
+          destination: (it.destination ?? "bodega") as PurchaseDestination,
           quantity: String(it.orderedQuantity ?? it.quantity ?? 0),
           unitPrice: toDecimalString(it.unitCost ?? it.unitPrice ?? 0),
         }))
@@ -163,6 +169,7 @@ export function PurchaseForm({
         name: item.name.trim(),
         productCode: item.productCode.trim(),
         unit: item.unit,
+        destination: item.destination,
         orderedQuantity: Number(item.quantity) || 0,
         unitCost: fromDecimalString(item.unitPrice || "0"),
       }))
@@ -336,6 +343,9 @@ export function PurchaseForm({
                     <th className="px-3 py-2 text-left font-semibold">Item</th>
                     <th className="px-3 py-2 text-left font-semibold">Code</th>
                     <th className="px-3 py-2 text-left font-semibold">Unit</th>
+                    <th className="px-3 py-2 text-left font-semibold">
+                      Destination
+                    </th>
                     <th className="px-3 py-2 text-right font-semibold">
                       Ordered
                     </th>
@@ -394,6 +404,25 @@ export function PurchaseForm({
                             {PRODUCT_UNITS.map((u) => (
                               <option key={u} value={u}>
                                 {PRODUCT_UNIT_LABELS[u]}
+                              </option>
+                            ))}
+                          </select>
+                        </td>
+                        <td className="px-3 py-2">
+                          <select
+                            value={item.destination}
+                            aria-label={`Stock destination for item ${idx + 1}`}
+                            onChange={(e) =>
+                              updateItem(idx, {
+                                destination: e.target
+                                  .value as PurchaseDestination,
+                              })
+                            }
+                            className="flex h-10 w-full rounded-lg border border-input bg-background px-2 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                          >
+                            {PURCHASE_DESTINATIONS.map((d) => (
+                              <option key={d} value={d}>
+                                {PURCHASE_DESTINATION_LABELS[d]}
                               </option>
                             ))}
                           </select>
@@ -523,6 +552,25 @@ export function PurchaseForm({
                             ))}
                           </select>
                         </div>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Destination</Label>
+                        <select
+                          value={item.destination}
+                          onChange={(e) =>
+                            updateItem(idx, {
+                              destination: e.target
+                                .value as PurchaseDestination,
+                            })
+                          }
+                          className="flex h-10 w-full rounded-lg border border-input bg-background px-2 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                        >
+                          {PURCHASE_DESTINATIONS.map((d) => (
+                            <option key={d} value={d}>
+                              {PURCHASE_DESTINATION_LABELS[d]}
+                            </option>
+                          ))}
+                        </select>
                       </div>
                       <div className="grid grid-cols-2 gap-3">
                         <div className="space-y-1.5">

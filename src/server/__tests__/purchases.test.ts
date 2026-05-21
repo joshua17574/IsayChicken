@@ -59,6 +59,7 @@ function defaultPurchaseInput(
       unitCost?: number;
       unitPrice?: number;
       unit?: "piece" | "kilo" | "pack" | "bag";
+      destination?: "bodega" | "grocery";
     }>;
   }> = {},
 ) {
@@ -344,6 +345,148 @@ describe("receivePurchaseBatch", () => {
     );
     expect(result.ok).toBe(false);
   });
+
+  // Regression: purchases entered via the dashboard form have no productId
+  // (the form lets users type free-form names + codes). Receiving such a
+  // batch must auto-resolve / auto-create a Product and write an
+  // InventoryLog so the items appear in the bodega / grocery stock movement
+  // views — otherwise the receive button silently does nothing for the
+  // common case.
+  it(
+    "auto-creates a bodega product and writes a stock-in log when items lack productId",
+    async () => {
+      const created = await createPurchaseBatch(
+        defaultPurchaseInput({
+          items: [
+            {
+              name: "Fresh Item",
+              orderedQuantity: 4,
+              unitCost: 1500,
+              unit: "piece" as const,
+            },
+          ],
+        }),
+      );
+      if (!created.ok) throw new Error(created.error);
+
+      const result = await receivePurchaseBatch(created.batch.id, {
+        items: [{ index: 0, receivedQuantity: 4, unitCost: 1500 }],
+      });
+      expect(result.ok).toBe(true);
+
+      const product = await Product.findOne({ name: "Fresh Item" }).lean();
+      expect(product).not.toBeNull();
+      // Default destination is "bodega" → maps to productType "raw" so the
+      // item shows up under Bodega Stock Movement.
+      expect(product?.productType).toBe("raw");
+      expect(product?.stock).toBe(4);
+
+      const log = await InventoryLog.findOne({ productId: product?._id }).lean();
+      expect(log?.action).toBe("stock-in");
+      expect(log?.quantity).toBe(4);
+    },
+  );
+
+  it(
+    "auto-creates a grocery (finished) product when the line's destination is 'grocery'",
+    async () => {
+      const created = await createPurchaseBatch(
+        defaultPurchaseInput({
+          items: [
+            {
+              name: "Ready-to-eat Pack",
+              orderedQuantity: 6,
+              unitCost: 5000,
+              unit: "piece" as const,
+              destination: "grocery" as const,
+            },
+          ],
+        }),
+      );
+      if (!created.ok) throw new Error(created.error);
+
+      const result = await receivePurchaseBatch(created.batch.id, {
+        items: [{ index: 0, receivedQuantity: 6, unitCost: 5000 }],
+      });
+      expect(result.ok).toBe(true);
+
+      const product = await Product.findOne({
+        name: "Ready-to-eat Pack",
+      }).lean();
+      expect(product?.productType).toBe("finished");
+      expect(product?.stock).toBe(6);
+    },
+  );
+
+  it(
+    "reuses an existing product by productCode rather than creating a new one",
+    async () => {
+      const existing = await seedProduct({ name: "Coded Item", stock: 2 });
+      await Product.updateOne(
+        { _id: existing._id },
+        { $set: { productCode: "X-100" } },
+      );
+
+      const created = await createPurchaseBatch(
+        defaultPurchaseInput({
+          items: [
+            {
+              name: "Coded Item",
+              orderedQuantity: 3,
+              unitCost: 9000,
+              unit: "kilo" as const,
+            },
+          ],
+        }),
+      );
+      if (!created.ok) throw new Error(created.error);
+      // Simulate the form not setting productId but supplying the same code.
+      await PurchaseBatch.updateOne(
+        { _id: created.batch.id },
+        { $set: { "items.0.productCode": "X-100" } },
+      );
+
+      const result = await receivePurchaseBatch(created.batch.id, {
+        items: [{ index: 0, receivedQuantity: 3, unitCost: 9000 }],
+      });
+      expect(result.ok).toBe(true);
+
+      const products = await Product.find({ name: "Coded Item" }).lean();
+      expect(products).toHaveLength(1);
+      expect(products[0]?.stock).toBe(5);
+    },
+  );
+
+  it(
+    "reuses an existing product by case-insensitive name match",
+    async () => {
+      await seedProduct({ name: "Match Me", stock: 1 });
+
+      const created = await createPurchaseBatch(
+        defaultPurchaseInput({
+          items: [
+            {
+              name: "match me",
+              orderedQuantity: 2,
+              unitCost: 0,
+              unit: "kilo" as const,
+            },
+          ],
+        }),
+      );
+      if (!created.ok) throw new Error(created.error);
+      const result = await receivePurchaseBatch(created.batch.id, {
+        items: [{ index: 0, receivedQuantity: 2 }],
+      });
+      expect(result.ok).toBe(true);
+
+      const products = await Product.find({
+        name: { $regex: /^match me$/i },
+      }).lean();
+      expect(products).toHaveLength(1);
+      expect(products[0]?.stock).toBe(3);
+    },
+  );
 });
 
 describe("deletePurchaseBatch", () => {
