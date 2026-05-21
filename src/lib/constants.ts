@@ -68,6 +68,30 @@ export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
   supply: "Supply / Expense Item",
 };
 
+// Where a received purchase item should land in the stock-movement views.
+// `bodega` covers raw materials and supplies; `grocery` covers finished goods
+// sold over the counter. Persisted per line item on PurchaseBatch so the
+// receiving flow knows which product to create / which view to surface.
+export const PURCHASE_DESTINATIONS = ["bodega", "grocery"] as const;
+export type PurchaseDestination = (typeof PURCHASE_DESTINATIONS)[number];
+
+export const PURCHASE_DESTINATION_LABELS: Record<PurchaseDestination, string> = {
+  bodega: "Bodega (raw / supply)",
+  grocery: "Grocery (finished good)",
+};
+
+export function purchaseDestinationToProductType(
+  destination: PurchaseDestination,
+): ProductType {
+  return destination === "grocery" ? "finished" : "raw";
+}
+
+export function productTypeToPurchaseDestination(
+  productType: ProductType,
+): PurchaseDestination {
+  return productType === "finished" ? "grocery" : "bodega";
+}
+
 export const PRODUCT_UNITS = ["kilo", "piece", "pack", "bag"] as const;
 export type ProductUnit = (typeof PRODUCT_UNITS)[number];
 

@@ -8,8 +8,11 @@ import { requireUser } from "@/lib/auth";
 import { getActiveBranchId } from "@/lib/branch";
 import {
   PRODUCT_UNITS,
+  PURCHASE_DESTINATIONS,
   PURCHASE_STATUSES,
+  type PurchaseDestination,
   type PurchaseStatus,
+  purchaseDestinationToProductType,
 } from "@/lib/constants";
 import { add, moneySchema, mul } from "@/lib/money";
 import { dbConnect } from "@/lib/mongodb";
@@ -18,11 +21,14 @@ import {
   withOptionalTransaction,
 } from "@/lib/mongodb-transaction";
 import { serializePurchaseBatch } from "@/lib/serializers";
+import Category from "@/models/Category";
 import InventoryLog from "@/models/InventoryLog";
-import Product from "@/models/Product";
+import Product, { type ProductDoc } from "@/models/Product";
 import PurchaseBatch from "@/models/PurchaseBatch";
 import Supplier from "@/models/Supplier";
 import type { SerializedPurchaseBatch } from "@/types";
+import { inferFlagsForType } from "@/server/products-shared";
+import type { ClientSession, HydratedDocument } from "mongoose";
 
 const moneyInputSchema = z.coerce.number().pipe(moneySchema);
 
@@ -31,6 +37,7 @@ const itemSchema = z.object({
   productCode: z.string().optional().default(""),
   name: z.string().min(1, "Item name is required"),
   unit: z.enum(PRODUCT_UNITS).optional().default("piece"),
+  destination: z.enum(PURCHASE_DESTINATIONS).optional().default("bodega"),
   orderedQuantity: z.coerce.number().min(0).optional(),
   receivedQuantity: z.coerce.number().min(0).optional(),
   quantity: z.coerce.number().min(0).optional(),
@@ -144,6 +151,7 @@ function normalizeItem(item: z.infer<typeof itemSchema>) {
     productCode: (item.productCode ?? "").trim(),
     name: item.name,
     unit: item.unit ?? "piece",
+    destination: item.destination ?? "bodega",
     orderedQuantity,
     receivedQuantity,
     varianceQuantity: receivedQuantity - orderedQuantity,
@@ -334,6 +342,100 @@ export async function updatePurchaseBatch(
   }
 }
 
+/**
+ * Resolve (or auto-create) the Product that a received purchase line item
+ * should land in. Purchases can be entered free-form (just a name and code),
+ * so when a line item is received we need to make sure a matching Product
+ * exists — otherwise the stock-in is invisible to the bodega / grocery stock
+ * movement views, which key entirely off products.
+ *
+ * Resolution order:
+ *   1. The line's `productId`, if set.
+ *   2. A product with the same `productCode` in the active branch.
+ *   3. A product with the same `name` (case-insensitive) in the active branch.
+ *   4. A freshly created product, with `productType` derived from the line's
+ *      `destination` (bodega → raw, grocery → finished).
+ */
+async function resolveOrCreateProductForReceive(
+  item: {
+    productId?: Types.ObjectId | string | null;
+    productCode?: string;
+    name: string;
+    unit?: string;
+    destination?: PurchaseDestination;
+  },
+  unitCost: number,
+  branchId: string,
+  session: ClientSession | null,
+): Promise<HydratedDocument<ProductDoc>> {
+  if (item.productId) {
+    const productId =
+      item.productId instanceof Types.ObjectId
+        ? item.productId
+        : new Types.ObjectId(String(item.productId));
+    const existing = await Product.findById(productId).session(session);
+    if (existing) return existing;
+  }
+
+  const trimmedCode = (item.productCode ?? "").trim();
+  if (trimmedCode) {
+    const byCode = await Product.findOne({
+      branchId,
+      productCode: trimmedCode,
+    }).session(session);
+    if (byCode) return byCode;
+  }
+
+  const trimmedName = item.name.trim();
+  const nameRegex = new RegExp(
+    `^${trimmedName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`,
+    "i",
+  );
+  const byName = await Product.findOne({
+    branchId,
+    name: nameRegex,
+  }).session(session);
+  if (byName) return byName;
+
+  const destination: PurchaseDestination = item.destination ?? "bodega";
+  const productType = purchaseDestinationToProductType(destination);
+  const flags = inferFlagsForType(productType);
+  const category = destination === "grocery" ? "Grocery" : "Bodega";
+
+  // Make sure the auto-created category exists so the category filters on
+  // the Products page surface it without needing a manual admin step.
+  await Category.updateOne(
+    { name: category },
+    { $setOnInsert: { name: category, active: true } },
+    { upsert: true, ...sessionOptions(session) },
+  );
+
+  const [created] = await Product.create(
+    [
+      {
+        name: trimmedName,
+        productCode: trimmedCode,
+        category,
+        productType,
+        unit: (item.unit as ProductDoc["unit"]) ?? "piece",
+        isRawMaterial: flags.isRawMaterial,
+        isFinishedGood: flags.isFinishedGood,
+        price: unitCost,
+        cost: unitCost,
+        stock: 0,
+        lowStockAlert: 0,
+        available: true,
+        branchId,
+      },
+    ],
+    sessionOptions(session),
+  );
+  if (!created) {
+    throw new Error(`Failed to create product for "${trimmedName}"`);
+  }
+  return created;
+}
+
 export async function receivePurchaseBatch(
   id: string,
   input: PurchaseReceiveInput,
@@ -342,6 +444,7 @@ export async function receivePurchaseBatch(
     const user = await requireUser(["admin", "manager"]);
     const data = receiveSchema.parse(input);
     await dbConnect();
+    const branchId = await getActiveBranchId();
     let result: SerializedPurchaseBatch | null = null;
     let notFound = false;
     let conflictError: string | null = null;
@@ -381,14 +484,18 @@ export async function receivePurchaseBatch(
         item.subtotal = mul(unitCost, ordered);
         totalAmount += mul(unitCost, ordered);
         if (received < ordered) hasShortage = true;
-        if (item.productId && received > 0) {
-          const productId =
-            item.productId instanceof Types.ObjectId
-              ? item.productId
-              : new Types.ObjectId(String(item.productId));
-          const product = await Product.findById(productId).session(session);
-          if (!product) {
-            throw new Error(`Product not found for "${item.name}"`);
+        if (received > 0) {
+          const product = await resolveOrCreateProductForReceive(
+            item,
+            unitCost,
+            batch.branchId ?? branchId,
+            session,
+          );
+          // Keep the batch line in sync with the resolved product so future
+          // edits / reports can reach back to the same Product record.
+          item.productId = product._id;
+          if (!item.productCode && product.productCode) {
+            item.productCode = product.productCode;
           }
           const previousStock = product.stock;
           product.stock = previousStock + received;

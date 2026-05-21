@@ -7,6 +7,7 @@ import type {
   PaymentStatus,
   ProductType,
   ProductUnit,
+  PurchaseDestination,
   PurchaseStatus,
   Role,
 } from "@/lib/constants";
@@ -166,6 +167,7 @@ export type SerializedPurchaseItem = {
   productCode: string;
   name: string;
   unit: ProductUnit;
+  destination: PurchaseDestination;
   orderedQuantity: number;
   receivedQuantity: number;
   varianceQuantity: number;
