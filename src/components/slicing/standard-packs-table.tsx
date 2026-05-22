@@ -62,9 +62,6 @@ export function StandardPacksTable({
               ID
             </th>
             <th className="border border-slate-700 px-3 py-2 text-left font-semibold">
-              Whole Chicken
-            </th>
-            <th className="border border-slate-700 px-3 py-2 text-left font-semibold">
               Product
             </th>
             <th className="border border-slate-700 px-3 py-2 text-right font-semibold">
@@ -87,7 +84,7 @@ export function StandardPacksTable({
           {packs.length === 0 ? (
             <tr>
               <td
-                colSpan={canManage ? 7 : 6}
+                colSpan={canManage ? 6 : 5}
                 className="border border-slate-300 px-3 py-6 text-center text-slate-500"
               >
                 No standard packs match the current filters.
@@ -101,9 +98,6 @@ export function StandardPacksTable({
               >
                 <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
                   {intFmt.format(startIndex + idx + 1)}
-                </td>
-                <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
-                  {pack.wholeChickenName}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
                   {pack.productName}

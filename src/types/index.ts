@@ -223,8 +223,6 @@ export type SerializedSliceRecord = {
 
 export type SerializedStandardPack = {
   id: string;
-  wholeChickenId: string | null;
-  wholeChickenName: string;
   productId: string | null;
   productName: string;
   standardPacking: number;

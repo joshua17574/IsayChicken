@@ -174,8 +174,6 @@ export function serializeStandardPack(
 ): SerializedStandardPack {
   return {
     id: id(doc._id),
-    wholeChickenId: doc.wholeChicken ? id(doc.wholeChicken) : null,
-    wholeChickenName: doc.wholeChickenName,
     productId: doc.product ? id(doc.product) : null,
     productName: doc.productName,
     standardPacking: doc.standardPacking,

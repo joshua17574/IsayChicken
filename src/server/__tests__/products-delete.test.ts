@@ -137,10 +137,6 @@ describe("deleteProduct", () => {
       { $set: { slicedProduct: null } },
     );
     expect(standardPackUpdateManyMock).toHaveBeenCalledWith(
-      { wholeChicken: PRODUCT_ID },
-      { $set: { wholeChicken: null } },
-    );
-    expect(standardPackUpdateManyMock).toHaveBeenCalledWith(
       { product: PRODUCT_ID },
       { $set: { product: null } },
     );
