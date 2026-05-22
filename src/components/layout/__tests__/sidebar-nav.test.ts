@@ -38,14 +38,11 @@ describe("sidebar nav filtering", () => {
     it("non-admin roles only pass when explicitly listed", () => {
       expect(canSee("manager", { roles: ["admin", "manager"] })).toBe(true);
       expect(canSee("cashier", { roles: ["admin", "manager"] })).toBe(false);
-      expect(canSee("kitchen", { roles: ["admin", "manager", "kitchen"] })).toBe(
-        true,
-      );
     });
 
     it("items without a roles list are visible to any signed-in user", () => {
       expect(canSee("cashier", {})).toBe(true);
-      expect(canSee("kitchen", {})).toBe(true);
+      expect(canSee("manager", {})).toBe(true);
     });
   });
 
@@ -80,33 +77,6 @@ describe("sidebar nav filtering", () => {
       expect(hrefs).toContain("/sales");
       expect(hrefs).toContain("/payments");
       expect(hrefs).toContain("/expenses");
-    });
-
-    it("hides revenue, reports, etc. from kitchen staff", () => {
-      const visible = getVisibleSections("kitchen");
-      const hrefs = collectHrefs(visible);
-      expect(hrefs).not.toContain("/recipes");
-      expect(hrefs).not.toContain("/production");
-      expect(hrefs).not.toContain("/dashboard");
-      expect(hrefs).not.toContain("/sales");
-      expect(hrefs).not.toContain("/payments");
-      expect(hrefs).not.toContain("/audit");
-      expect(hrefs).not.toContain("/employees");
-      expect(hrefs).not.toContain("/inventory");
-    });
-
-    it("drops sections that have zero visible items", () => {
-      const visible = getVisibleSections("kitchen");
-      const labels = collectSectionLabels(visible);
-      // Kitchen has no items in any section once the production group is gone.
-      expect(labels).not.toContain("Overview");
-      expect(labels).not.toContain("People");
-      expect(labels).not.toContain("Catalog");
-      expect(labels).not.toContain("Operations");
-      expect(labels).not.toContain("Revenue");
-      expect(labels).not.toContain("Stock");
-      expect(labels).not.toContain("Insights");
-      expect(labels).not.toContain("System");
     });
 
     it("drops groups when none of their children are visible", () => {

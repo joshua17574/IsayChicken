@@ -12,7 +12,7 @@ import User from "../src/models/User";
 import { BCRYPT_ROUNDS } from "../src/lib/password-policy";
 
 type SeedUserConfig = {
-  role: "admin" | "manager" | "cashier" | "kitchen";
+  role: "admin" | "manager" | "cashier";
   name: string;
   username: string;
   passwordEnv: string;
@@ -84,7 +84,6 @@ async function main() {
     seedUserConfig({ role: "admin", defaultName: "Admin", defaultUsername: "isay" }),
     seedUserConfig({ role: "manager", defaultName: "Manager Mia", defaultUsername: "manager" }),
     seedUserConfig({ role: "cashier", defaultName: "Cashier Pam", defaultUsername: "cashier" }),
-    seedUserConfig({ role: "kitchen", defaultName: "Kitchen Karl", defaultUsername: "kitchen" }),
   ];
   const createdUsers: SeedUserConfig[] = [];
 

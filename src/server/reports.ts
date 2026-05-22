@@ -10,7 +10,7 @@ import { endOfDay, startOfDay } from "@/lib/utils";
 export type DateRange = { from: Date; to: Date };
 
 export async function getSalesSummary(range: DateRange) {
-  // Restricted to admin and manager only -- cashier and kitchen must not see revenue/profit data
+  // Restricted to admin and manager only -- cashier must not see revenue/profit data
   await requirePermission(PERMISSIONS.VIEW_REPORTS);
   const branchId = await getActiveBranchId();
   await dbConnect();

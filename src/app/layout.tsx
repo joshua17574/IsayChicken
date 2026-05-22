@@ -9,13 +9,12 @@ export const metadata: Metadata = {
     template: "%s · POS",
   },
   description:
-    "A modern, fast, and delightfully simple Point of Sale system — manage orders, kitchen, inventory, and sales in real time.",
+    "A modern, fast, and delightfully simple Point of Sale system — manage inventory, sales, and payments in real time.",
   applicationName: "POS System",
   keywords: [
     "POS",
     "Point of Sale",
     "Restaurant",
-    "Kitchen Display",
   ],
 };
 

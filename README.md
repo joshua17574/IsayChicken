@@ -12,22 +12,19 @@ Built with Next.js App Router, TypeScript, Auth.js v5, MongoDB/Mongoose, Tailwin
 
 Screenshots are captured from the local app and should be refreshed whenever the UI changes.
 
-| Kitchen | Dashboard | Receipt |
-| --- | --- | --- |
-| ![Kitchen display](docs/screenshots/kitchen.png) | ![Dashboard](docs/screenshots/dashboard.png) | ![Receipt](docs/screenshots/receipt.png) |
+| Dashboard |
+| --- |
+| ![Dashboard](docs/screenshots/dashboard.png) |
 
 ## Features
 
-- **Authentication & roles** — Auth.js v5 with JWT sessions and 4 roles: Admin, Manager, Cashier, Kitchen Staff. Protected routes via Next.js middleware.
-- **Dashboard** — daily sales, orders, pending orders, low-stock alerts, best sellers, 7-day chart, and quick action buttons.
+- **Authentication & roles** — Auth.js v5 with JWT sessions and 3 roles: Admin, Manager, Cashier. Protected routes via Next.js middleware.
+- **Dashboard** — daily sales, low-stock alerts, best sellers, 7-day chart, and quick action buttons.
 - **Product management** — CRUD with image URL, price, cost, stock, low-stock alert, category, and availability.
 - **Inventory** — automatic stock decrement on sales, restock + adjustment + waste, low-stock callouts, and full inventory log history.
-- **Orders** — all/pending/preparing/ready/completed/cancelled views, order detail page with status transitions, generated order numbers, and timestamps.
-- **Kitchen display** — large cards, overdue highlighting, special-instructions visible, one-tap status transitions.
-- **Customers** — CRUD with phone, address, notes, total orders, total spent. Customers linkable to orders.
+- **Customers** — CRUD with phone, address, notes, total orders, total spent.
 - **Reports & analytics** — daily / 7d / 30d / month / yesterday ranges; revenue, profit, average order value; sales by payment & order type; best sellers; CSV/PDF exports.
 - **Employees (admin only)** — view, add, edit role, deactivate users.
-- **Receipt** — branded, print-friendly 80mm-style receipt with business info, items, totals, payment, thank-you message, and Web Serial thermal-printer scaffold.
 
 
 ## Tech stack
@@ -74,7 +71,6 @@ In production, the seed script fails fast unless every seeded user has an explic
 | Admin | `isay` | Generated locally or `SEED_ADMIN_PASSWORD` |
 | Manager | `manager` | Generated locally or `SEED_MANAGER_PASSWORD` |
 | Cashier | `cashier` | Generated locally or `SEED_CASHIER_PASSWORD` |
-| Kitchen | `kitchen` | Generated locally or `SEED_KITCHEN_PASSWORD` |
 
 Names and usernames can be customized with matching `SEED_*_NAME` and `SEED_*_USERNAME` env vars.
 
@@ -90,7 +86,7 @@ BOOTSTRAP_ADMIN_PASSWORD=replace-with-a-strong-admin-password
 # BOOTSTRAP_ADMIN_BRANCH_ID=main
 ```
 
-- Existing users are never modified by this mechanism. Changing the env value later will not silently reset an account that is already in the database — rotate the password from the user's profile inside the app instead.
+- Existing users are never modified by this mechanism. Changing the env value later will not silently reset an account that is already in the database — reset the password from the **Employees** page inside the app instead.
 - The variables can be left in place safely once the account exists, but for least privilege you should remove them (or rotate the password in-app and clear the env values) after the initial sign-in.
 - Only the admin account is created this way. Use the seed script or the **Employees** page for additional users.
 
@@ -129,7 +125,6 @@ Optional:
 - `SEED_ADMIN_USERNAME`, `SEED_ADMIN_PASSWORD`, `SEED_ADMIN_NAME` — overrides for the seeded admin account
 - `SEED_MANAGER_USERNAME`, `SEED_MANAGER_PASSWORD`, `SEED_MANAGER_NAME` — overrides for the seeded manager account
 - `SEED_CASHIER_USERNAME`, `SEED_CASHIER_PASSWORD`, `SEED_CASHIER_NAME` — overrides for the seeded cashier account
-- `SEED_KITCHEN_USERNAME`, `SEED_KITCHEN_PASSWORD`, `SEED_KITCHEN_NAME` — overrides for the seeded kitchen account
 - The legacy `SEED_*_EMAIL` variables are still honored as fallbacks for `SEED_*_USERNAME`
 - `BOOTSTRAP_ADMIN_USERNAME`, `BOOTSTRAP_ADMIN_PASSWORD`, `BOOTSTRAP_ADMIN_NAME`, `BOOTSTRAP_ADMIN_BRANCH_ID` — env-driven bootstrap admin (see [Bootstrap admin via env vars](#bootstrap-admin-via-env-vars))
 - `PAYMONGO_SECRET_KEY`, `PAYMONGO_PUBLIC_KEY`, `PAYMONGO_WEBHOOK_SECRET` — sandbox/production PayMongo credentials
@@ -142,8 +137,6 @@ src/
 ├── app/
 │   ├── (dashboard)/           # Authenticated app shell with sidebar
 │   │   ├── dashboard/         # Overview, KPIs, charts
-│   │   ├── orders/            # All orders + detail page
-│   │   ├── kitchen/           # Kitchen display
 │   │   ├── products/          # Product CRUD
 │   │   ├── inventory/         # Stock + logs
 │   │   ├── customers/         # Customer CRUD
@@ -157,10 +150,8 @@ src/
 ├── components/
 │   ├── ui/                    # shadcn-style primitives
 │   ├── layout/                # Sidebar, topbar
-│   ├── orders/                # Order tables, status badge
 │   ├── products/              # Product form
 │   ├── inventory/             # Adjust stock form
-│   ├── kitchen/               # Kitchen board
 │   ├── customers/             # Customer form
 │   ├── employees/             # User form
 │   ├── reports/               # Range filter
@@ -205,7 +196,7 @@ This project uses [Vitest](https://vitest.dev/) for unit tests and [Playwright](
 npm test            # Run unit tests once
 npm run test:watch  # Watch mode
 npm run test:coverage   # Generate coverage report (HTML + lcov)
-npm run test:e2e        # Login → orders → kitchen flow + accessibility checks
+npm run test:e2e        # Login + RBAC route guards + accessibility checks
 ```
 
 Tests live next to the code they cover, under `src/**/__tests__/*.test.ts`.

@@ -1,6 +1,5 @@
 import { redirect } from "next/navigation";
 import {
-  ChefHat,
   Crown,
   Pencil,
   Plus,
@@ -75,8 +74,8 @@ export default async function EmployeesPage({
     all: allUsers.length,
     active: allUsers.filter((u) => u.active).length,
     admins: allUsers.filter((u) => u.role === "admin").length,
+    managers: allUsers.filter((u) => u.role === "manager").length,
     cashiers: allUsers.filter((u) => u.role === "cashier").length,
-    kitchen: allUsers.filter((u) => u.role === "kitchen").length,
   };
   const users = pageResult.items;
   const startIndex = (pageResult.page - 1) * pageResult.limit;
@@ -112,16 +111,16 @@ export default async function EmployeesPage({
           tone="bg-amber-50 text-amber-700"
         />
         <EmployeeStat
-          icon={ShoppingCart}
-          label="Cashiers"
-          value={totals.cashiers}
+          icon={ShieldCheck}
+          label="Managers"
+          value={totals.managers}
           tone="bg-sky-50 text-sky-700"
         />
         <EmployeeStat
-          icon={ChefHat}
-          label="Kitchen staff"
-          value={totals.kitchen}
-          tone="bg-orange-50 text-orange-700"
+          icon={ShoppingCart}
+          label="Cashiers"
+          value={totals.cashiers}
+          tone="bg-brand-50 text-brand-700"
         />
       </div>
       <UsersFilters role={role} limit={limit} />
@@ -269,21 +268,18 @@ const ROLE_STYLES: Record<Role, string> = {
   admin: "border-amber-200 bg-amber-50 text-amber-800",
   manager: "border-sky-200 bg-sky-50 text-sky-800",
   cashier: "border-brand-200 bg-brand-50 text-brand-800",
-  kitchen: "border-orange-200 bg-orange-50 text-orange-800",
 };
 
 const ROLE_AVATAR: Record<Role, string> = {
   admin: "bg-amber-100 text-amber-800",
   manager: "bg-sky-100 text-sky-800",
   cashier: "bg-brand-100 text-brand-800",
-  kitchen: "bg-orange-100 text-orange-800",
 };
 
 const ROLE_ICON: Record<Role, LucideIcon> = {
   admin: Crown,
   manager: ShieldCheck,
   cashier: ShoppingCart,
-  kitchen: ChefHat,
 };
 
 function EmployeeStat({

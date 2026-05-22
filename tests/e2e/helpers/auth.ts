@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-type Role = "admin" | "manager" | "cashier" | "kitchen";
+type Role = "admin" | "manager" | "cashier";
 
 type Credential = {
   username: string;
@@ -19,7 +19,6 @@ export function credentialsForRole(role: Role): Credential {
     admin: { username: "isay", password: "AdminPass123!" },
     manager: { username: "manager", password: "ManagerPass123!" },
     cashier: { username: "cashier", password: "CashierPass123!" },
-    kitchen: { username: "kitchen", password: "KitchenPass123!" },
   };
   return {
     username: (process.env[usernameEnv] ?? defaults[role].username).toLowerCase(),
@@ -28,37 +27,11 @@ export function credentialsForRole(role: Role): Credential {
 }
 
 /**
- * A role-appropriate landing page that the role is authorised to view. Used
- * by `signInAs` to give the post-login navigation a stable destination,
- * since the LoginForm hard-codes `router.push("/dashboard")` which rejects
- * kitchen users.
+ * Signs the given page in as `role`. The login form pushes everyone to
+ * `/dashboard`, which all remaining roles can reach.
  */
-const LANDING_BY_ROLE: Record<Role, string> = {
-  admin: "/dashboard",
-  manager: "/dashboard",
-  cashier: "/dashboard",
-  kitchen: "/kitchen",
-};
-
-/**
- * Signs the given page in as `role`. Handles the force-password-change gate
- * that fires for freshly seeded admin users by accepting an optional rotated
- * password (defaults to the one CI uses).
- *
- * After credentials are accepted (which sets the NextAuth session cookie),
- * navigates explicitly to a role-appropriate landing page rather than
- * relying on the LoginForm's hard-coded `router.push("/dashboard")`.
- */
-export async function signInAs(
-  page: Page,
-  role: Role,
-  options: { rotatedPassword?: string } = {},
-): Promise<void> {
+export async function signInAs(page: Page, role: Role): Promise<void> {
   const { username, password } = credentialsForRole(role);
-  const rotated =
-    options.rotatedPassword ??
-    process.env.E2E_ROTATED_PASSWORD ??
-    (role === "admin" ? "AdminPass124!" : password);
 
   await page.goto("/login");
   await page.getByLabel("Username").fill(username);
@@ -74,15 +47,6 @@ export async function signInAs(
   await page.getByRole("button", { name: /sign in/i }).click();
   await sessionResponse.catch(() => undefined);
 
-  const changeHeading = page.getByRole("heading", { name: /change password/i });
-  if (await changeHeading.isVisible().catch(() => false)) {
-    await page.getByLabel(/current password/i).fill(password);
-    await page.getByLabel(/^new password/i).fill(rotated);
-    await page.getByLabel(/confirm new password/i).fill(rotated);
-    await page.getByRole("button", { name: /update password/i }).click();
-  }
-
-  const landing = LANDING_BY_ROLE[role];
-  await page.goto(landing, { waitUntil: "domcontentloaded" });
-  await expect(page).toHaveURL(new RegExp(`${landing}(\\?|/|$)`));
+  await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
+  await expect(page).toHaveURL(/\/dashboard(\?|\/|$)/);
 }

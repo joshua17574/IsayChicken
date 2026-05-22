@@ -6,7 +6,6 @@ export {
   serializeCustomerPayment,
   serializeSupplier,
 } from "./serializers/people";
-export { serializeOrder } from "./serializers/orders";
 export {
   serializeDelivery,
   serializeInventoryLog,

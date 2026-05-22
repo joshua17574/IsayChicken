@@ -6,15 +6,13 @@ import { getCurrentUser } from "@/lib/auth";
 import { DEFAULT_BRANCH_ID, getActiveBranchId } from "@/lib/branch";
 import { dbConnect, isDbConfigured } from "@/lib/mongodb";
 import { listLowStockProducts } from "@/server/inventory";
-import { todayOrderStats } from "@/server/orders";
 import Branch from "@/models/Branch";
 
 type NotificationsData = {
   lowStock: { id: string; name: string; stock: number }[];
-  pendingOrders: number;
 };
 
-const EMPTY_NOTIFICATIONS: NotificationsData = { lowStock: [], pendingOrders: 0 };
+const EMPTY_NOTIFICATIONS: NotificationsData = { lowStock: [] };
 const DEFAULT_BRANCHES: BranchOption[] = [
   { branchId: DEFAULT_BRANCH_ID, name: "Main Branch" },
 ];
@@ -22,13 +20,9 @@ const DEFAULT_BRANCHES: BranchOption[] = [
 async function loadNotifications(): Promise<NotificationsData> {
   try {
     await dbConnect();
-    const [products, stats] = await Promise.all([
-      listLowStockProducts(8),
-      todayOrderStats(),
-    ]);
+    const products = await listLowStockProducts(8);
     return {
       lowStock: products.map((p) => ({ id: p.id, name: p.name, stock: p.stock })),
-      pendingOrders: stats.pendingOrders,
     };
   } catch {
     return EMPTY_NOTIFICATIONS;

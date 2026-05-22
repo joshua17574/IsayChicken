@@ -1,10 +1,6 @@
 import type {
   ExpenseCategory,
   InventoryAction,
-  OrderStatus,
-  OrderType,
-  PaymentMethod,
-  PaymentStatus,
   ProductType,
   ProductUnit,
   PurchaseDestination,
@@ -100,51 +96,6 @@ export type SerializedCustomer = {
   totalBodegaSales: number;
   totalSpent: number;
   createdAt: string;
-};
-
-export type SerializedOrderItem = {
-  productId: string;
-  name: string;
-  category?: string;
-  price: number;
-  cost: number;
-  quantity: number;
-  note?: string;
-  discount: number;
-  subtotal: number;
-};
-
-export type SerializedSplitPayment = {
-  method: PaymentMethod;
-  amount: number;
-};
-
-export type SerializedOrder = {
-  id: string;
-  orderNumber: string;
-  clientOrderId?: string;
-  items: SerializedOrderItem[];
-  customerName?: string;
-  customerId?: string | null;
-  tableNumber?: string;
-  orderType: OrderType;
-  status: OrderStatus;
-  paymentStatus: PaymentStatus;
-  paymentMethod?: PaymentMethod;
-  splitPayments?: SerializedSplitPayment[];
-  amountReceived?: number;
-  change?: number;
-  subtotal: number;
-  discount: number;
-  tax: number;
-  taxPercent: number;
-  total: number;
-  cashierId?: string | null;
-  cashierName?: string;
-  notes?: string;
-  branchId: string;
-  createdAt: string;
-  updatedAt: string;
 };
 
 export type SerializedInventoryLog = {

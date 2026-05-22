@@ -59,9 +59,9 @@ describe("label maps cover every enum value", () => {
 });
 
 describe("role hierarchy contains expected roles", () => {
-  it("includes admin, manager, cashier, kitchen", () => {
+  it("includes admin, manager, cashier", () => {
     expect(ROLES).toEqual(
-      expect.arrayContaining(["admin", "manager", "cashier", "kitchen"]),
+      expect.arrayContaining(["admin", "manager", "cashier"]),
     );
   });
 });

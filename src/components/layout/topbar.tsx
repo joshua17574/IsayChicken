@@ -8,9 +8,7 @@ import {
   LogOut,
   Menu,
   PackageOpen,
-  Receipt,
   Search,
-  UserCircle2,
 } from "lucide-react";
 import { Suspense, use, useEffect, useRef, useState } from "react";
 
@@ -26,7 +24,6 @@ import { cn } from "@/lib/utils";
 type LowStockItem = { id: string; name: string; stock: number };
 type NotificationsData = {
   lowStock: LowStockItem[];
-  pendingOrders: number;
 };
 
 export function Topbar({
@@ -102,7 +99,7 @@ export function Topbar({
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
             <Input
               className="h-10 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0 focus-visible:ring-offset-0"
-              placeholder="Search products, orders, customers..."
+              placeholder="Search products, sales, customers..."
               aria-label="Search"
             />
           </div>
@@ -137,10 +134,7 @@ export function Topbar({
             </Suspense>
           </div>
 
-          <Link
-            href="/profile/edit"
-            className="hidden items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition-colors hover:border-emerald-200 hover:bg-emerald-50/40 md:flex"
-          >
+          <div className="hidden items-center gap-2 rounded-2xl border border-slate-200 bg-white px-3 py-1.5 shadow-sm md:flex">
             <span className="brand-gradient-vivid flex h-9 w-9 items-center justify-center rounded-full font-display text-sm font-extrabold text-white shadow-emerald-glow ring-1 ring-white/40">
               {initials}
             </span>
@@ -152,15 +146,7 @@ export function Topbar({
                 {secondaryProfileLabel}
               </span>
             </span>
-          </Link>
-
-          <Link
-            href="/profile/edit"
-            aria-label="Account"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-700 transition-colors hover:bg-emerald-50 hover:text-brand-700 md:hidden"
-          >
-            <UserCircle2 className="h-5 w-5" />
-          </Link>
+          </div>
 
           <Button
             type="button"
@@ -224,8 +210,7 @@ function NotificationsBell({
   onClose: () => void;
 }) {
   const notifications = use(promise);
-  const totalCount =
-    notifications.lowStock.length + (notifications.pendingOrders > 0 ? 1 : 0);
+  const totalCount = notifications.lowStock.length;
   return (
     <>
       <NotificationsBellButton
@@ -243,26 +228,6 @@ function NotificationsBell({
             </span>
           </div>
           <div className="max-h-80 overflow-y-auto scrollbar-thin">
-            {notifications.pendingOrders > 0 && (
-              <Link
-                href="/orders"
-                onClick={onClose}
-                className="flex items-start gap-3 border-b border-slate-100 px-4 py-3 transition-colors hover:bg-emerald-50/60"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-brand-700">
-                  <Receipt className="h-4 w-4" />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-slate-900">
-                    {notifications.pendingOrders} pending order
-                    {notifications.pendingOrders === 1 ? "" : "s"}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    Open the orders board to fire to kitchen
-                  </p>
-                </div>
-              </Link>
-            )}
             {notifications.lowStock.length > 0 ? (
               notifications.lowStock.map((item) => (
                 <Link
@@ -284,7 +249,7 @@ function NotificationsBell({
                   </div>
                 </Link>
               ))
-            ) : notifications.pendingOrders === 0 ? (
+            ) : (
               <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-50 text-brand-700">
                   <AlertTriangle className="h-5 w-5" />
@@ -293,10 +258,10 @@ function NotificationsBell({
                   All caught up
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  No pending orders or low-stock items right now.
+                  No low-stock items right now.
                 </p>
               </div>
-            ) : null}
+            )}
           </div>
         </div>
       )}

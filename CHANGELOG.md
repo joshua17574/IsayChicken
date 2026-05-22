@@ -4,6 +4,23 @@ All notable changes to Isay Fried Chicken POS are documented here.
 
 ## Unreleased
 
+### Removed
+
+- Orders board (`/orders`), Kitchen Display (`/kitchen`), Profile / Edit
+  Profile (`/profile/edit`), and the in-app Change Password flow
+  (`/change-password`, `/api/auth/change-password`) along with every
+  component, server module, serializer, type, and test that backed them
+  exclusively. The `kitchen` role is no longer one of the seeded roles
+  and has been removed from `ROLES`, `ROLE_LABELS`, `ROLE_PERMISSIONS`,
+  and the seed script. The middleware no longer redirects to
+  `/change-password` when `forcePasswordChange` is set on a user.
+- The notification bell in the topbar no longer surfaces pending-order
+  counts — it now only shows low-stock items. The dashboard layout
+  stops fetching `todayOrderStats()`.
+- The `Receipt` component and `thermal-printer.ts` helper (used only by
+  the removed orders detail page) and the order serializer
+  (`serializeOrder`, `SerializedOrder`, `SerializedOrderItem`).
+
 ### Changed
 
 - Pinned `next-auth` to the exact version `5.0.0-beta.31` (removed the `^`

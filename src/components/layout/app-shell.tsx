@@ -29,7 +29,6 @@ export function AppShell({
   user: { id: string; name: string; username: string; role: Role };
   notificationsPromise: Promise<{
     lowStock: { id: string; name: string; stock: number }[];
-    pendingOrders: number;
   }>;
   branchesPromise: Promise<BranchOption[]>;
   activeBranchId: string;
