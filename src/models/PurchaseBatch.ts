@@ -22,6 +22,8 @@ export interface PurchaseItemDoc {
   unitPrice: number;
   unitCost: number;
   subtotal: number;
+  totalBags: number;
+  totalKilos: number;
 }
 
 export interface PurchaseBatchDoc {
@@ -71,6 +73,8 @@ const PurchaseItemSchema = new Schema<PurchaseItemDoc>(
     unitPrice: moneyField({ required: true, default: 0 }),
     unitCost: moneyField({ required: true, default: 0 }),
     subtotal: moneyField({ required: true, default: 0 }),
+    totalBags: { type: Number, required: true, min: 0, default: 0 },
+    totalKilos: { type: Number, required: true, min: 0, default: 0 },
   },
   { _id: false },
 );

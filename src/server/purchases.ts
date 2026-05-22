@@ -43,6 +43,8 @@ const itemSchema = z.object({
   quantity: z.coerce.number().min(0).optional(),
   unitPrice: moneyInputSchema.optional(),
   unitCost: moneyInputSchema.optional(),
+  totalBags: z.coerce.number().min(0).optional().default(0),
+  totalKilos: z.coerce.number().min(0).optional().default(0),
 });
 
 const schema = z.object({
@@ -143,6 +145,8 @@ function normalizeItem(item: z.infer<typeof itemSchema>) {
   const unitCost = moneyInputSchema.parse(item.unitCost ?? item.unitPrice ?? 0);
   const unitPrice = moneyInputSchema.parse(item.unitPrice ?? item.unitCost ?? 0);
   const subtotal = mul(unitCost, orderedQuantity);
+  const totalBags = Math.max(0, Number(item.totalBags ?? 0) || 0);
+  const totalKilos = Math.max(0, Number(item.totalKilos ?? 0) || 0);
   return {
     productId:
       item.productId && Types.ObjectId.isValid(item.productId)
@@ -159,6 +163,8 @@ function normalizeItem(item: z.infer<typeof itemSchema>) {
     unitPrice,
     unitCost,
     subtotal,
+    totalBags,
+    totalKilos,
   };
 }
 
