@@ -168,8 +168,19 @@ function computeTotals(items: z.infer<typeof itemSchema>[]) {
     (sum, item) => sum + item.orderedQuantity,
     0,
   );
+  let totalBags = 0;
+  let totalKilos = 0;
+  let totalPieces = 0;
+  for (const item of normalized) {
+    if (item.unit === "bag") totalBags += item.orderedQuantity;
+    else if (item.unit === "kilo") totalKilos += item.orderedQuantity;
+    else if (item.unit === "piece") totalPieces += item.orderedQuantity;
+  }
   return {
     totalItems,
+    totalBags,
+    totalKilos,
+    totalPieces,
     totalAmount: add(...normalized.map((item) => item.subtotal)),
     normalized,
   };
@@ -276,7 +287,7 @@ export async function createPurchaseBatch(
     if (Number.isNaN(date.getTime())) {
       return { ok: false, error: "Invalid date" };
     }
-    const { totalItems, totalAmount, normalized } = computeTotals(data.items);
+    const { totalItems, totalBags, totalKilos, totalPieces, totalAmount, normalized } = computeTotals(data.items);
     const supplier = await resolvePurchaseSupplier({
       supplierId: data.supplierId,
       supplierName: data.supplierName,
@@ -297,6 +308,9 @@ export async function createPurchaseBatch(
       status: autoReceive ? "draft" : data.status,
       items: normalized,
       totalItems,
+      totalBags,
+      totalKilos,
+      totalPieces,
       totalAmount,
       notes: data.notes,
       branchId,
@@ -340,7 +354,7 @@ export async function updatePurchaseBatch(
     if (Number.isNaN(date.getTime())) {
       return { ok: false, error: "Invalid date" };
     }
-    const { totalItems, totalAmount, normalized } = computeTotals(data.items);
+    const { totalItems, totalBags, totalKilos, totalPieces, totalAmount, normalized } = computeTotals(data.items);
     const supplier = await resolvePurchaseSupplier({
       supplierId: data.supplierId,
       supplierName: data.supplierName,
@@ -357,6 +371,9 @@ export async function updatePurchaseBatch(
     }
     existing.items = normalized;
     existing.totalItems = totalItems;
+    existing.totalBags = totalBags;
+    existing.totalKilos = totalKilos;
+    existing.totalPieces = totalPieces;
     existing.totalAmount = totalAmount;
     existing.notes = data.notes;
     await existing.save();
