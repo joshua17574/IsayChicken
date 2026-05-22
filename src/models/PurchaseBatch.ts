@@ -36,6 +36,9 @@ export interface PurchaseBatchDoc {
   receivedByName: string;
   items: PurchaseItemDoc[];
   totalItems: number;
+  totalBags: number;
+  totalKilos: number;
+  totalPieces: number;
   totalAmount: number;
   notes?: string;
   branchId: string;
@@ -97,6 +100,9 @@ const PurchaseBatchSchema = new Schema<PurchaseBatchDoc>(
     receivedByName: { type: String, default: "" },
     items: { type: [PurchaseItemSchema], default: [] },
     totalItems: { type: Number, required: true, min: 0, default: 0 },
+    totalBags: { type: Number, required: true, min: 0, default: 0 },
+    totalKilos: { type: Number, required: true, min: 0, default: 0 },
+    totalPieces: { type: Number, required: true, min: 0, default: 0 },
     totalAmount: moneyField({ required: true, default: 0 }),
     notes: { type: String, default: "" },
     branchId: { type: String, default: "main", index: true },

@@ -130,8 +130,20 @@ export function PurchaseForm({
     const subtotals = items.map((item) =>
       mul(moneyInputOrZero(item.unitPrice), Number(item.quantity) || 0),
     );
+    let totalBags = 0;
+    let totalKilos = 0;
+    let totalPieces = 0;
+    for (const item of items) {
+      const qty = Number(item.quantity) || 0;
+      if (item.unit === "bag") totalBags += qty;
+      else if (item.unit === "kilo") totalKilos += qty;
+      else if (item.unit === "piece") totalPieces += qty;
+    }
     return {
       totalAmount: add(...subtotals),
+      totalBags,
+      totalKilos,
+      totalPieces,
     };
   }, [items]);
 
@@ -496,13 +508,47 @@ export function PurchaseForm({
               })}
             </div>
 
-            <div className="flex items-baseline justify-end gap-3 rounded-xl border border-brand-100 bg-brand-50/50 p-4 sm:flex-col sm:items-end sm:gap-0">
-              <span className="text-xs uppercase tracking-wide text-slate-500">
-                Batch total
-              </span>
-              <span className="font-display text-2xl font-bold tabular-nums text-slate-900">
-                {formatCurrency(totals.totalAmount)}
-              </span>
+            <div className="flex flex-col gap-3 rounded-xl border border-brand-100 bg-brand-50/50 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="grid grid-cols-3 gap-3">
+                <div className="flex flex-col">
+                  <span className="text-[10px] uppercase tracking-wide text-slate-500">
+                    Total Bags
+                  </span>
+                  <span className="text-lg font-semibold tabular-nums text-slate-900">
+                    {totals.totalBags.toLocaleString(undefined, {
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] uppercase tracking-wide text-slate-500">
+                    Total Kilos
+                  </span>
+                  <span className="text-lg font-semibold tabular-nums text-slate-900">
+                    {totals.totalKilos.toLocaleString(undefined, {
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-[10px] uppercase tracking-wide text-slate-500">
+                    Total Pieces
+                  </span>
+                  <span className="text-lg font-semibold tabular-nums text-slate-900">
+                    {totals.totalPieces.toLocaleString(undefined, {
+                      maximumFractionDigits: 2,
+                    })}
+                  </span>
+                </div>
+              </div>
+              <div className="flex items-baseline justify-end gap-3 sm:flex-col sm:items-end sm:gap-0">
+                <span className="text-xs uppercase tracking-wide text-slate-500">
+                  Batch total
+                </span>
+                <span className="font-display text-2xl font-bold tabular-nums text-slate-900">
+                  {formatCurrency(totals.totalAmount)}
+                </span>
+              </div>
             </div>
           </section>
 
