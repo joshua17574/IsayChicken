@@ -1,8 +1,10 @@
 import { Schema, Types, model, models, type Model } from "mongoose";
 import {
   PRODUCT_UNITS,
+  PURCHASE_DESTINATIONS,
   PURCHASE_STATUSES,
   type ProductUnit,
+  type PurchaseDestination,
   type PurchaseStatus,
 } from "@/lib/constants";
 import { moneyField } from "@/lib/money";
@@ -12,6 +14,7 @@ export interface DeliveryItemDoc {
   productCode: string;
   name: string;
   unit: ProductUnit;
+  destination: PurchaseDestination;
   orderedQuantity: number;
   receivedQuantity: number;
   varianceQuantity: number;
@@ -55,6 +58,12 @@ const DeliveryItemSchema = new Schema<DeliveryItemDoc>(
       type: String,
       enum: PRODUCT_UNITS,
       default: "piece",
+      required: true,
+    },
+    destination: {
+      type: String,
+      enum: PURCHASE_DESTINATIONS,
+      default: "bodega",
       required: true,
     },
     orderedQuantity: { type: Number, required: true, min: 0, default: 0 },
