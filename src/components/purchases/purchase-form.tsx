@@ -258,38 +258,29 @@ export function PurchaseForm({
                 <Label htmlFor="purchase-supplier-name">Supplier</Label>
                 {suppliers.length > 0 ? (
                   <select
-                    id="purchase-supplier-select"
-                    aria-label="Choose an existing supplier"
+                    id="purchase-supplier-name"
                     value={supplierId}
                     onChange={(e) => handleSupplierChange(e.target.value)}
                     className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
                   >
-                    <option value="">— Choose an existing supplier —</option>
+                    <option value="">— Choose a supplier —</option>
                     {suppliers.map((s) => (
                       <option key={s.id} value={s.id}>
                         {s.name}
                       </option>
                     ))}
                   </select>
-                ) : null}
-                <Input
-                  id="purchase-supplier-name"
-                  value={supplierName}
-                  onChange={(e) => {
-                    setSupplierName(e.target.value);
-                    setSupplierId("");
-                  }}
-                  placeholder={
-                    suppliers.length > 0
-                      ? "…or type a new supplier name"
-                      : "Supplier name"
-                  }
-                />
-                {suppliers.length > 0 ? (
-                  <p className="text-xs text-muted-foreground">
-                    Pick an existing supplier or type a new name to add one.
-                  </p>
-                ) : null}
+                ) : (
+                  <Input
+                    id="purchase-supplier-name"
+                    value={supplierName}
+                    onChange={(e) => {
+                      setSupplierName(e.target.value);
+                      setSupplierId("");
+                    }}
+                    placeholder="Supplier name"
+                  />
+                )}
               </div>
               <div className="space-y-1.5 sm:col-span-2">
                 <Label htmlFor="purchase-dr">DR Number</Label>
