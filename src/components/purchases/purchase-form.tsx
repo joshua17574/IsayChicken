@@ -127,16 +127,11 @@ export function PurchaseForm({
   }
 
   const totals = useMemo(() => {
-    const rows = items.map((item) => {
-      const qty = Number(item.quantity) || 0;
-      return {
-        quantity: qty,
-        subtotal: mul(moneyInputOrZero(item.unitPrice), qty),
-      };
-    });
+    const subtotals = items.map((item) =>
+      mul(moneyInputOrZero(item.unitPrice), Number(item.quantity) || 0),
+    );
     return {
-      totalItems: rows.reduce((sum, item) => sum + item.quantity, 0),
-      totalAmount: add(...rows.map((item) => item.subtotal)),
+      totalAmount: add(...subtotals),
     };
   }, [items]);
 
@@ -501,21 +496,13 @@ export function PurchaseForm({
               })}
             </div>
 
-            <div className="flex flex-col gap-3 rounded-xl border border-brand-100 bg-brand-50/50 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3 text-sm text-slate-700">
-                <span className="inline-flex h-9 items-center rounded-full bg-white px-3 font-semibold tabular-nums shadow-sm ring-1 ring-slate-200">
-                  {totals.totalItems}
-                </span>
-                <span>total ordered units across {items.length} line{items.length === 1 ? "" : "s"}</span>
-              </div>
-              <div className="flex items-baseline justify-end gap-2 sm:flex-col sm:items-end sm:gap-0">
-                <span className="text-xs uppercase tracking-wide text-slate-500">
-                  Batch total
-                </span>
-                <span className="font-display text-2xl font-bold tabular-nums text-slate-900">
-                  {formatCurrency(totals.totalAmount)}
-                </span>
-              </div>
+            <div className="flex items-baseline justify-end gap-3 rounded-xl border border-brand-100 bg-brand-50/50 p-4 sm:flex-col sm:items-end sm:gap-0">
+              <span className="text-xs uppercase tracking-wide text-slate-500">
+                Batch total
+              </span>
+              <span className="font-display text-2xl font-bold tabular-nums text-slate-900">
+                {formatCurrency(totals.totalAmount)}
+              </span>
             </div>
           </section>
 
