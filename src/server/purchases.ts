@@ -50,9 +50,15 @@ const schema = z.object({
   supplierId: z.string().optional().default(""),
   supplierName: z.string().optional().default(""),
   drNumber: z.string().optional().default(""),
+  deliveryCode: z.string().optional().default(""),
+  receiptNumber: z.string().optional().default(""),
   status: z.enum(PURCHASE_STATUSES).optional().default("pending_receiving"),
   items: z.array(itemSchema).min(1, "At least one item is required"),
+  totalBags: z.coerce.number().min(0).optional().default(0),
+  totalKilos: z.coerce.number().min(0).optional().default(0),
+  totalPieces: z.coerce.number().min(0).optional().default(0),
   notes: z.string().optional().default(""),
+  remarks: z.string().optional().default(""),
 });
 
 const receiveItemSchema = z.object({
@@ -294,11 +300,17 @@ export async function createPurchaseBatch(
       supplierId: supplier.id,
       supplierName: supplier.name,
       drNumber: data.drNumber.trim(),
+      deliveryCode: data.deliveryCode.trim(),
+      receiptNumber: data.receiptNumber.trim(),
       status: autoReceive ? "draft" : data.status,
       items: normalized,
       totalItems,
+      totalBags: data.totalBags,
+      totalKilos: data.totalKilos,
+      totalPieces: data.totalPieces,
       totalAmount,
       notes: data.notes,
+      remarks: data.remarks,
       branchId,
     });
 
@@ -349,6 +361,8 @@ export async function updatePurchaseBatch(
     existing.supplierId = supplier.id;
     existing.supplierName = supplier.name;
     existing.drNumber = data.drNumber.trim();
+    existing.deliveryCode = data.deliveryCode.trim();
+    existing.receiptNumber = data.receiptNumber.trim();
     if (
       existing.status !== "received" &&
       existing.status !== "partial"
@@ -357,8 +371,12 @@ export async function updatePurchaseBatch(
     }
     existing.items = normalized;
     existing.totalItems = totalItems;
+    existing.totalBags = data.totalBags;
+    existing.totalKilos = data.totalKilos;
+    existing.totalPieces = data.totalPieces;
     existing.totalAmount = totalAmount;
     existing.notes = data.notes;
+    existing.remarks = data.remarks;
     await existing.save();
     revalidatePath("/purchases");
     return { ok: true, batch: serializePurchaseBatch(existing.toObject() as never) };
