@@ -220,10 +220,6 @@ export async function deleteProduct(id: string): Promise<ProductDeleteResult> {
         { $set: { slicedProduct: null } },
       ),
       StandardPack.updateMany(
-        { wholeChicken: deleted._id },
-        { $set: { wholeChicken: null } },
-      ),
-      StandardPack.updateMany(
         { product: deleted._id },
         { $set: { product: null } },
       ),

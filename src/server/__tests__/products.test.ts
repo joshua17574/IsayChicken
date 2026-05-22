@@ -314,8 +314,6 @@ describe("deleteProduct", () => {
       outputs: [],
     });
     await StandardPack.create({
-      wholeChicken: productId,
-      wholeChickenName: "Whole",
       product: productId,
       productName: "Sliced",
       chickenSizeType: "L",
@@ -335,7 +333,6 @@ describe("deleteProduct", () => {
     expect(slice?.slicedProduct).toBeNull();
 
     const pack = await StandardPack.findOne({}).lean();
-    expect(pack?.wholeChicken).toBeNull();
     expect(pack?.product).toBeNull();
 
     expect(auditMock).toHaveBeenCalledWith(

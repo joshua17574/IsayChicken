@@ -380,14 +380,11 @@ describe("deleteSliceRecord", () => {
 
 describe("StandardPack CRUD", () => {
   it("creates a standard pack tied to existing products", async () => {
-    const whole = await seedProduct({ name: "Whole", productType: "raw" });
     const product = await seedProduct({
       name: "Pack",
       productType: "finished",
     });
     const result = await createStandardPack({
-      wholeChickenId: String(whole._id),
-      wholeChickenName: whole.name,
       productId: String(product._id),
       productName: product.name,
       standardPacking: 4,
@@ -402,11 +399,8 @@ describe("StandardPack CRUD", () => {
   });
 
   it("falls back to '-' size type when blank", async () => {
-    const whole = await seedProduct({ name: "Whole" });
     const product = await seedProduct({ name: "Pack" });
     const result = await createStandardPack({
-      wholeChickenId: String(whole._id),
-      wholeChickenName: whole.name,
       productId: String(product._id),
       productName: product.name,
       standardPacking: 0,
@@ -417,9 +411,8 @@ describe("StandardPack CRUD", () => {
     if (result.ok) expect(result.pack.chickenSizeType).toBe("-");
   });
 
-  it("returns a validation error when both names are missing", async () => {
+  it("returns a validation error when the product name is missing", async () => {
     const result = await createStandardPack({
-      wholeChickenName: "",
       productName: "",
     } as never);
     expect(result.ok).toBe(false);
@@ -428,8 +421,6 @@ describe("StandardPack CRUD", () => {
   it("lists, filters, and paginates standard packs", async () => {
     await StandardPack.create([
       {
-        wholeChicken: null,
-        wholeChickenName: "Whole",
         product: null,
         productName: "A",
         standardPacking: 1,
@@ -437,8 +428,6 @@ describe("StandardPack CRUD", () => {
         chickenSizeType: "Large",
       },
       {
-        wholeChicken: null,
-        wholeChickenName: "Whole",
         product: null,
         productName: "B",
         standardPacking: 1,
@@ -462,11 +451,8 @@ describe("StandardPack CRUD", () => {
   });
 
   it("updates an existing pack and returns not-found for missing ids", async () => {
-    const whole = await seedProduct({ name: "Whole" });
     const product = await seedProduct({ name: "Pack" });
     const created = await createStandardPack({
-      wholeChickenId: String(whole._id),
-      wholeChickenName: whole.name,
       productId: String(product._id),
       productName: product.name,
       standardPacking: 1,
@@ -475,8 +461,6 @@ describe("StandardPack CRUD", () => {
     });
     if (!created.ok) throw new Error(created.error);
     const updated = await updateStandardPack(created.pack.id, {
-      wholeChickenId: String(whole._id),
-      wholeChickenName: whole.name,
       productId: String(product._id),
       productName: product.name,
       standardPacking: 5,
@@ -492,8 +476,6 @@ describe("StandardPack CRUD", () => {
     const notFound = await updateStandardPack(
       new Types.ObjectId().toString(),
       {
-        wholeChickenId: String(whole._id),
-        wholeChickenName: whole.name,
         productId: String(product._id),
         productName: product.name,
         standardPacking: 1,
@@ -505,11 +487,8 @@ describe("StandardPack CRUD", () => {
   });
 
   it("deletes a pack and treats missing ids as success", async () => {
-    const whole = await seedProduct({ name: "W" });
     const product = await seedProduct({ name: "P" });
     const created = await createStandardPack({
-      wholeChickenId: String(whole._id),
-      wholeChickenName: whole.name,
       productId: String(product._id),
       productName: product.name,
       standardPacking: 1,

@@ -34,12 +34,6 @@ export function StandardPackForm({
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  const [wholeChickenId, setWholeChickenId] = useState<string>(
-    pack?.wholeChickenId ?? "",
-  );
-  const [wholeChickenName, setWholeChickenName] = useState<string>(
-    pack?.wholeChickenName ?? "",
-  );
   const [productId, setProductId] = useState<string>(pack?.productId ?? "");
   const [productName, setProductName] = useState<string>(
     pack?.productName ?? "",
@@ -54,12 +48,6 @@ export function StandardPackForm({
     pack?.chickenSizeType ?? "-",
   );
 
-  function selectWhole(id: string) {
-    setWholeChickenId(id);
-    const found = products.find((p) => p.id === id);
-    if (found) setWholeChickenName(found.name);
-  }
-
   function selectProduct(id: string) {
     setProductId(id);
     const found = products.find((p) => p.id === id);
@@ -68,15 +56,13 @@ export function StandardPackForm({
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!wholeChickenName.trim() || !productName.trim()) {
-      toast.error("Whole chicken and product are required");
+    if (!productName.trim()) {
+      toast.error("Product is required");
       return;
     }
     setLoading(true);
     try {
       const payload = {
-        wholeChickenId,
-        wholeChickenName: wholeChickenName.trim(),
         productId,
         productName: productName.trim(),
         standardPacking: Number(standardPacking) || 0,
@@ -112,22 +98,6 @@ export function StandardPackForm({
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div>
-              <Label className="text-xs">Whole Chicken</Label>
-              <select
-                value={wholeChickenId}
-                onChange={(e) => selectWhole(e.target.value)}
-                className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                required
-              >
-                <option value="">-- Select --</option>
-                {products.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
             <div>
               <Label className="text-xs">Product</Label>
               <select

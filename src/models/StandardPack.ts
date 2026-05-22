@@ -2,8 +2,6 @@ import { Schema, model, models, type Model, type Types } from "mongoose";
 
 export interface StandardPackDoc {
   _id: string;
-  wholeChicken: Types.ObjectId | string | null;
-  wholeChickenName: string;
   product: Types.ObjectId | string | null;
   productName: string;
   standardPacking: number;
@@ -15,17 +13,6 @@ export interface StandardPackDoc {
 
 const StandardPackSchema = new Schema<StandardPackDoc>(
   {
-    wholeChicken: {
-      type: Schema.Types.ObjectId,
-      ref: "Product",
-      default: null,
-    },
-    wholeChickenName: {
-      type: String,
-      required: true,
-      trim: true,
-      index: true,
-    },
     product: {
       type: Schema.Types.ObjectId,
       ref: "Product",

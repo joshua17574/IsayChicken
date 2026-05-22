@@ -32,8 +32,6 @@ import type {
 
 type SlicingRow = {
   standardId: string;
-  wholeChickenId: string;
-  wholeChickenName: string;
   productId: string;
   productName: string;
   standardPacking: number;
@@ -47,8 +45,6 @@ type SlicingRow = {
 
 const emptyRow: SlicingRow = {
   standardId: "",
-  wholeChickenId: "",
-  wholeChickenName: "",
   productId: "",
   productName: "",
   standardPacking: 0,
@@ -114,11 +110,7 @@ function StandardPicker({
     const needle = query.trim().toLowerCase();
     if (!needle) return standards;
     return standards.filter((standard) => {
-      const haystack = [
-        standard.wholeChickenName,
-        standard.productName,
-        standard.chickenSizeType,
-      ]
+      const haystack = [standard.productName, standard.chickenSizeType]
         .join(" ")
         .toLowerCase();
       return haystack.includes(needle);
@@ -136,9 +128,7 @@ function StandardPicker({
         onClick={() => setOpen((s) => !s)}
       >
         {selected ? (
-          <span className="truncate">
-            {selected.wholeChickenName} → {selected.productName}
-          </span>
+          <span className="truncate">{selected.productName}</span>
         ) : (
           <span className="text-muted-foreground">Select standard...</span>
         )}
@@ -153,7 +143,7 @@ function StandardPicker({
               autoFocus
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search standard, whole chicken, product..."
+              placeholder="Search standard or product..."
               className="h-8 w-full border-0 bg-transparent text-sm outline-none focus:ring-0"
             />
           </div>
@@ -187,7 +177,7 @@ function StandardPicker({
                   />
                   <div className="flex flex-1 flex-col gap-1">
                     <div className="font-semibold text-slate-900">
-                      {standard.wholeChickenName} → {standard.productName}
+                      {standard.productName}
                     </div>
                     <div className="flex flex-wrap gap-1">
                       <Badge variant="secondary">
@@ -268,8 +258,6 @@ export function AddSlicingMultiRow({
       next[index] = {
         ...next[index]!,
         standardId: standard.id,
-        wholeChickenId: standard.wholeChickenId,
-        wholeChickenName: standard.wholeChickenName,
         productId: standard.productId,
         productName: standard.productName,
         standardPacking: numberValue(standard.standardPacking),
@@ -323,8 +311,8 @@ export function AddSlicingMultiRow({
         const computed = calculateRow(row);
         return {
           productionNumber: "",
-          mainProductId: row.wholeChickenId,
-          mainProductName: row.wholeChickenName,
+          mainProductId: row.productId,
+          mainProductName: row.productName,
           slicedProductId: row.productId,
           slicedProductName: row.productName,
           quantityToSlice: numberValue(row.heads),

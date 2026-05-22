@@ -14,8 +14,6 @@ import {
 import type { SerializedStandardPack } from "@/types";
 
 const packSchema = z.object({
-  wholeChickenId: z.string().optional().default(""),
-  wholeChickenName: z.string().min(1, "Whole chicken is required"),
   productId: z.string().optional().default(""),
   productName: z.string().min(1, "Product is required"),
   standardPacking: z.coerce.number().min(0).default(0),
@@ -70,7 +68,7 @@ export async function listStandardPacksPaged({
   const where = buildPackFilter({ chickenSizeType });
   const total = await StandardPack.countDocuments(where);
   const docs = await StandardPack.find(where)
-    .sort({ wholeChickenName: 1, productName: 1, createdAt: 1 })
+    .sort({ productName: 1, createdAt: 1 })
     .skip((safePage - 1) * safeLimit)
     .limit(safeLimit)
     .lean();
@@ -85,8 +83,6 @@ export async function listStandardPacksPaged({
 
 export type StandardPackOption = {
   id: string;
-  wholeChickenId: string;
-  wholeChickenName: string;
   productId: string;
   productName: string;
   standardPacking: number;
@@ -103,14 +99,12 @@ export async function listStandardPackOptions(): Promise<StandardPackOption[]> {
   await requireUser(["admin", "manager", "cashier"]);
   await dbConnect();
   const docs = await StandardPack.find({})
-    .sort({ wholeChickenName: 1, productName: 1, chickenSizeType: 1 })
+    .sort({ productName: 1, chickenSizeType: 1 })
     .lean();
   return docs.map((doc) => {
     const pack = serializeStandardPack(doc as never);
     return {
       id: pack.id,
-      wholeChickenId: pack.wholeChickenId ?? "",
-      wholeChickenName: pack.wholeChickenName,
       productId: pack.productId ?? "",
       productName: pack.productName,
       standardPacking: pack.standardPacking,
@@ -146,17 +140,11 @@ export async function createStandardPack(
     await requireUser(["admin", "manager"]);
     const data = packSchema.parse(input);
     await dbConnect();
-    const whole = await resolveProduct({
-      id: data.wholeChickenId,
-      name: data.wholeChickenName,
-    });
     const product = await resolveProduct({
       id: data.productId,
       name: data.productName,
     });
     const doc = await StandardPack.create({
-      wholeChicken: whole.id,
-      wholeChickenName: whole.name,
       product: product.id,
       productName: product.name,
       standardPacking: data.standardPacking,
@@ -180,16 +168,10 @@ export async function updateStandardPack(
     await dbConnect();
     const existing = await StandardPack.findById(id);
     if (!existing) return { ok: false, error: "Standard pack not found" };
-    const whole = await resolveProduct({
-      id: data.wholeChickenId,
-      name: data.wholeChickenName,
-    });
     const product = await resolveProduct({
       id: data.productId,
       name: data.productName,
     });
-    existing.wholeChicken = whole.id;
-    existing.wholeChickenName = whole.name;
     existing.product = product.id;
     existing.productName = product.name;
     existing.standardPacking = data.standardPacking;
