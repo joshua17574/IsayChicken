@@ -114,57 +114,35 @@ export function StandardPackForm({
           <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
             <div>
               <Label className="text-xs">Whole Chicken</Label>
-              {products.length > 0 ? (
-                <select
-                  value={wholeChickenId}
-                  onChange={(e) => selectWhole(e.target.value)}
-                  className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                >
-                  <option value="">-- Select --</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <Input
-                className="mt-2"
-                value={wholeChickenName}
-                onChange={(e) => {
-                  setWholeChickenName(e.target.value);
-                  setWholeChickenId("");
-                }}
-                placeholder="e.g. OS1"
+              <select
+                value={wholeChickenId}
+                onChange={(e) => selectWhole(e.target.value)}
+                className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 required
-              />
+              >
+                <option value="">-- Select --</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <Label className="text-xs">Product</Label>
-              {products.length > 0 ? (
-                <select
-                  value={productId}
-                  onChange={(e) => selectProduct(e.target.value)}
-                  className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
-                >
-                  <option value="">-- Select --</option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
-              ) : null}
-              <Input
-                className="mt-2"
-                value={productName}
-                onChange={(e) => {
-                  setProductName(e.target.value);
-                  setProductId("");
-                }}
-                placeholder="e.g. C10"
+              <select
+                value={productId}
+                onChange={(e) => selectProduct(e.target.value)}
+                className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
                 required
-              />
+              >
+                <option value="">-- Select --</option>
+                {products.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <Label className="text-xs">Standard Packing</Label>
