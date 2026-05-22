@@ -8,7 +8,6 @@ import { requireUser } from "@/lib/auth";
 import { getActiveBranchId } from "@/lib/branch";
 import {
   PRODUCT_UNITS,
-  PURCHASE_DESTINATIONS,
   PURCHASE_STATUSES,
   type PurchaseStatus,
 } from "@/lib/constants";
@@ -32,7 +31,6 @@ const deliveryItemSchema = z.object({
   productCode: z.string().optional().default(""),
   name: z.string().min(1, "Item name is required"),
   unit: z.enum(PRODUCT_UNITS).optional().default("piece"),
-  destination: z.enum(PURCHASE_DESTINATIONS).optional().default("bodega"),
   orderedQuantity: z.coerce.number().min(0).default(0),
   receivedQuantity: z.coerce.number().min(0).default(0),
   unitCost: moneyInputSchema.default(0),
@@ -250,7 +248,6 @@ function normalizeItems(items: z.infer<typeof deliveryItemSchema>[]) {
       productCode: (item.productCode ?? "").trim(),
       name: item.name,
       unit: item.unit ?? "piece",
-      destination: item.destination ?? "bodega",
       orderedQuantity,
       receivedQuantity,
       varianceQuantity: receivedQuantity - orderedQuantity,
@@ -258,21 +255,6 @@ function normalizeItems(items: z.infer<typeof deliveryItemSchema>[]) {
       subtotal: mul(unitCost, orderedQuantity),
     };
   });
-}
-
-function aggregateUnitTotals(
-  items: ReturnType<typeof normalizeItems>,
-): { totalBags: number; totalKilos: number; totalPieces: number } {
-  let totalBags = 0;
-  let totalKilos = 0;
-  let totalPieces = 0;
-  for (const item of items) {
-    const qty = item.orderedQuantity;
-    if (item.unit === "bag") totalBags += qty;
-    else if (item.unit === "kilo") totalKilos += qty;
-    else if (item.unit === "piece") totalPieces += qty;
-  }
-  return { totalBags, totalKilos, totalPieces };
 }
 
 export async function createDelivery(
@@ -292,7 +274,6 @@ export async function createDelivery(
     }
     const items = normalizeItems(data.items);
     const computedTotal = add(...items.map((item) => item.subtotal));
-    const unitTotals = aggregateUnitTotals(items);
     const branchId = await getActiveBranchId();
     const doc = await Delivery.create({
       supplier: supplier.id,
@@ -302,10 +283,9 @@ export async function createDelivery(
       drNumber: data.drNumber.trim(),
       status: data.status,
       items,
-      totalBags: items.length > 0 ? unitTotals.totalBags : data.totalBags,
-      totalKilos: items.length > 0 ? unitTotals.totalKilos : data.totalKilos,
-      totalPieces:
-        items.length > 0 ? unitTotals.totalPieces : data.totalPieces,
+      totalBags: data.totalBags,
+      totalKilos: data.totalKilos,
+      totalPieces: data.totalPieces,
       totalAmount: items.length > 0 ? computedTotal : data.totalAmount,
       deliveryDate,
       remarks: data.remarks,
@@ -338,7 +318,6 @@ export async function updateDelivery(
     }
     const items = normalizeItems(data.items);
     const computedTotal = add(...items.map((item) => item.subtotal));
-    const unitTotals = aggregateUnitTotals(items);
     existing.supplier = supplier.id;
     existing.supplierName = supplier.name;
     existing.deliveryCode = data.deliveryCode;
@@ -351,12 +330,9 @@ export async function updateDelivery(
       existing.status = data.status;
     }
     existing.items = items;
-    existing.totalBags =
-      items.length > 0 ? unitTotals.totalBags : data.totalBags;
-    existing.totalKilos =
-      items.length > 0 ? unitTotals.totalKilos : data.totalKilos;
-    existing.totalPieces =
-      items.length > 0 ? unitTotals.totalPieces : data.totalPieces;
+    existing.totalBags = data.totalBags;
+    existing.totalKilos = data.totalKilos;
+    existing.totalPieces = data.totalPieces;
     existing.totalAmount = items.length > 0 ? computedTotal : data.totalAmount;
     existing.deliveryDate = deliveryDate;
     existing.remarks = data.remarks;
