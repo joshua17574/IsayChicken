@@ -209,6 +209,101 @@ describe("createPurchaseBatch", () => {
     );
     expect(result.ok).toBe(false);
   });
+
+  // Regression: creating a batch with status "received" must also write the
+  // InventoryLog stock-in entries so the items appear under Bodega Stock
+  // Movement (raw / supply) without needing to click Receive afterwards.
+  it(
+    "auto-creates a bodega product and writes a stock-in log when status is 'received'",
+    async () => {
+      const result = await createPurchaseBatch(
+        defaultPurchaseInput({
+          status: "received",
+          items: [
+            {
+              name: "Auto Bodega Item",
+              orderedQuantity: 7,
+              unitCost: 1500,
+              unit: "piece" as const,
+            },
+          ],
+        }),
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.batch.status).toBe("received");
+
+      const product = await Product.findOne({ name: "Auto Bodega Item" }).lean();
+      expect(product?.productType).toBe("raw");
+      expect(product?.stock).toBe(7);
+
+      const log = await InventoryLog.findOne({ productId: product?._id }).lean();
+      expect(log?.action).toBe("stock-in");
+      expect(log?.quantity).toBe(7);
+    },
+  );
+
+  // Same path but for grocery (finished-good) lines so they show under
+  // Grocery Stock Movement.
+  it(
+    "auto-creates a grocery product and writes a stock-in log for grocery lines on create",
+    async () => {
+      const result = await createPurchaseBatch(
+        defaultPurchaseInput({
+          status: "received",
+          items: [
+            {
+              name: "Auto Grocery Item",
+              orderedQuantity: 4,
+              unitCost: 2500,
+              unit: "piece" as const,
+              destination: "grocery" as const,
+            },
+          ],
+        }),
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.batch.status).toBe("received");
+
+      const product = await Product.findOne({ name: "Auto Grocery Item" }).lean();
+      expect(product?.productType).toBe("finished");
+      expect(product?.stock).toBe(4);
+
+      const log = await InventoryLog.findOne({ productId: product?._id }).lean();
+      expect(log?.action).toBe("stock-in");
+      expect(log?.quantity).toBe(4);
+    },
+  );
+
+  // Sanity check: when status is not "received" we should NOT touch stock
+  // — the user has to click Receive (and the existing receive-flow tests
+  // cover that path).
+  it(
+    "does not touch stock when the create status is 'pending_receiving'",
+    async () => {
+      const result = await createPurchaseBatch(
+        defaultPurchaseInput({
+          items: [
+            {
+              name: "Pending Item",
+              orderedQuantity: 3,
+              unitCost: 1000,
+              unit: "piece" as const,
+            },
+          ],
+        }),
+      );
+      expect(result.ok).toBe(true);
+      if (!result.ok) return;
+      expect(result.batch.status).toBe("pending_receiving");
+
+      const product = await Product.findOne({ name: "Pending Item" }).lean();
+      expect(product).toBeNull();
+      const log = await InventoryLog.findOne({}).lean();
+      expect(log).toBeNull();
+    },
+  );
 });
 
 describe("updatePurchaseBatch", () => {
