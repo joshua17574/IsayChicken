@@ -315,169 +315,7 @@ export function PurchaseForm({
               </Button>
             </div>
 
-            <div className="hidden overflow-hidden rounded-xl border border-slate-200 sm:block">
-              <div className="overflow-x-auto">
-              <table className="w-full min-w-[1040px] table-fixed text-sm">
-                <colgroup>
-                  <col className="w-10" />
-                  <col className="w-[200px]" />
-                  <col className="w-[110px]" />
-                  <col className="w-[100px]" />
-                  <col className="w-[200px]" />
-                  <col className="w-[110px]" />
-                  <col className="w-[130px]" />
-                  <col className="w-[120px]" />
-                  <col className="w-12" />
-                </colgroup>
-                <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
-                  <tr>
-                    <th className="px-2 py-2 text-left font-semibold">#</th>
-                    <th className="px-3 py-2 text-left font-semibold">Item</th>
-                    <th className="px-3 py-2 text-left font-semibold">Code</th>
-                    <th className="px-3 py-2 text-left font-semibold">Unit</th>
-                    <th className="px-3 py-2 text-left font-semibold">
-                      Destination
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
-                      Ordered
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
-                      Unit cost
-                    </th>
-                    <th className="px-3 py-2 text-right font-semibold">
-                      Subtotal
-                    </th>
-                    <th className="px-2 py-2"></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {items.map((item, idx) => {
-                    const qty = Number(item.quantity) || 0;
-                    const price = moneyInputOrZero(item.unitPrice);
-                    const subtotal = mul(price, qty);
-                    return (
-                      <tr
-                        key={idx}
-                        className="border-t border-slate-100 align-middle even:bg-slate-50/40"
-                      >
-                        <td className="px-2 py-2 text-center text-xs font-medium text-slate-400">
-                          {idx + 1}
-                        </td>
-                        <td className="px-3 py-2">
-                          <Input
-                            value={item.name}
-                            onChange={(e) =>
-                              updateItem(idx, { name: e.target.value })
-                            }
-                            placeholder="Item name"
-                            required
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <Input
-                            value={item.productCode}
-                            onChange={(e) =>
-                              updateItem(idx, { productCode: e.target.value })
-                            }
-                            placeholder="e.g. OS1"
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <select
-                            value={item.unit}
-                            aria-label={`Unit for item ${idx + 1}`}
-                            onChange={(e) =>
-                              updateItem(idx, {
-                                unit: e.target.value as ProductUnit,
-                              })
-                            }
-                            className="flex h-10 w-full rounded-lg border border-input bg-background px-2 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
-                          >
-                            {PRODUCT_UNITS.map((u) => (
-                              <option key={u} value={u}>
-                                {PRODUCT_UNIT_LABELS[u]}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="px-3 py-2">
-                          <select
-                            value={item.destination}
-                            aria-label={`Stock destination for item ${idx + 1}`}
-                            onChange={(e) =>
-                              updateItem(idx, {
-                                destination: e.target
-                                  .value as PurchaseDestination,
-                              })
-                            }
-                            className="flex h-10 w-full rounded-lg border border-input bg-background px-2 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
-                          >
-                            {PURCHASE_DESTINATIONS.map((d) => (
-                              <option key={d} value={d}>
-                                {PURCHASE_DESTINATION_LABELS[d]}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="px-3 py-2">
-                          <Input
-                            type="number"
-                            inputMode="decimal"
-                            min="0"
-                            step="0.01"
-                            value={item.quantity}
-                            aria-label={`Ordered quantity for item ${idx + 1}`}
-                            onChange={(e) =>
-                              updateItem(idx, { quantity: e.target.value })
-                            }
-                            className="text-right"
-                          />
-                        </td>
-                        <td className="px-3 py-2">
-                          <div className="relative">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                              ₱
-                            </span>
-                            <Input
-                              type="number"
-                              inputMode="decimal"
-                              min="0"
-                              step="0.01"
-                              value={item.unitPrice}
-                              aria-label={`Unit cost for item ${idx + 1}`}
-                              onChange={(e) =>
-                                updateItem(idx, { unitPrice: e.target.value })
-                              }
-                              className="pl-7 text-right"
-                            />
-                          </div>
-                        </td>
-                        <td className="px-3 py-2 text-right font-semibold tabular-nums text-slate-800">
-                          {formatCurrency(subtotal)}
-                        </td>
-                        <td className="px-2 py-2 text-right">
-                          <Button
-                            type="button"
-                            size="icon"
-                            variant="ghost"
-                            disabled={items.length <= 1}
-                            onClick={() => removeItem(idx)}
-                            title="Remove item"
-                            aria-label={`Remove item ${idx + 1}`}
-                            className="h-9 w-9 text-rose-600 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              </div>
-            </div>
-
-            <div className="space-y-3 sm:hidden">
+            <div className="space-y-3">
               {items.map((item, idx) => {
                 const qty = Number(item.quantity) || 0;
                 const price = moneyInputOrZero(item.unitPrice);
@@ -485,29 +323,50 @@ export function PurchaseForm({
                 return (
                   <div
                     key={idx}
-                    className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm"
+                    className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-                        Item {idx + 1}
-                      </span>
-                      <Button
-                        type="button"
-                        size="icon"
-                        variant="ghost"
-                        disabled={items.length <= 1}
-                        onClick={() => removeItem(idx)}
-                        title="Remove item"
-                        aria-label={`Remove item ${idx + 1}`}
-                        className="h-8 w-8 text-rose-600 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                    <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-50 px-1.5 text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
+                          {idx + 1}
+                        </span>
+                        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          Item {idx + 1}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="hidden flex-col items-end leading-tight sm:flex">
+                          <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                            Subtotal
+                          </span>
+                          <span className="text-sm font-semibold tabular-nums text-slate-900">
+                            {formatCurrency(subtotal)}
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          disabled={items.length <= 1}
+                          onClick={() => removeItem(idx)}
+                          title="Remove item"
+                          aria-label={`Remove item ${idx + 1}`}
+                          className="h-8 w-8 text-rose-600 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="mt-3 grid grid-cols-1 gap-3">
-                      <div className="space-y-1.5">
-                        <Label className="text-xs">Item name</Label>
+                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-12">
+                      <div className="space-y-1.5 col-span-2 sm:col-span-6">
+                        <Label
+                          htmlFor={`purchase-item-name-${idx}`}
+                          className="text-xs"
+                        >
+                          Item name
+                        </Label>
                         <Input
+                          id={`purchase-item-name-${idx}`}
                           value={item.name}
                           onChange={(e) =>
                             updateItem(idx, { name: e.target.value })
@@ -516,40 +375,58 @@ export function PurchaseForm({
                           required
                         />
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Code</Label>
-                          <Input
-                            value={item.productCode}
-                            onChange={(e) =>
-                              updateItem(idx, { productCode: e.target.value })
-                            }
-                            placeholder="e.g. OS1"
-                          />
-                        </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Unit</Label>
-                          <select
-                            value={item.unit}
-                            onChange={(e) =>
-                              updateItem(idx, {
-                                unit: e.target.value as ProductUnit,
-                              })
-                            }
-                            className="flex h-10 w-full rounded-lg border border-input bg-background px-2 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
-                          >
-                            {PRODUCT_UNITS.map((u) => (
-                              <option key={u} value={u}>
-                                {PRODUCT_UNIT_LABELS[u]}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-3">
+                        <Label
+                          htmlFor={`purchase-item-code-${idx}`}
+                          className="text-xs"
+                        >
+                          Code
+                        </Label>
+                        <Input
+                          id={`purchase-item-code-${idx}`}
+                          value={item.productCode}
+                          onChange={(e) =>
+                            updateItem(idx, { productCode: e.target.value })
+                          }
+                          placeholder="e.g. OS1"
+                        />
                       </div>
-                      <div className="space-y-1.5">
-                        <Label className="text-xs">Destination</Label>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-3">
+                        <Label
+                          htmlFor={`purchase-item-unit-${idx}`}
+                          className="text-xs"
+                        >
+                          Unit
+                        </Label>
                         <select
+                          id={`purchase-item-unit-${idx}`}
+                          value={item.unit}
+                          aria-label={`Unit for item ${idx + 1}`}
+                          onChange={(e) =>
+                            updateItem(idx, {
+                              unit: e.target.value as ProductUnit,
+                            })
+                          }
+                          className="flex h-10 w-full rounded-lg border border-input bg-background px-2 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                        >
+                          {PRODUCT_UNITS.map((u) => (
+                            <option key={u} value={u}>
+                              {PRODUCT_UNIT_LABELS[u]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1.5 col-span-2 sm:col-span-6">
+                        <Label
+                          htmlFor={`purchase-item-destination-${idx}`}
+                          className="text-xs"
+                        >
+                          Destination
+                        </Label>
+                        <select
+                          id={`purchase-item-destination-${idx}`}
                           value={item.destination}
+                          aria-label={`Stock destination for item ${idx + 1}`}
                           onChange={(e) =>
                             updateItem(idx, {
                               destination: e.target
@@ -565,47 +442,59 @@ export function PurchaseForm({
                           ))}
                         </select>
                       </div>
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Ordered qty</Label>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-3">
+                        <Label
+                          htmlFor={`purchase-item-qty-${idx}`}
+                          className="text-xs"
+                        >
+                          Ordered qty
+                        </Label>
+                        <Input
+                          id={`purchase-item-qty-${idx}`}
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          value={item.quantity}
+                          aria-label={`Ordered quantity for item ${idx + 1}`}
+                          onChange={(e) =>
+                            updateItem(idx, { quantity: e.target.value })
+                          }
+                          className="text-right"
+                        />
+                      </div>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-3">
+                        <Label
+                          htmlFor={`purchase-item-cost-${idx}`}
+                          className="text-xs"
+                        >
+                          Unit cost
+                        </Label>
+                        <div className="relative">
+                          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                            ₱
+                          </span>
                           <Input
+                            id={`purchase-item-cost-${idx}`}
                             type="number"
                             inputMode="decimal"
                             min="0"
                             step="0.01"
-                            value={item.quantity}
+                            value={item.unitPrice}
+                            aria-label={`Unit cost for item ${idx + 1}`}
                             onChange={(e) =>
-                              updateItem(idx, { quantity: e.target.value })
+                              updateItem(idx, { unitPrice: e.target.value })
                             }
-                            className="text-right"
+                            className="pl-7 text-right"
                           />
                         </div>
-                        <div className="space-y-1.5">
-                          <Label className="text-xs">Unit cost</Label>
-                          <div className="relative">
-                            <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
-                              ₱
-                            </span>
-                            <Input
-                              type="number"
-                              inputMode="decimal"
-                              min="0"
-                              step="0.01"
-                              value={item.unitPrice}
-                              onChange={(e) =>
-                                updateItem(idx, { unitPrice: e.target.value })
-                              }
-                              className="pl-7 text-right"
-                            />
-                          </div>
-                        </div>
                       </div>
-                      <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm">
-                        <span className="text-slate-600">Subtotal</span>
-                        <span className="font-semibold tabular-nums text-slate-900">
-                          {formatCurrency(subtotal)}
-                        </span>
-                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm sm:hidden">
+                      <span className="text-slate-600">Subtotal</span>
+                      <span className="font-semibold tabular-nums text-slate-900">
+                        {formatCurrency(subtotal)}
+                      </span>
                     </div>
                   </div>
                 );
