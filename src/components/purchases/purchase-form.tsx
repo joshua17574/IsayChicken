@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   PRODUCT_UNITS,
   PRODUCT_UNIT_LABELS,
@@ -99,7 +98,7 @@ export function PurchaseForm({
   const [date, setDate] = useState<string>(
     batch ? isoToDateInput(batch.date) : todayIsoDate(),
   );
-  const [notes, setNotes] = useState<string>(batch?.notes ?? "");
+  const notes = batch?.notes ?? "";
   const [supplierId, setSupplierId] = useState<string>(batch?.supplierId ?? "");
   const [supplierName, setSupplierName] = useState<string>(
     batch?.supplierName ?? "",
@@ -289,16 +288,6 @@ export function PurchaseForm({
                   value={drNumber}
                   onChange={(e) => setDrNumber(e.target.value)}
                   placeholder="Delivery receipt number"
-                />
-              </div>
-              <div className="space-y-1.5 sm:col-span-2">
-                <Label htmlFor="purchase-notes">Notes</Label>
-                <Textarea
-                  id="purchase-notes"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  placeholder="Optional — anything the receiver should know"
-                  rows={2}
                 />
               </div>
             </div>
