@@ -189,9 +189,6 @@ export type SerializedPurchaseBatch = {
   receivedByName: string;
   items: SerializedPurchaseItem[];
   totalItems: number;
-  totalBags: number;
-  totalKilos: number;
-  totalPieces: number;
   totalAmount: number;
   notes?: string;
   createdAt: string;
