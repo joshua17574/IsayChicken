@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   PRODUCT_UNITS,
   PRODUCT_UNIT_LABELS,
@@ -104,6 +105,22 @@ export function PurchaseForm({
     batch?.supplierName ?? "",
   );
   const [drNumber, setDrNumber] = useState<string>(batch?.drNumber ?? "");
+  const [deliveryCode, setDeliveryCode] = useState<string>(
+    batch?.deliveryCode ?? "",
+  );
+  const [receiptNumber, setReceiptNumber] = useState<string>(
+    batch?.receiptNumber ?? "",
+  );
+  const [totalBags, setTotalBags] = useState<string>(
+    batch ? String(batch.totalBags ?? 0) : "0",
+  );
+  const [totalKilos, setTotalKilos] = useState<string>(
+    batch ? String(batch.totalKilos ?? 0) : "0",
+  );
+  const [totalPieces, setTotalPieces] = useState<string>(
+    batch ? String(batch.totalPieces ?? 0) : "0",
+  );
+  const [remarks, setRemarks] = useState<string>(batch?.remarks ?? "");
   const [status, setStatus] = useState<PurchaseStatus>(
     (batch?.status ?? "draft") as PurchaseStatus,
   );
@@ -181,6 +198,12 @@ export function PurchaseForm({
         supplierId,
         supplierName: supplierName.trim(),
         drNumber: drNumber.trim(),
+        deliveryCode: deliveryCode.trim(),
+        receiptNumber: receiptNumber.trim(),
+        totalBags: Number(totalBags) || 0,
+        totalKilos: Number(totalKilos) || 0,
+        totalPieces: Number(totalPieces) || 0,
+        remarks,
         status,
       };
       const result = batch
@@ -276,13 +299,77 @@ export function PurchaseForm({
                   />
                 )}
               </div>
-              <div className="space-y-1.5 sm:col-span-2">
+              <div className="space-y-1.5">
                 <Label htmlFor="purchase-dr">DR Number</Label>
                 <Input
                   id="purchase-dr"
                   value={drNumber}
                   onChange={(e) => setDrNumber(e.target.value)}
                   placeholder="Delivery receipt number"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="purchase-delivery-code">Delivery Code</Label>
+                <Input
+                  id="purchase-delivery-code"
+                  value={deliveryCode}
+                  onChange={(e) => setDeliveryCode(e.target.value)}
+                  placeholder="e.g. 354"
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="purchase-receipt">Receipt Number</Label>
+                <Input
+                  id="purchase-receipt"
+                  value={receiptNumber}
+                  onChange={(e) => setReceiptNumber(e.target.value)}
+                  placeholder="e.g. 14341"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="purchase-total-bags">Total Bags</Label>
+                <Input
+                  id="purchase-total-bags"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  step="1"
+                  value={totalBags}
+                  onChange={(e) => setTotalBags(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="purchase-total-kilos">Total Kilos</Label>
+                <Input
+                  id="purchase-total-kilos"
+                  type="number"
+                  inputMode="decimal"
+                  min="0"
+                  step="0.01"
+                  value={totalKilos}
+                  onChange={(e) => setTotalKilos(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="purchase-total-pieces">Total Pieces</Label>
+                <Input
+                  id="purchase-total-pieces"
+                  type="number"
+                  inputMode="numeric"
+                  min="0"
+                  step="1"
+                  value={totalPieces}
+                  onChange={(e) => setTotalPieces(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="purchase-remarks">Remarks</Label>
+                <Textarea
+                  id="purchase-remarks"
+                  rows={2}
+                  value={remarks}
+                  onChange={(e) => setRemarks(e.target.value)}
+                  placeholder="e.g. 1ST DROP"
                 />
               </div>
             </div>
