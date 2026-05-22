@@ -52,7 +52,7 @@ export async function POST(request: Request) {
   const amountInCentavos = asMoney(order.total);
   const secret = process.env.PAYMONGO_SECRET_KEY;
   let providerPaymentId = `mock_${order._id}_${Date.now()}`;
-  let checkoutUrl = `${process.env.NEXTAUTH_URL ?? "http://localhost:3000"}/orders/${order._id}?payment=mock-paymongo`;
+  let checkoutUrl = `${process.env.NEXTAUTH_URL ?? "http://localhost:3000"}/dashboard?payment=mock-paymongo&order=${order._id}`;
   let metadata: Record<string, unknown> = { sandbox: !secret };
 
   if (secret) {

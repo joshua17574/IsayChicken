@@ -7,7 +7,7 @@ import { z } from "zod";
 import { getCurrentUser, requirePermission } from "@/lib/auth";
 import { logAudit } from "@/lib/audit";
 import { dbConnect } from "@/lib/mongodb";
-import { BCRYPT_ROUNDS, assertPasswordPolicy, validatePasswordPolicy } from "@/lib/password-policy";
+import { BCRYPT_ROUNDS, validatePasswordPolicy } from "@/lib/password-policy";
 import { PERMISSIONS } from "@/lib/permissions";
 import { checkRateLimit, rateLimitKey } from "@/lib/rate-limit";
 import { ROLES } from "@/lib/constants";
@@ -63,11 +63,6 @@ const updateSchema = z.object({
 const resetPasswordSchema = z.object({
   password: passwordSchema,
   forcePasswordChange: z.boolean().optional().default(true),
-});
-
-const changePasswordSchema = z.object({
-  currentPassword: z.string().min(1),
-  newPassword: passwordSchema,
 });
 
 export type UserCreateInput = z.input<typeof createSchema>;
@@ -332,73 +327,3 @@ export async function resetUserPassword(
   }
 }
 
-const updateMyProfileSchema = z.object({
-  name: z.string().trim().min(1, "Name is required").max(120),
-});
-
-export type UpdateMyProfileResult = ActionResult<SerializedUser>;
-
-export async function updateMyProfile(
-  input: z.infer<typeof updateMyProfileSchema>,
-): Promise<UpdateMyProfileResult> {
-  try {
-    const currentUser = await getCurrentUser();
-    if (!currentUser) return actionError("Unauthorized");
-    const rateLimited = await enforceUserMutationRateLimit(
-      currentUser,
-      "users.update-my-profile",
-      20,
-    );
-    if (rateLimited) return rateLimited;
-    const data = updateMyProfileSchema.parse(input);
-    await dbConnect();
-    const doc = await User.findById(currentUser.id);
-    if (!doc || !doc.active) return actionError("User not found");
-    const before = { name: doc.name };
-    doc.name = data.name;
-    await doc.save();
-    await writeAuditLog({
-      action: "user.update",
-      actor: currentUser,
-      target: doc,
-      metadata: { self: true, before },
-    });
-    revalidatePath("/profile/edit");
-    return actionOk(serializeUser(doc.toObject() as never));
-  } catch (err) {
-    return actionErrorFrom(err, "Failed to update profile");
-  }
-}
-
-export async function changeMyPassword(
-  input: z.infer<typeof changePasswordSchema>,
-): Promise<UserActionResult> {
-  try {
-    const currentUser = await getCurrentUser();
-    if (!currentUser) return actionError("Unauthorized");
-    const rateLimited = await enforceUserMutationRateLimit(
-      currentUser,
-      "users.change-my-password",
-      10,
-    );
-    if (rateLimited) return rateLimited;
-    const data = changePasswordSchema.parse(input);
-    assertPasswordPolicy(data.newPassword);
-    await dbConnect();
-    const doc = await User.findById(currentUser.id);
-    if (!doc || !doc.active) return actionError("User not found");
-    const ok = await bcrypt.compare(data.currentPassword, doc.passwordHash);
-    if (!ok) return actionError("Current password is incorrect");
-    doc.passwordHash = await bcrypt.hash(data.newPassword, BCRYPT_ROUNDS);
-    doc.forcePasswordChange = false;
-    doc.passwordChangeRequired = false;
-    doc.passwordChangedAt = new Date();
-    doc.failedLoginAttempts = 0;
-    doc.lockedUntil = null;
-    await doc.save();
-    await writeAuditLog({ action: "user.password_change", actor: currentUser, target: doc });
-    return actionOk(undefined);
-  } catch (err) {
-    return actionErrorFrom(err, "Failed to change password");
-  }
-}

@@ -3,7 +3,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { signInAs } from "./helpers/auth";
 
 /**
- * RBAC smoke: cashiers and kitchen staff must not reach admin-only routes.
+ * RBAC smoke: cashiers must not reach admin-only routes.
  * The dashboard layout calls `redirect("/dashboard")` for unauthorised
  * roles; we just assert the final URL after navigation.
  */
@@ -20,7 +20,7 @@ async function expectRedirectedAwayFrom(page: Page, path: string) {
   await expect(page).not.toHaveURL(new RegExp(`${path}(\\?|$|/)`));
   // The middleware/page redirects authenticated-but-unauthorised users to
   // /dashboard. Stay loose and just verify we left the gated route.
-  await expect(page).toHaveURL(/\/dashboard|\/kitchen|\/orders|\/login/);
+  await expect(page).toHaveURL(/\/dashboard|\/login/);
 }
 
 async function expectReachable(page: Page, path: string) {
@@ -35,15 +35,6 @@ test.describe("RBAC route guards", () => {
       await expectRedirectedAwayFrom(page, path);
     }
     for (const path of ADMIN_OR_MANAGER_PATHS) {
-      await expectRedirectedAwayFrom(page, path);
-    }
-  });
-
-  test("kitchen staff is redirected away from admin/manager routes", async ({
-    page,
-  }) => {
-    await signInAs(page, "kitchen");
-    for (const path of [...ADMIN_ONLY_PATHS, ...ADMIN_OR_MANAGER_PATHS]) {
       await expectRedirectedAwayFrom(page, path);
     }
   });

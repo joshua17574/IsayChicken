@@ -8,13 +8,6 @@ import type { Role } from "@/lib/constants";
  * Used by requirePermission() to enforce server-side access control.
  */
 export const PERMISSIONS = {
-  // Order permissions
-  VIEW_ORDERS: "view_orders",
-  CREATE_ORDER: "create_order",
-  EDIT_ORDER: "edit_order",
-  CANCEL_ORDER: "cancel_order",
-  MARK_PAID: "mark_paid",
-
   // Report permissions
   VIEW_REPORTS: "view_reports",
 
@@ -39,30 +32,13 @@ export type Permission = (typeof PERMISSIONS)[keyof typeof PERMISSIONS];
  */
 const ROLE_PERMISSIONS: Record<Exclude<Role, "admin">, Permission[]> = {
   manager: [
-    PERMISSIONS.VIEW_ORDERS,
-    PERMISSIONS.CREATE_ORDER,
-    PERMISSIONS.EDIT_ORDER,
-    PERMISSIONS.CANCEL_ORDER,
-    PERMISSIONS.MARK_PAID,
     PERMISSIONS.VIEW_REPORTS,
     PERMISSIONS.VIEW_INVENTORY_LOGS,
     PERMISSIONS.MANAGE_INVENTORY,
     PERMISSIONS.VIEW_PRODUCTS,
     PERMISSIONS.MANAGE_PRODUCTS,
   ],
-  cashier: [
-    PERMISSIONS.VIEW_ORDERS,
-    PERMISSIONS.CREATE_ORDER,
-    PERMISSIONS.EDIT_ORDER,
-    PERMISSIONS.MARK_PAID,
-    PERMISSIONS.VIEW_PRODUCTS,
-  ],
-  kitchen: [
-    PERMISSIONS.VIEW_ORDERS,
-    // Kitchen can only advance status in the prep flow (pending->preparing->ready)
-    // Cancel/complete are NOT in this list -- enforced via ORDER_STATUS_TRANSITIONS
-    PERMISSIONS.EDIT_ORDER,
-  ],
+  cashier: [PERMISSIONS.VIEW_PRODUCTS],
 };
 
 /**
@@ -78,37 +54,4 @@ export function canAccessPermission(
   return ROLE_PERMISSIONS[role as Exclude<Role, "admin">]?.includes(permission) ?? false;
 }
 
-/**
- * Valid order status transitions per role.
- *
- * Kitchen:  can only advance the prep flow -- pending->preparing, preparing->ready.
- * Cashier:  POS workflow -- can complete or cancel from any active state.
- * Manager:  full control over all transitions.
- * Admin:    always unrestricted (handled separately in the action).
- */
-export const ORDER_STATUS_TRANSITIONS: Record<
-  Exclude<Role, "admin">,
-  Partial<Record<string, string[]>>
-> = {
-  manager: {
-    pending: ["preparing", "cancelled"],
-    preparing: ["ready", "cancelled"],
-    ready: ["completed", "cancelled"],
-    completed: [],
-    cancelled: [],
-  },
-  cashier: {
-    pending: ["completed", "cancelled"],
-    preparing: ["completed", "cancelled"],
-    ready: ["completed", "cancelled"],
-    completed: [],
-    cancelled: [],
-  },
-  kitchen: {
-    pending: ["preparing"],
-    preparing: ["ready"],
-    ready: [],
-    completed: [],
-    cancelled: [],
-  },
-};
+

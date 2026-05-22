@@ -1,11 +1,10 @@
-export const ROLES = ["admin", "manager", "cashier", "kitchen"] as const;
+export const ROLES = ["admin", "manager", "cashier"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_LABELS: Record<Role, string> = {
   admin: "Admin",
   manager: "Manager",
   cashier: "Cashier",
-  kitchen: "Kitchen Staff",
 };
 
 export const ORDER_STATUSES = [
