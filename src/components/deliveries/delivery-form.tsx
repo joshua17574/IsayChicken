@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
+import { Loader2, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -16,10 +17,51 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
-import { fromDecimalString, toDecimalString } from "@/lib/money";
+import {
+  PRODUCT_UNITS,
+  PRODUCT_UNIT_LABELS,
+  PURCHASE_DESTINATIONS,
+  PURCHASE_DESTINATION_LABELS,
+  PURCHASE_STATUSES,
+  PURCHASE_STATUS_LABELS,
+  type ProductUnit,
+  type PurchaseDestination,
+  type PurchaseStatus,
+} from "@/lib/constants";
+import { add, fromDecimalString, mul, toDecimalString } from "@/lib/money";
+import { formatCurrency } from "@/lib/utils";
 import { createDelivery, updateDelivery } from "@/server/deliveries";
 import type { SerializedDelivery, SerializedSupplier } from "@/types";
+
+type LineItem = {
+  name: string;
+  productCode: string;
+  unit: ProductUnit;
+  destination: PurchaseDestination;
+  quantity: string;
+  unitPrice: string;
+};
+
+function emptyLine(): LineItem {
+  return {
+    name: "",
+    productCode: "",
+    unit: "piece",
+    destination: "bodega",
+    quantity: "1",
+    unitPrice: "0",
+  };
+}
+
+function moneyInputOrZero(value: string) {
+  const trimmed = value.trim();
+  if (!trimmed) return fromDecimalString("0");
+  try {
+    return fromDecimalString(trimmed);
+  } catch {
+    return fromDecimalString("0");
+  }
+}
 
 function isoToDateInput(iso: string): string {
   const date = new Date(iso);
@@ -57,38 +99,67 @@ export function DeliveryForm({
     return match?.id ?? "";
   }, [delivery, suppliers]);
 
+  const [deliveryDate, setDeliveryDate] = useState<string>(
+    delivery ? isoToDateInput(delivery.deliveryDate) : todayIsoDate(),
+  );
+  const [status, setStatus] = useState<PurchaseStatus>(
+    (delivery?.status ?? "pending_receiving") as PurchaseStatus,
+  );
   const [supplierId, setSupplierId] = useState<string>(initialSupplierId);
   const [supplierName, setSupplierName] = useState<string>(
     delivery?.supplierName ?? "",
   );
+  const [drNumber, setDrNumber] = useState<string>(delivery?.drNumber ?? "");
   const [deliveryCode, setDeliveryCode] = useState<string>(
     delivery?.deliveryCode ?? "",
   );
-  const [drNumber, setDrNumber] = useState<string>(delivery?.drNumber ?? "");
   const [receiptNumber, setReceiptNumber] = useState<string>(
     delivery?.receiptNumber ?? "",
   );
-  const [totalBags, setTotalBags] = useState<string>(
-    delivery ? String(delivery.totalBags) : "0",
+  const [items, setItems] = useState<LineItem[]>(
+    delivery && delivery.items.length > 0
+      ? delivery.items.map((it) => ({
+          name: it.name,
+          productCode: it.productCode ?? "",
+          unit: (it.unit ?? "piece") as ProductUnit,
+          destination: (it.destination ?? "bodega") as PurchaseDestination,
+          quantity: String(it.orderedQuantity ?? 0),
+          unitPrice: toDecimalString(it.unitCost ?? 0),
+        }))
+      : [emptyLine()],
   );
-  const [totalKilos, setTotalKilos] = useState<string>(
-    delivery ? String(delivery.totalKilos) : "0",
-  );
-  const [totalPieces, setTotalPieces] = useState<string>(
-    delivery ? String(delivery.totalPieces) : "0",
-  );
-  const [totalAmount, setTotalAmount] = useState<string>(
-    delivery ? toDecimalString(delivery.totalAmount) : "0.00",
-  );
-  const [deliveryDate, setDeliveryDate] = useState<string>(
-    delivery ? isoToDateInput(delivery.deliveryDate) : todayIsoDate(),
-  );
-  const [remarks, setRemarks] = useState<string>(delivery?.remarks ?? "");
 
   function handleSupplierChange(value: string) {
     setSupplierId(value);
     const supplier = suppliers.find((s) => s.id === value);
     if (supplier) setSupplierName(supplier.name);
+    else setSupplierName("");
+  }
+
+  const totals = useMemo(() => {
+    const subtotals = items.map((item) =>
+      mul(moneyInputOrZero(item.unitPrice), Number(item.quantity) || 0),
+    );
+    return {
+      totalAmount: add(...subtotals),
+    };
+  }, [items]);
+
+  function updateItem(index: number, patch: Partial<LineItem>) {
+    setItems((prev) =>
+      prev.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    );
+  }
+
+  function addItem() {
+    setItems((prev) => [...prev, emptyLine()]);
+  }
+
+  function removeItem(index: number) {
+    setItems((prev) => {
+      if (prev.length <= 1) return prev;
+      return prev.filter((_, i) => i !== index);
+    });
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -101,6 +172,20 @@ export function DeliveryForm({
       toast.error("Delivery date is required");
       return;
     }
+    const payloadItems = items
+      .map((item) => ({
+        name: item.name.trim(),
+        productCode: item.productCode.trim(),
+        unit: item.unit,
+        destination: item.destination,
+        orderedQuantity: Number(item.quantity) || 0,
+        unitCost: fromDecimalString(item.unitPrice || "0"),
+      }))
+      .filter((item) => item.name && item.orderedQuantity > 0);
+    if (payloadItems.length === 0) {
+      toast.error("Add at least one item with a name and quantity");
+      return;
+    }
     setLoading(true);
     try {
       const payload = {
@@ -109,12 +194,9 @@ export function DeliveryForm({
         deliveryCode: deliveryCode.trim(),
         drNumber: drNumber.trim(),
         receiptNumber: receiptNumber.trim(),
-        totalBags: Number(totalBags) || 0,
-        totalKilos: Number(totalKilos) || 0,
-        totalPieces: Number(totalPieces) || 0,
-        totalAmount: fromDecimalString(totalAmount || "0"),
+        status,
+        items: payloadItems,
         deliveryDate,
-        remarks,
       };
       const result = delivery
         ? await updateDelivery(delivery.id, payload)
@@ -134,122 +216,328 @@ export function DeliveryForm({
     }
   }
 
+  const lineCount = items.filter((item) => item.name.trim().length > 0).length;
+
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>
             {delivery ? "Edit Delivery" : "Add Delivery"}
           </DialogTitle>
+          <DialogDescription>
+            {delivery
+              ? "Update the supplier, items, or status for this delivery."
+              : "Record items received from a supplier. You can mark the delivery as received later."}
+          </DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-            <div>
-              <Label className="text-xs">Supplier</Label>
-              {suppliers.length > 0 ? (
+        <form onSubmit={handleSubmit} className="space-y-6">
+          <section className="space-y-3">
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+              Delivery details
+            </h3>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="delivery-date">Date</Label>
+                <Input
+                  id="delivery-date"
+                  type="date"
+                  value={deliveryDate}
+                  onChange={(e) => setDeliveryDate(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="delivery-status">Status</Label>
                 <select
-                  value={supplierId}
-                  onChange={(e) => handleSupplierChange(e.target.value)}
-                  className="block h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm shadow-sm focus:border-brand-500 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                  id="delivery-status"
+                  value={status}
+                  onChange={(e) => setStatus(e.target.value as PurchaseStatus)}
+                  className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
                 >
-                  <option value="">-- Select supplier --</option>
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name}
+                  {PURCHASE_STATUSES.map((s) => (
+                    <option key={s} value={s}>
+                      {PURCHASE_STATUS_LABELS[s]}
                     </option>
                   ))}
                 </select>
-              ) : null}
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="delivery-supplier-name">Supplier</Label>
+                {suppliers.length > 0 ? (
+                  <select
+                    id="delivery-supplier-name"
+                    value={supplierId}
+                    onChange={(e) => handleSupplierChange(e.target.value)}
+                    className="flex h-10 w-full rounded-lg border border-input bg-background px-3 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                  >
+                    <option value="">— Choose a supplier —</option>
+                    {suppliers.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <Input
+                    id="delivery-supplier-name"
+                    value={supplierName}
+                    onChange={(e) => {
+                      setSupplierName(e.target.value);
+                      setSupplierId("");
+                    }}
+                    placeholder="Supplier name"
+                  />
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="delivery-dr">DR Number</Label>
+                <Input
+                  id="delivery-dr"
+                  value={drNumber}
+                  onChange={(e) => setDrNumber(e.target.value)}
+                  placeholder="Delivery receipt number"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="delivery-code">Delivery Code</Label>
+                <Input
+                  id="delivery-code"
+                  value={deliveryCode}
+                  onChange={(e) => setDeliveryCode(e.target.value)}
+                  placeholder="e.g. 354"
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-2">
+                <Label htmlFor="delivery-receipt">Receipt Number</Label>
+                <Input
+                  id="delivery-receipt"
+                  value={receiptNumber}
+                  onChange={(e) => setReceiptNumber(e.target.value)}
+                  placeholder="e.g. 14341"
+                />
+              </div>
             </div>
-            <div>
-              <Label className="text-xs">Delivery Date</Label>
-              <Input
-                type="date"
-                value={deliveryDate}
-                onChange={(e) => setDeliveryDate(e.target.value)}
-                required
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Delivery Code</Label>
-              <Input
-                value={deliveryCode}
-                onChange={(e) => setDeliveryCode(e.target.value)}
-                placeholder="e.g. 354"
-              />
-            </div>
-            <div>
-              <Label className="text-xs">DR Number</Label>
-              <Input
-                value={drNumber}
-                onChange={(e) => setDrNumber(e.target.value)}
-                placeholder="Delivery receipt number"
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Receipt Number</Label>
-              <Input
-                value={receiptNumber}
-                onChange={(e) => setReceiptNumber(e.target.value)}
-                placeholder="e.g. 14341"
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Total Bags</Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={totalBags}
-                onChange={(e) => setTotalBags(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Total Kilos</Label>
-              <Input
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                value={totalKilos}
-                onChange={(e) => setTotalKilos(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Total Pieces</Label>
-              <Input
-                type="number"
-                inputMode="numeric"
-                min="0"
-                step="1"
-                value={totalPieces}
-                onChange={(e) => setTotalPieces(e.target.value)}
-              />
-            </div>
-            <div>
-              <Label className="text-xs">Total Amount</Label>
-              <Input
-                type="number"
-                inputMode="decimal"
-                min="0"
-                step="0.01"
-                value={totalAmount}
-                onChange={(e) => setTotalAmount(e.target.value)}
-              />
-            </div>
-          </div>
+          </section>
 
-          <div>
-            <Label className="text-xs">Remarks</Label>
-            <Textarea
-              rows={2}
-              value={remarks}
-              onChange={(e) => setRemarks(e.target.value)}
-              placeholder="e.g. 1ST DROP"
-            />
-          </div>
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+                  Items
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {lineCount > 0
+                    ? `${lineCount} item${lineCount === 1 ? "" : "s"} ready to save`
+                    : "Add at least one item with a name and quantity"}
+                </p>
+              </div>
+              <Button
+                type="button"
+                size="sm"
+                variant="soft"
+                onClick={addItem}
+              >
+                <Plus className="h-4 w-4" /> Add item
+              </Button>
+            </div>
+
+            <div className="space-y-3">
+              {items.map((item, idx) => {
+                const qty = Number(item.quantity) || 0;
+                const price = moneyInputOrZero(item.unitPrice);
+                const subtotal = mul(price, qty);
+                return (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:p-4"
+                  >
+                    <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex h-6 min-w-6 items-center justify-center rounded-full bg-brand-50 px-1.5 text-xs font-semibold text-brand-700 ring-1 ring-brand-100">
+                          {idx + 1}
+                        </span>
+                        <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                          Item {idx + 1}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="hidden flex-col items-end leading-tight sm:flex">
+                          <span className="text-[10px] uppercase tracking-wide text-slate-400">
+                            Subtotal
+                          </span>
+                          <span className="text-sm font-semibold tabular-nums text-slate-900">
+                            {formatCurrency(subtotal)}
+                          </span>
+                        </div>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          disabled={items.length <= 1}
+                          onClick={() => removeItem(idx)}
+                          title="Remove item"
+                          aria-label={`Remove item ${idx + 1}`}
+                          className="h-8 w-8 text-rose-600 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                    <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-12">
+                      <div className="space-y-1.5 col-span-2 sm:col-span-6">
+                        <Label
+                          htmlFor={`delivery-item-name-${idx}`}
+                          className="text-xs"
+                        >
+                          Item name
+                        </Label>
+                        <Input
+                          id={`delivery-item-name-${idx}`}
+                          value={item.name}
+                          onChange={(e) =>
+                            updateItem(idx, { name: e.target.value })
+                          }
+                          placeholder="Item name"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-3">
+                        <Label
+                          htmlFor={`delivery-item-code-${idx}`}
+                          className="text-xs"
+                        >
+                          Code
+                        </Label>
+                        <Input
+                          id={`delivery-item-code-${idx}`}
+                          value={item.productCode}
+                          onChange={(e) =>
+                            updateItem(idx, { productCode: e.target.value })
+                          }
+                          placeholder="e.g. OS1"
+                        />
+                      </div>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-3">
+                        <Label
+                          htmlFor={`delivery-item-unit-${idx}`}
+                          className="text-xs"
+                        >
+                          Unit
+                        </Label>
+                        <select
+                          id={`delivery-item-unit-${idx}`}
+                          value={item.unit}
+                          aria-label={`Unit for item ${idx + 1}`}
+                          onChange={(e) =>
+                            updateItem(idx, {
+                              unit: e.target.value as ProductUnit,
+                            })
+                          }
+                          className="flex h-10 w-full rounded-lg border border-input bg-background px-2 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                        >
+                          {PRODUCT_UNITS.map((u) => (
+                            <option key={u} value={u}>
+                              {PRODUCT_UNIT_LABELS[u]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1.5 col-span-2 sm:col-span-6">
+                        <Label
+                          htmlFor={`delivery-item-destination-${idx}`}
+                          className="text-xs"
+                        >
+                          Destination
+                        </Label>
+                        <select
+                          id={`delivery-item-destination-${idx}`}
+                          value={item.destination}
+                          aria-label={`Stock destination for item ${idx + 1}`}
+                          onChange={(e) =>
+                            updateItem(idx, {
+                              destination: e.target
+                                .value as PurchaseDestination,
+                            })
+                          }
+                          className="flex h-10 w-full rounded-lg border border-input bg-background px-2 text-sm shadow-sm transition-colors hover:border-slate-300 focus-visible:border-brand-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                        >
+                          {PURCHASE_DESTINATIONS.map((d) => (
+                            <option key={d} value={d}>
+                              {PURCHASE_DESTINATION_LABELS[d]}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-3">
+                        <Label
+                          htmlFor={`delivery-item-qty-${idx}`}
+                          className="text-xs"
+                        >
+                          Ordered qty
+                        </Label>
+                        <Input
+                          id={`delivery-item-qty-${idx}`}
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          value={item.quantity}
+                          aria-label={`Ordered quantity for item ${idx + 1}`}
+                          onChange={(e) =>
+                            updateItem(idx, { quantity: e.target.value })
+                          }
+                          className="text-right"
+                        />
+                      </div>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-3">
+                        <Label
+                          htmlFor={`delivery-item-cost-${idx}`}
+                          className="text-xs"
+                        >
+                          Unit cost
+                        </Label>
+                        <div className="relative">
+                          <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+                            ₱
+                          </span>
+                          <Input
+                            id={`delivery-item-cost-${idx}`}
+                            type="number"
+                            inputMode="decimal"
+                            min="0"
+                            step="0.01"
+                            value={item.unitPrice}
+                            aria-label={`Unit cost for item ${idx + 1}`}
+                            onChange={(e) =>
+                              updateItem(idx, { unitPrice: e.target.value })
+                            }
+                            className="pl-7 text-right"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm sm:hidden">
+                      <span className="text-slate-600">Subtotal</span>
+                      <span className="font-semibold tabular-nums text-slate-900">
+                        {formatCurrency(subtotal)}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="flex items-baseline justify-end gap-3 rounded-xl border border-brand-100 bg-brand-50/50 p-4 sm:flex-col sm:items-end sm:gap-0">
+              <span className="text-xs uppercase tracking-wide text-slate-500">
+                Delivery total
+              </span>
+              <span className="font-display text-2xl font-bold tabular-nums text-slate-900">
+                {formatCurrency(totals.totalAmount)}
+              </span>
+            </div>
+          </section>
 
           <DialogFooter>
             <Button

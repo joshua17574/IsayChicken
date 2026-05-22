@@ -200,6 +200,7 @@ export type SerializedDeliveryItem = {
   productCode: string;
   name: string;
   unit: ProductUnit;
+  destination: PurchaseDestination;
   orderedQuantity: number;
   receivedQuantity: number;
   varianceQuantity: number;
