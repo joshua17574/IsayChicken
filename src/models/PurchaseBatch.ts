@@ -30,20 +30,14 @@ export interface PurchaseBatchDoc {
   supplierId: Types.ObjectId | string | null;
   supplierName: string;
   drNumber: string;
-  deliveryCode: string;
-  receiptNumber: string;
   status: PurchaseStatus;
   receivedDate?: Date | null;
   receivedBy?: Types.ObjectId | string | null;
   receivedByName: string;
   items: PurchaseItemDoc[];
   totalItems: number;
-  totalBags: number;
-  totalKilos: number;
-  totalPieces: number;
   totalAmount: number;
   notes?: string;
-  remarks: string;
   branchId: string;
   createdAt: Date;
   updatedAt: Date;
@@ -91,8 +85,6 @@ const PurchaseBatchSchema = new Schema<PurchaseBatchDoc>(
     },
     supplierName: { type: String, default: "", trim: true, index: true },
     drNumber: { type: String, default: "", trim: true, index: true },
-    deliveryCode: { type: String, default: "", trim: true, index: true },
-    receiptNumber: { type: String, default: "", trim: true, index: true },
     status: {
       type: String,
       enum: PURCHASE_STATUSES,
@@ -105,12 +97,8 @@ const PurchaseBatchSchema = new Schema<PurchaseBatchDoc>(
     receivedByName: { type: String, default: "" },
     items: { type: [PurchaseItemSchema], default: [] },
     totalItems: { type: Number, required: true, min: 0, default: 0 },
-    totalBags: { type: Number, required: true, min: 0, default: 0 },
-    totalKilos: { type: Number, required: true, min: 0, default: 0 },
-    totalPieces: { type: Number, required: true, min: 0, default: 0 },
     totalAmount: moneyField({ required: true, default: 0 }),
     notes: { type: String, default: "" },
-    remarks: { type: String, default: "" },
     branchId: { type: String, default: "main", index: true },
   },
   { timestamps: true },
