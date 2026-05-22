@@ -212,7 +212,7 @@ export function PurchaseForm({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-3xl lg:max-w-5xl">
         <DialogHeader>
           <DialogTitle>
             {batch ? "Edit Purchase Batch" : "Add Purchase Batch"}
@@ -336,10 +336,22 @@ export function PurchaseForm({
             </div>
 
             <div className="hidden overflow-hidden rounded-xl border border-slate-200 sm:block">
-              <table className="w-full table-auto text-sm">
+              <div className="overflow-x-auto">
+              <table className="w-full min-w-[1040px] table-fixed text-sm">
+                <colgroup>
+                  <col className="w-10" />
+                  <col className="w-[200px]" />
+                  <col className="w-[110px]" />
+                  <col className="w-[100px]" />
+                  <col className="w-[200px]" />
+                  <col className="w-[110px]" />
+                  <col className="w-[130px]" />
+                  <col className="w-[120px]" />
+                  <col className="w-12" />
+                </colgroup>
                 <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-600">
                   <tr>
-                    <th className="w-8 px-2 py-2 text-left font-semibold">#</th>
+                    <th className="px-2 py-2 text-left font-semibold">#</th>
                     <th className="px-3 py-2 text-left font-semibold">Item</th>
                     <th className="px-3 py-2 text-left font-semibold">Code</th>
                     <th className="px-3 py-2 text-left font-semibold">Unit</th>
@@ -355,7 +367,7 @@ export function PurchaseForm({
                     <th className="px-3 py-2 text-right font-semibold">
                       Subtotal
                     </th>
-                    <th className="w-10 px-2 py-2"></th>
+                    <th className="px-2 py-2"></th>
                   </tr>
                 </thead>
                 <tbody>
@@ -482,6 +494,7 @@ export function PurchaseForm({
                   })}
                 </tbody>
               </table>
+              </div>
             </div>
 
             <div className="space-y-3 sm:hidden">
