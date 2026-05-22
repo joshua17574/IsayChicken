@@ -282,18 +282,43 @@ export async function createPurchaseBatch(
       supplierName: data.supplierName,
     });
     const branchId = await getActiveBranchId();
+
+    // When the form is submitted with status="received", run the same
+    // receive flow used by the "Receive" button so each line lands in the
+    // bodega / grocery stock-movement views with InventoryLog stock-in
+    // entries. We persist the batch as a draft first because
+    // receivePurchaseBatch rejects batches that are already finalized.
+    const autoReceive = data.status === "received";
     const doc = await PurchaseBatch.create({
       date,
       supplierId: supplier.id,
       supplierName: supplier.name,
       drNumber: data.drNumber.trim(),
-      status: data.status,
+      status: autoReceive ? "draft" : data.status,
       items: normalized,
       totalItems,
       totalAmount,
       notes: data.notes,
       branchId,
     });
+
+    if (autoReceive) {
+      const receiveResult = await receivePurchaseBatch(String(doc._id), {
+        receivedDate: data.date,
+        status: "received",
+        items: normalized.map((line, idx) => ({
+          index: idx,
+          receivedQuantity: line.orderedQuantity,
+          unitCost: line.unitCost,
+        })),
+      });
+      if (!receiveResult.ok) {
+        await PurchaseBatch.findByIdAndDelete(doc._id);
+        return receiveResult;
+      }
+      return { ok: true, batch: receiveResult.batch };
+    }
+
     revalidatePath("/purchases");
     return { ok: true, batch: serializePurchaseBatch(doc.toObject() as never) };
   } catch (err) {
