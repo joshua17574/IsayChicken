@@ -58,6 +58,8 @@ function serializePurchaseItem(
     unitPrice: asMoney(item.unitPrice ?? 0),
     unitCost,
     subtotal: asMoney(item.subtotal ?? 0),
+    totalBags: Math.max(0, Number(item.totalBags ?? 0) || 0),
+    totalKilos: Math.max(0, Number(item.totalKilos ?? 0) || 0),
   };
 }
 

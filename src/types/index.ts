@@ -175,6 +175,8 @@ export type SerializedPurchaseItem = {
   unitPrice: number;
   unitCost: number;
   subtotal: number;
+  totalBags: number;
+  totalKilos: number;
 };
 
 export type SerializedPurchaseBatch = {

@@ -43,6 +43,8 @@ type LineItem = {
   destination: PurchaseDestination;
   quantity: string;
   unitPrice: string;
+  totalBags: string;
+  totalKilos: string;
 };
 
 function emptyLine(): LineItem {
@@ -53,6 +55,8 @@ function emptyLine(): LineItem {
     destination: "bodega",
     quantity: "1",
     unitPrice: "0",
+    totalBags: "0",
+    totalKilos: "0",
   };
 }
 
@@ -116,6 +120,8 @@ export function PurchaseForm({
           destination: (it.destination ?? "bodega") as PurchaseDestination,
           quantity: String(it.orderedQuantity ?? it.quantity ?? 0),
           unitPrice: toDecimalString(it.unitCost ?? it.unitPrice ?? 0),
+          totalBags: String(it.totalBags ?? 0),
+          totalKilos: String(it.totalKilos ?? 0),
         }))
       : [emptyLine()],
   );
@@ -166,6 +172,8 @@ export function PurchaseForm({
         destination: item.destination,
         orderedQuantity: Number(item.quantity) || 0,
         unitCost: fromDecimalString(item.unitPrice || "0"),
+        totalBags: Number(item.totalBags) || 0,
+        totalKilos: Number(item.totalKilos) || 0,
       }))
       .filter((item) => item.name && item.orderedQuantity > 0);
     if (payloadItems.length === 0) {
@@ -483,6 +491,48 @@ export function PurchaseForm({
                             className="pl-7 text-right"
                           />
                         </div>
+                      </div>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-6">
+                        <Label
+                          htmlFor={`purchase-item-total-bags-${idx}`}
+                          className="text-xs"
+                        >
+                          Total Bags
+                        </Label>
+                        <Input
+                          id={`purchase-item-total-bags-${idx}`}
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          value={item.totalBags}
+                          aria-label={`Total bags for item ${idx + 1}`}
+                          onChange={(e) =>
+                            updateItem(idx, { totalBags: e.target.value })
+                          }
+                          className="text-right"
+                        />
+                      </div>
+                      <div className="space-y-1.5 col-span-1 sm:col-span-6">
+                        <Label
+                          htmlFor={`purchase-item-total-kilos-${idx}`}
+                          className="text-xs"
+                        >
+                          Total Kilos
+                        </Label>
+                        <Input
+                          id={`purchase-item-total-kilos-${idx}`}
+                          type="number"
+                          inputMode="decimal"
+                          min="0"
+                          step="0.01"
+                          value={item.totalKilos}
+                          aria-label={`Total kilos for item ${idx + 1}`}
+                          onChange={(e) =>
+                            updateItem(idx, { totalKilos: e.target.value })
+                          }
+                          className="text-right"
+                        />
                       </div>
                     </div>
                     <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-sm sm:hidden">
