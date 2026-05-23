@@ -8,13 +8,9 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { formatPesos } from "@/lib/money";
 import { deleteSale } from "@/server/sales";
 import type { SerializedSale } from "@/types";
-
-const decFmt = new Intl.NumberFormat("en-PH", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 function formatDate(iso: string): string {
   const date = new Date(iso);
@@ -120,10 +116,10 @@ export function SalesHistoryTable({
                   {sale.customerName}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
-                  {decFmt.format(sale.total)}
+                  {formatPesos(sale.total)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
-                  {sale.discount > 0 ? decFmt.format(sale.discount) : ""}
+                  {sale.discount > 0 ? formatPesos(sale.discount) : ""}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
                   {sale.cashierName}

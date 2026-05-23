@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { formatPesos } from "@/lib/money";
 import { formatDate } from "@/lib/utils";
 import type { SerializedStockMovementRow } from "@/types";
 
@@ -86,7 +87,7 @@ export function BodegaStockMovementTable({
                   {decFmt.format(row.currentStock)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
-                  {decFmt.format(row.price)}
+                  {formatPesos(row.price)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 align-middle text-slate-700">
                   {formatDate(row.createdAt)}

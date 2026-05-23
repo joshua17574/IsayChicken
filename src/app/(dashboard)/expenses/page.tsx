@@ -12,15 +12,11 @@ import {
   EXPENSE_CATEGORIES,
   type ExpenseCategory,
 } from "@/lib/constants";
+import { formatPesos } from "@/lib/money";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listExpenseBodegasPaged } from "@/server/expensesBodega";
 
 export const dynamic = "force-dynamic";
-
-const decFmt = new Intl.NumberFormat("en-PH", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 function parsePage(value?: string): number {
   if (!value) return 1;
@@ -104,7 +100,7 @@ export default async function ExpensesBodegaPage({
           <CardTitle className="text-sm">Bodega Expenses</CardTitle>
           <span className="text-xs text-muted-foreground">
             {result.total} {result.total === 1 ? "entry" : "entries"} · Total ₱
-            {decFmt.format(result.totalAmount)}
+            {formatPesos(result.totalAmount)}
           </span>
         </CardHeader>
         <CardContent className="p-4">

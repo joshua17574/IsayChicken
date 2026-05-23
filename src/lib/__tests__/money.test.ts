@@ -4,6 +4,7 @@ import {
   add,
   applyPercent,
   format,
+  formatPesos,
   fromDecimalString,
   mul,
   splitEvenly,
@@ -47,5 +48,15 @@ describe("money helpers", () => {
       3_333,
       3_333,
     ]);
+  });
+
+  it("formats centavos as decimal pesos with thousands separators and no currency symbol", () => {
+    expect(formatPesos(0)).toBe("0.00");
+    expect(formatPesos(50)).toBe("0.50");
+    expect(formatPesos(10_000)).toBe("100.00");
+    expect(formatPesos(12_345)).toBe("123.45");
+    expect(formatPesos(100_050)).toBe("1,000.50");
+    expect(formatPesos(123_456_789)).toBe("1,234,567.89");
+    expect(formatPesos(12_345)).not.toMatch(/[₱$€¥]/);
   });
 });

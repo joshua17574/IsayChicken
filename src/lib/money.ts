@@ -79,6 +79,22 @@ export function format(value: Money | number, locale = "en-PH", currency = "PHP"
   }).format(asMoney(value) / 100);
 }
 
+/**
+ * Format a Money value (integer centavos) as a decimal peso string with
+ * thousands separators and exactly two fraction digits, but WITHOUT a
+ * currency symbol. Use this in table cells whose column header already
+ * indicates the currency (e.g. "Amount (₱)"), or when a ₱ glyph is rendered
+ * separately in the surrounding markup. For values that should include the
+ * "₱" prefix, use `format` from this module or `formatCurrency` from
+ * `@/lib/utils` instead.
+ */
+export function formatPesos(value: Money | number, locale = "en-PH"): string {
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(asMoney(value) / 100);
+}
+
 
 export function fromDecimal(value: number): Money {
   if (!Number.isFinite(value) || value < 0) {

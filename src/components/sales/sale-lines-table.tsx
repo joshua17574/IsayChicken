@@ -1,3 +1,4 @@
+import { formatPesos } from "@/lib/money";
 import type { SerializedSaleLine } from "@/types";
 
 const decFmt = new Intl.NumberFormat("en-PH", {
@@ -119,10 +120,10 @@ export function SaleLinesTable({
                   {decFmt.format(line.quantity)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
-                  {decFmt.format(line.price)}
+                  {formatPesos(line.price)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
-                  {decFmt.format(line.lineTotal)}
+                  {formatPesos(line.lineTotal)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 align-middle text-slate-900">
                   {line.remarks}
@@ -154,7 +155,7 @@ export function SaleLinesTotals({
       <div className="rounded-lg border border-slate-200 bg-white p-4 shadow-sm">
         <div className="text-xs text-slate-500">Grand Total (₱)</div>
         <div className="text-lg font-bold text-slate-900">
-          {decFmt.format(grandTotal)}
+          {formatPesos(grandTotal)}
         </div>
       </div>
     </div>

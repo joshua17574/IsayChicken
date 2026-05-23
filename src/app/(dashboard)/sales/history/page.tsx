@@ -7,16 +7,12 @@ import { SalesHistoryTable } from "@/components/sales/sales-history-table";
 import { SalesPagination } from "@/components/sales/sales-pagination";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { canAccess, getCurrentUser } from "@/lib/auth";
+import { formatPesos } from "@/lib/money";
 import { isDbConfigured } from "@/lib/mongodb";
 import { listCustomers } from "@/server/customers";
 import { listSalesPaged, summarizeSales } from "@/server/sales";
 
 export const revalidate = 60;
-
-const decFmt = new Intl.NumberFormat("en-PH", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 export default async function SalesHistoryPage({
   searchParams,
@@ -82,7 +78,7 @@ export default async function SalesHistoryPage({
           <div className="text-xs text-muted-foreground">
             {totals.count} {totals.count === 1 ? "sale" : "sales"} ·{" "}
             <span className="font-semibold text-foreground">
-              ₱{decFmt.format(totals.totalAmount)}
+              ₱{formatPesos(totals.totalAmount)}
             </span>
           </div>
         </CardHeader>
