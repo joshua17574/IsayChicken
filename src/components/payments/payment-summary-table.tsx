@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { toDecimalString } from "@/lib/money";
 import type { SerializedCustomerPaymentSummary } from "@/types";
 
 const decFmt = new Intl.NumberFormat("en-PH", {
@@ -8,6 +9,10 @@ const decFmt = new Intl.NumberFormat("en-PH", {
 });
 
 const intFmt = new Intl.NumberFormat("en-PH");
+
+function formatPesos(centavos: number): string {
+  return decFmt.format(Number(toDecimalString(centavos)));
+}
 
 export function PaymentSummaryTable({
   rows,
@@ -59,10 +64,10 @@ export function PaymentSummaryTable({
                   {row.customerName}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
-                  {decFmt.format(row.totalSales)}
+                  {formatPesos(row.totalSales)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
-                  {decFmt.format(row.totalPaid)}
+                  {formatPesos(row.totalPaid)}
                 </td>
                 <td
                   className={[
@@ -70,7 +75,7 @@ export function PaymentSummaryTable({
                     row.balance > 0 ? "text-red-600" : "text-emerald-700",
                   ].join(" ")}
                 >
-                  {decFmt.format(row.balance)}
+                  {formatPesos(row.balance)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
                   {intFmt.format(row.totalPacks)}
