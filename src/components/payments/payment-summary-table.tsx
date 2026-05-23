@@ -1,18 +1,9 @@
 import Link from "next/link";
 
-import { toDecimalString } from "@/lib/money";
+import { formatPesos } from "@/lib/money";
 import type { SerializedCustomerPaymentSummary } from "@/types";
 
-const decFmt = new Intl.NumberFormat("en-PH", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
-
 const intFmt = new Intl.NumberFormat("en-PH");
-
-function formatPesos(centavos: number): string {
-  return decFmt.format(Number(toDecimalString(centavos)));
-}
 
 export function PaymentSummaryTable({
   rows,

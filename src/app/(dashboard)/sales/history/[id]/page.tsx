@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 
 import { Button } from "@/components/ui/button";
 import { canAccess, getCurrentUser } from "@/lib/auth";
+import { formatPesos } from "@/lib/money";
 import { isDbConfigured } from "@/lib/mongodb";
 import { getSale } from "@/server/sales";
 
@@ -143,10 +144,10 @@ export default async function SaleDetailPage({
                       {decFmt.format(item.quantity)}
                     </td>
                     <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
-                      {decFmt.format(item.price)}
+                      {formatPesos(item.price)}
                     </td>
                     <td className="border border-slate-300 px-3 py-2 text-right align-middle font-semibold text-slate-900">
-                      {decFmt.format(item.lineTotal)}
+                      {formatPesos(item.lineTotal)}
                     </td>
                   </tr>
                 ))
@@ -161,7 +162,7 @@ export default async function SaleDetailPage({
                   Subtotal
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right">
-                  {decFmt.format(sale.subtotal)}
+                  {formatPesos(sale.subtotal)}
                 </td>
               </tr>
               {sale.discount > 0 ? (
@@ -173,7 +174,7 @@ export default async function SaleDetailPage({
                     Discount
                   </td>
                   <td className="border border-slate-300 px-3 py-2 text-right">
-                    -{decFmt.format(sale.discount)}
+                    -{formatPesos(sale.discount)}
                   </td>
                 </tr>
               ) : null}
@@ -185,7 +186,7 @@ export default async function SaleDetailPage({
                   Total
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right">
-                  ₱{decFmt.format(sale.total)}
+                  ₱{formatPesos(sale.total)}
                 </td>
               </tr>
             </tfoot>

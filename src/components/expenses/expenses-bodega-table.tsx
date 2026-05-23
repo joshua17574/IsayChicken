@@ -9,13 +9,9 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EXPENSE_CATEGORY_LABELS } from "@/lib/constants";
+import { formatPesos } from "@/lib/money";
 import { deleteExpenseBodega } from "@/server/expensesBodega";
 import type { SerializedExpenseBodega } from "@/types";
-
-const decFmt = new Intl.NumberFormat("en-PH", {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-});
 
 function formatDate(iso: string): string {
   const date = new Date(iso);
@@ -116,7 +112,7 @@ export function ExpensesBodegaTable({
                   {formatDate(row.expenseDate)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 text-right align-middle text-slate-900">
-                  {decFmt.format(row.amount)}
+                  {formatPesos(row.amount)}
                 </td>
                 <td className="border border-slate-300 px-3 py-2 align-middle no-print">
                   <div className="flex flex-wrap items-center justify-center gap-1">
@@ -160,7 +156,7 @@ export function ExpensesBodegaTable({
                 Total
               </td>
               <td className="border border-slate-300 px-3 py-2 text-right text-slate-900">
-                {decFmt.format(totalAmount)}
+                {formatPesos(totalAmount)}
               </td>
               <td className="border border-slate-300 px-3 py-2 no-print" />
             </tr>
